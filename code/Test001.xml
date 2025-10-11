@@ -1,0 +1,60 @@
+<mxdevs>
+  <metadata filename="Test001.xml" date="2025-09-28T19:14:20.872Z"/>
+  <simulation codeLanguage="Java" className="TestSimulacion" typeSimulation="Sequential">
+    <atomicTime model="Atomic_4" time="5"/>
+    <atomicTime model="Atomic_3" time="5"/>
+    <atomicTime model="Auto" time="22"/>
+  </simulation>
+  <atomics>
+    <atomic id="2" name="Auto" description="" codeLanguage="Java" x="78" y="112" width="130" height="80">
+      <ports>
+        <port id="3" name="OUT_5" type="OUT" description="" dataType="Data" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="4" name="OUT_6" type="OUT" description="" dataType="Data" x="1" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="int a"/>
+        <attributes declare=""/>
+        <constructor declare="" body=""/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="// deltint implementation for Java&#10;this.autoImp.deltint(this);"/>
+        <deltext declare="double e" body="// deltext implementation for Java&#10;this.autoImp.deltext(e, this);"/>
+        <lambda declare="" body="// lambda implementation for Java&#10;this.autoImp.lambda(this);"/>
+      </code>
+    </atomic>
+    <atomic id="5" name="Atomic_3" description="" codeLanguage="Java" x="370" y="23" width="130" height="80">
+      <ports>
+        <port id="6" name="IN_7" type="IN" description="" dataType="Data" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare=""/>
+        <attributes declare=""/>
+        <constructor declare="" body=""/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="this.atomic_3Imp.deltint(this);"/>
+        <deltext declare="double e" body="this.atomic_3Imp.deltext(e, this);"/>
+        <lambda declare="" body="this.atomic_3Imp.lambda(this);"/>
+      </code>
+    </atomic>
+    <atomic id="7" name="Atomic_4" description="" codeLanguage="Java" x="340" y="220" width="130" height="80">
+      <ports>
+        <port id="8" name="IN_8" type="IN" description="" dataType="Data" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare=""/>
+        <attributes declare=""/>
+        <constructor declare="" body=""/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="this.atomic_4Imp.deltint(this);"/>
+        <deltext declare="double e" body="this.atomic_4Imp.deltext(e, this);"/>
+        <lambda declare="" body="this.atomic_4Imp.lambda(this);"/>
+      </code>
+    </atomic>
+  </atomics>
+  <connections>
+    <connection id="9" source-port-id="3" target-port-id="6"/>
+    <connection id="10" source-port-id="4" target-port-id="8"/>
+  </connections>
+</mxdevs>

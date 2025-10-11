@@ -1,0 +1,35 @@
+<mxdevs>
+  <metadata filename="test004.xml" date="2025-09-29T14:10:59.859Z"/>
+  <simulation codeLanguage="Python" className="GptPythonSimulation" typeSimulation="Sequential"/>
+  <atomics>
+    <atomic id="23" name="Atomic_23" description="" codeLanguage="Java" x="262" y="77.39999771118164" width="130" height="80">
+      <ports>
+        <port id="25" name="IN_25" type="IN" description="" dataType="Data" x="0" y="0.1875" width="30" height="15" relative="true"/>
+      </ports>
+      <code>
+        <libraries declare=""/>
+        <attributes declare=""/>
+        <constructor declare="" body=""/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="this.atomic_23Imp.deltint(this);"/>
+        <deltext declare="double e" body="this.atomic_23Imp.deltext(e, this);"/>
+        <lambda declare="" body="this.atomic_23Imp.lambda(this);"/>
+      </code>
+    </atomic>
+    <atomic id="24" name="Atomic_24" description="" codeLanguage="Java" x="643" y="48.39999771118164" width="130" height="80">
+      <ports/>
+      <code>
+        <libraries declare=""/>
+        <attributes declare=""/>
+        <constructor declare="" body=""/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="this.atomic_24Imp.deltint(this);"/>
+        <deltext declare="double e" body="this.atomic_24Imp.deltext(e, this);"/>
+        <lambda declare="" body="this.atomic_24Imp.lambda(this);"/>
+      </code>
+    </atomic>
+  </atomics>
+  <connections/>
+</mxdevs>

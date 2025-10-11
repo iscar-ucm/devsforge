@@ -1,0 +1,65 @@
+<mxdevs>
+  <metadata filename="GPT_Java.xml" date="2025-09-24T20:30:47.945Z"/>
+  <simulation codeLanguage="Java" className="GptJavaSimulation" typeSimulation="Sequential">
+    <atomicTime model="Generator" time="1"/>
+    <atomicTime model="Processor" time="3"/>
+    <atomicTime model="Transducer" time="100"/>
+  </simulation>
+  <atomics>
+    <atomic id="2" name="Generator" description="Modelo generador." codeLanguage="Java" x="176" y="85" width="130" height="80">
+      <ports>
+        <port id="3" name="iStop" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="4" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare=""/>
+        <attributes declare="protected int jobCounter;&#10;protected double period;"/>
+        <constructor declare="" body="this.period = time;"/>
+        <initialize declare="" body="jobCounter = 1;&#10;this.holdIn(&quot;active&quot;, period);"/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="this.generatorImp.deltint(this);"/>
+        <deltext declare="double e" body="this.generatorImp.deltext(e, this);"/>
+        <lambda declare="" body="this.generatorImp.lambda(this);"/>
+      </code>
+    </atomic>
+    <atomic id="5" name="Processor" description="Modelo procesador." codeLanguage="Java" x="500" y="99" width="130" height="80">
+      <ports>
+        <port id="6" name="iIn" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="7" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare=""/>
+        <attributes declare="protected Job currentJob = null;&#10;protected double processingTime;&#10;protected double clock;"/>
+        <constructor declare="" body="this.processingTime = time;&#10;this.clock = 0;"/>
+        <initialize declare="" body="super.passivate();"/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="this.processorImp.deltint(this);"/>
+        <deltext declare="double e" body="this.processorImp.deltext(e, this);"/>
+        <lambda declare="" body="this.processorImp.lambda(this);"/>
+      </code>
+    </atomic>
+    <atomic id="8" name="Transducer" description="Modelo transductor." codeLanguage="Java" x="370" y="260" width="130" height="80">
+      <ports>
+        <port id="9" name="iArrived" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="10" name="iSolved" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="11" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="import java.util.LinkedList;&#10;import java.util.logging.Logger;"/>
+        <attributes declare="protected static final Logger LOGGER = Logger.getLogger(Transducer.class.getName());&#10;protected LinkedList&lt;Job&gt; jobsArrived = new LinkedList&lt;&gt;();&#10;protected LinkedList&lt;Job&gt; jobsSolved = new LinkedList&lt;&gt;();&#10;protected double observationTime;&#10;protected double totalTa;&#10;protected double clock;"/>
+        <constructor declare="" body="totalTa = 0;&#10;clock = 0;&#10;this.observationTime = time;"/>
+        <initialize declare="" body="super.holdIn(&quot;active&quot;, observationTime);"/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="this.transducerImp.deltint(this);"/>
+        <deltext declare="double e" body="this.transducerImp.deltext(e, this);"/>
+        <lambda declare="" body="this.transducerImp.lambda(this);"/>
+      </code>
+    </atomic>
+  </atomics>
+  <connections>
+    <connection id="12" source-port-id="4" target-port-id="6"/>
+    <connection id="14" source-port-id="4" target-port-id="9" points="360,108;360,220;320,220;320,280"/>
+    <connection id="15" source-port-id="7" target-port-id="10" points="690,122;690,360;310,360;310,308"/>
+    <connection id="16" source-port-id="11" target-port-id="3" points="540,283;540,195;70,195;70,108"/>
+  </connections>
+</mxdevs>

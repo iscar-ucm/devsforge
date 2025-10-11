@@ -1,0 +1,65 @@
+<mxdevs>
+  <metadata filename="GPT_Python.xml" date="2025-09-24T20:52:03.185Z"/>
+  <simulation codeLanguage="Python" className="GptPythonSimulation" typeSimulation="Sequential">
+    <atomicTime model="Generator" time="1"/>
+    <atomicTime model="Processor" time="3"/>
+    <atomicTime model="Transducer" time="100"/>
+  </simulation>
+  <atomics>
+    <atomic id="2" name="Generator" description="Modelo generador." codeLanguage="Python" x="176" y="85" width="130" height="80">
+      <ports>
+        <port id="3" name="i_stop" type="IN" description="" dataType="bool" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="4" name="o_out" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="from job import Job&#10;from xdevs import PHASE_ACTIVE"/>
+        <attributes declare=""/>
+        <constructor declare="" body="self.gen_t: float = time&#10;self.job_counter: int = 1"/>
+        <initialize declare="" body="self.hold_in(PHASE_ACTIVE, self.gen_t)"/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="self.generator_imp.deltint(self)"/>
+        <deltext declare="e" body="self.generator_imp.deltext(e, self)"/>
+        <lambda declare="" body="self.generator_imp.lambdaf(self)"/>
+      </code>
+    </atomic>
+    <atomic id="5" name="Processor" description="Modelo procesador." codeLanguage="Python" x="500" y="99" width="130" height="80">
+      <ports>
+        <port id="6" name="i_in" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="7" name="o_out" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="from job import Job"/>
+        <attributes declare=""/>
+        <constructor declare="" body="self.current_job: Job | None = None&#10;self.proc_t: float = time"/>
+        <initialize declare="" body="self.passivate()"/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="self.processor_imp.deltint(self)"/>
+        <deltext declare="e" body="self.processor_imp.deltext(e, self)"/>
+        <lambda declare="" body="self.processor_imp.lambdaf(self)"/>
+      </code>
+    </atomic>
+    <atomic id="8" name="Transducer" description="Modelo transductor." codeLanguage="Python" x="370" y="260" width="130" height="80">
+      <ports>
+        <port id="9" name="i_arrived" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="10" name="i_solved" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="11" name="o_out" type="OUT" description="" dataType="bool" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="from xdevs import PHASE_ACTIVE&#10;from job import Job"/>
+        <attributes declare=""/>
+        <constructor declare="" body="self.jobs_arrived: list[Job] = []&#10;self.jobs_solved: list[Job] = []&#10;self.total_ta: float = 0&#10;self.clock: float = 0&#10;self.obs_t: float = time"/>
+        <initialize declare="" body="self.hold_in(PHASE_ACTIVE, self.obs_t)"/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="self.transducer_imp.deltint(self)"/>
+        <deltext declare="e" body="self.transducer_imp.deltext(e, self)"/>
+        <lambda declare="" body="self.transducer_imp.lambdaf(self)"/>
+      </code>
+    </atomic>
+  </atomics>
+  <connections>
+    <connection id="12" source-port-id="4" target-port-id="6"/>
+    <connection id="14" source-port-id="4" target-port-id="9" points="360,108;360,220;320,220;320,280"/>
+    <connection id="15" source-port-id="7" target-port-id="10" points="690,122;690,360;310,360;310,308"/>
+    <connection id="23" source-port-id="11" target-port-id="3" points="540,283;540,195;70,195;70,108"/>
+  </connections>
+</mxdevs>
