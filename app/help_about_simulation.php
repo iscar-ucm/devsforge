@@ -6,8 +6,8 @@ $content = <<<'HTML'
     <h2><i class="fas fa-code-fork"></i> About Simulation - User Manual</h2>
     
     <div class="section">
-        <h3>1. Introduction to M-XDEVS Simulation</h3>
-        <p>The M-XDEVS simulation engine allows you to execute your DEVS models and observe their behavior over time. This guide will help you understand how to configure, run, and analyze simulations effectively.</p>
+        <h3>1. Introduction to DEVSFORGE Simulation</h3>
+        <p>The DEVSFORGE simulation engine allows you to execute your DEVS models and observe their behavior over time. This guide will help you understand how to configure, run, and analyze simulations effectively.</p>
     </div>
 
     <div class="section">

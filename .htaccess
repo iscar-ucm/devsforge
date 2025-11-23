@@ -19,8 +19,8 @@ RewriteEngine On
 RewriteCond %{HTTP:Authorization} ^(.*)
 RewriteRule .* - [e=HTTP_AUTHORIZATION:%1]
 
-# Indicar a mod_rewrite la ruta relativa del directorio base de la aplicación: "http://dominio.com/mxdevs"
-RewriteBase /mxdevs/
+# Indicar a mod_rewrite la ruta relativa del directorio base de la aplicación: "http://dominio.com/devsforge"
+RewriteBase /devsforge/
 
 # Indicar que cualquier petición se redireccionará a index.php.
 RewriteCond %{REQUEST_FILENAME} !-d

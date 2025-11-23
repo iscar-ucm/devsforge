@@ -1,4 +1,4 @@
-# 🐳 Docker - MXDEVS# Pasos para construir y ejecutar la imagen Docker
+# 🐳 Docker - devsforge# Pasos para construir y ejecutar la imagen Docker
 
 ## 🏗️ Construir la Imagen Docker
 
@@ -7,21 +7,21 @@
 Abre PowerShell y ejecuta:
 
 ```powershell
-cd c:\..\mxdevs
+cd c:\..\devsforge
 ```
 
 ### Paso 2: Construir la imagen
 
-**Importante**: El build se ejecuta desde la carpeta raíz `mxdevs`, pero usando el Dockerfile de la carpeta `docker`:
+**Importante**: El build se ejecuta desde la carpeta raíz `devsforge`, pero usando el Dockerfile de la carpeta `docker`:
 
 ```powershell
-docker build -t mxdevs-apache -f docker/Dockerfile .
+docker build -t devsforge-apache -f docker/Dockerfile .
 ```
 
 **Parámetros:**
-- `-t mxdevs-apache`: Nombre de la imagen
+- `-t devsforge-apache`: Nombre de la imagen
 - `-f docker/Dockerfile`: Ubicación del Dockerfile
-- `.`: Contexto de build (carpeta actual = mxdevs)
+- `.`: Contexto de build (carpeta actual = devsforge)
 
 **Nota**: La construcción puede tardar varios minutos la primera vez (descarga Ubuntu, instala Apache, PHP, Java, Python y xdevs.py).
 
@@ -29,17 +29,42 @@ docker build -t mxdevs-apache -f docker/Dockerfile .
 
 ## 🚀 Ejecutar el Contenedor
 
-### Iniciar el contenedor
+### Iniciar el contenedor con Volume compartido
+
+**Limpiar la carpeta y crear vacía (recomendado para primera ejecución)**
 
 ```powershell
-docker run -d -p 8090:80 --name mxdevs-container mxdevs-apache
+# Eliminar la carpeta si existe
+Remove-Item -Path C:\devsforge\code -Recurse -Force -ErrorAction SilentlyContinue
+
+# Crear la carpeta vacía
+New-Item -ItemType Directory -Path C:\devsforge\code -Force
+
+# Ejecutar el contenedor
+docker run -d -p 8090:80 --name devsforge-container -v C:\devsforge\code:/var/www/html/devsforge/code devsforge-apache
 ```
 
 **Parámetros:**
 - `-d`: Ejecuta en segundo plano (detached mode)
 - `-p 8090:80`: Mapea el puerto 80 del contenedor al puerto 8090 de Windows
-- `--name mxdevs-container`: Nombre del contenedor
-- `mxdevs-apache`: Nombre de la imagen
+- `--name devsforge-container`: Nombre del contenedor
+- `-v C:\devsforge\code:/var/www/html/devsforge/code`: **Monta la carpeta local `code` como volumen** en el contenedor
+- `devsforge-apache`: Nombre de la imagen
+
+**Explicación de comandos:**
+- `Remove-Item`: Elimina recursivamente toda la carpeta y su contenido
+- `-Force`: Fuerza la eliminación sin confirmar
+- `-ErrorAction SilentlyContinue`: No muestra error si la carpeta no existe
+- `Test-Path`: Verifica si la ruta existe
+- `New-Item`: Crea una nueva carpeta vacía
+
+**Nota importante**: Docker copiará automáticamente los archivos pre-poblados de la imagen cuando montes el volumen. El contenedor ejecuta un script de inicialización que detecta si la carpeta está vacía y copia los archivos desde un backup interno de la imagen.
+
+### Para Linux
+
+```bash
+docker run -d -p 8090:80 --name devsforge-container -v /path/to/devsforge/code:/var/www/html/devsforge/code devsforge-apache
+```
 
 ---
 
@@ -48,7 +73,7 @@ docker run -d -p 8090:80 --name mxdevs-container mxdevs-apache
 Una vez que el contenedor esté en ejecución, abre tu navegador y accede a:
 
 ```
-http://localhost:8090/mxdevs
+http://localhost:8090/devsforge
 ```
 
 ---
@@ -67,38 +92,54 @@ docker ps -a
 
 ### Ver logs del contenedor
 ```powershell
-docker logs mxdevs-container
+docker logs devsforge-container
 ```
 
 ### Ver logs en tiempo real
 ```powershell
-docker logs -f mxdevs-container
+docker logs -f devsforge-container
 ```
 
 ### Detener el contenedor
 ```powershell
-docker stop mxdevs-container
+docker stop devsforge-container
 ```
 
 ### Iniciar el contenedor detenido
 ```powershell
-docker start mxdevs-container
+docker start devsforge-container
 ```
 
 ### Reiniciar el contenedor
 ```powershell
-docker restart mxdevs-container
+docker restart devsforge-container
 ```
 
 ### Eliminar el contenedor
 ```powershell
-docker stop mxdevs-container
-docker rm mxdevs-container
+docker stop devsforge-container
+docker rm devsforge-container
 ```
 
 ### Eliminar la imagen
 ```powershell
-docker rmi mxdevs-apache
+docker rmi devsforge-apache
+```
+
+### Limpiar carpeta code completamente
+
+```powershell
+# Verificar contenido actual
+Get-ChildItem -Path C:\devsforge\code -Recurse
+
+# Eliminar TODO el contenido
+Remove-Item -Path C:\devsforge\code -Recurse -Force -ErrorAction SilentlyContinue
+
+# Crear carpeta vacía
+New-Item -ItemType Directory -Path C:\devsforge\code -Force
+
+# Verificar que está vacía
+Get-ChildItem -Path C:\devsforge\code
 ```
 
 ---
@@ -107,41 +148,41 @@ docker rmi mxdevs-apache
 
 ### Entrar al contenedor (modo interactivo)
 ```powershell
-docker exec -it mxdevs-container bash
+docker exec -it devsforge-container bash
 ```
 
 ### Verificar versiones instaladas
 ```powershell
 # PHP
-docker exec mxdevs-container php -v
+docker exec devsforge-container php -v
 
 # Python
-docker exec mxdevs-container python3 --version
+docker exec devsforge-container python3 --version
 
 # Java
-docker exec mxdevs-container java -version
+docker exec devsforge-container java -version
 
 # xdevs.py
-docker exec mxdevs-container pip list | grep xdevs
+docker exec devsforge-container pip list | grep xdevs
 ```
 
 ### Ver archivos en el contenedor
 ```powershell
-# Listar archivos en mxdevs
-docker exec mxdevs-container ls -la /var/www/html/mxdevs
+# Listar archivos en devsforge
+docker exec devsforge-container ls -la /var/www/html/devsforge
 
 # Listar archivos en carpeta code
-docker exec mxdevs-container ls -la /var/www/html/mxdevs/code
+docker exec devsforge-container ls -la /var/www/html/devsforge/code
 ```
 
 ### Verificar permisos de la carpeta code
 ```powershell
-docker exec mxdevs-container ls -la /var/www/html/mxdevs/code
+docker exec devsforge-container ls -la /var/www/html/devsforge/code
 ```
 
 ### Ver estado de Apache
 ```powershell
-docker exec mxdevs-container service apache2 status
+docker exec devsforge-container service apache2 status
 ```
 
 ---
@@ -152,19 +193,21 @@ Si modificas archivos del proyecto:
 
 ```powershell
 # 1. Detener y eliminar el contenedor actual
-docker stop mxdevs-container
-docker rm mxdevs-container
+docker stop devsforge-container
+docker rm devsforge-container
 
 # 2. Eliminar la imagen anterior (opcional)
-docker rmi mxdevs-apache
+docker rmi devsforge-apache
 
 # 3. Reconstruir la imagen desde la carpeta raíz del proyecto
-cd c:\xampp\htdocs\mxdevs
-docker build -t mxdevs-apache -f docker/Dockerfile .
+cd c:\xampp\htdocs\devsforge
+docker build -t devsforge-apache -f docker/Dockerfile .
 
-# 4. Ejecutar el nuevo contenedor
-docker run -d -p 8090:80 --name mxdevs-container mxdevs-apache
+# 4. Ejecutar el nuevo contenedor con volumen compartido
+docker run -d -p 8090:80 --name devsforge-container -v C:\devsforge\code:/var/www/html/devsforge/code devsforge-apache
 ```
+
+**Importante**: El paso 4 incluye el volumen bind (`-v C:\devsforge\code:/var/www/html/devsforge/code`). Sin esta opción, la carpeta `code` no estará sincronizada con tu máquina base.
 
 ---
 
@@ -190,17 +233,24 @@ La imagen Docker incluye:
 
 ### Estructura en el contenedor:
 ```
-/var/www/html/mxdevs/
+/var/www/html/devsforge/
 ├── app/
 ├── assets/
-├── code/           # Permisos 777 (lectura, escritura, ejecución)
+├── code/           # VOLUME - Sincronizado con máquina base (pre-poblado con archivos iniciales)
 ├── layout/
 ├── lib/
 └── *.php
 ```
 
-### Permisos especiales:
-- **Carpeta `code`**: Permisos completos (777) para:
+### Carpeta `code` como VOLUME:
+- **Tipo**: Volume Docker (sincronización bidireccional)
+- **Ruta en contenedor**: `/var/www/html/devsforge/code`
+- **Ruta en Windows**: `C:\devsforge\code` (o la que configures)
+- **Ruta en Linux**: `/path/to/devsforge/code` (o la que configures)
+- **Contenido inicial**: Se copia con todos los archivos del origen durante la construcción de la imagen (Generator.java, generator.py, etc.)
+- **Sincronización**: Bidireccional (archivos compartidos en tiempo real)
+- **Permisos**: Completos (777) para lectura, escritura y ejecución
+- **Uso**: 
   - Guardar archivos desde la aplicación
   - Editar archivos
   - Eliminar archivos
@@ -215,29 +265,29 @@ La imagen Docker incluye:
 ### El contenedor no inicia
 ```powershell
 # Ver logs de error
-docker logs mxdevs-container
+docker logs devsforge-container
 
 # Verificar que el puerto 8090 no esté en uso
 netstat -ano | findstr :8090
 ```
 
-### No puedo acceder a http://localhost:8090/mxdevs
+### No puedo acceder a http://localhost:8090/devsforge
 1. Verifica que el contenedor esté corriendo: `docker ps`
-2. Verifica los logs: `docker logs mxdevs-container`
+2. Verifica los logs: `docker logs devsforge-container`
 3. Intenta acceder solo a: `http://localhost:8090`
-4. Reinicia el contenedor: `docker restart mxdevs-container`
+4. Reinicia el contenedor: `docker restart devsforge-container`
 
 ### Errores de permisos en carpeta code
 ```powershell
 # Ajustar permisos manualmente
-docker exec mxdevs-container chmod -R 777 /var/www/html/mxdevs/code
-docker exec mxdevs-container chown -R www-data:www-data /var/www/html/mxdevs/code
+docker exec devsforge-container chmod -R 777 /var/www/html/devsforge/code
+docker exec devsforge-container chown -R www-data:www-data /var/www/html/devsforge/code
 ```
 
 ### Apache no responde
 ```powershell
 # Reiniciar Apache dentro del contenedor
-docker exec mxdevs-container service apache2 restart
+docker exec devsforge-container service apache2 restart
 ```
 
 ---
@@ -248,11 +298,11 @@ Para limpiar todo y empezar de cero:
 
 ```powershell
 # Detener y eliminar contenedor
-docker stop mxdevs-container
-docker rm mxdevs-container
+docker stop devsforge-container
+docker rm devsforge-container
 
 # Eliminar imagen
-docker rmi mxdevs-apache
+docker rmi devsforge-apache
 
 # Limpiar sistema Docker (opcional)
 docker system prune -a
@@ -262,26 +312,117 @@ docker system prune -a
 
 ## 📝 Notas Importantes
 
-1. **Puerto**: La aplicación se ejecuta en `http://localhost:8090/mxdevs` (no 8080)
-2. **Persistencia**: Los archivos en la carpeta `code` se perderán al eliminar el contenedor. Para persistencia, usa volúmenes Docker.
-3. **Carpeta docker**: Esta carpeta NO se copia al contenedor, evitando duplicación innecesaria.
-4. **Actualizaciones**: Cada vez que reconstruyas la imagen, se instalará la última versión de xdevs.py desde GitHub.
+1. **Puerto**: La aplicación se ejecuta en `http://localhost:8090/devsforge` (no 8080)
+2. **Volumen Bind**: La carpeta `code` está configurada como VOLUME en el Dockerfile y se pre-puebla con archivos durante la construcción de la imagen.
+3. **Carpeta local requerida**: Crea la carpeta `C:\devsforge\code` (Windows) o `~/devsforge/code` (Linux) antes de ejecutar el contenedor.
+4. **Script de inicialización**: El contenedor ejecuta un script que copia automáticamente los archivos iniciales a la carpeta compartida si está vacía.
+5. **Archivos iniciales**: En la primera ejecución, los archivos se copiarán automáticamente. Verifica los logs si no aparecen: `docker logs -f devsforge-container`
+6. **Sincronización bidireccional**: Los cambios en `C:\devsforge\code` se reflejan en `/var/www/html/devsforge/code` del contenedor y viceversa en tiempo real.
+7. **Carpeta docker**: Esta carpeta NO se copia al contenedor, evitando duplicación innecesaria.
+8. **Actualizaciones**: Cada vez que reconstruyas la imagen, se instalará la última versión de xdevs.py desde GitHub.
 
 ---
 
-## 💾 Usar Volumen para Persistencia (Opcional)
+## 💾 Volumen Bind para Compartir Archivos
 
-Si quieres que los archivos en `code` persistan:
+La carpeta `code` está configurada como un **VOLUME** en el Dockerfile, permitiendo sincronización bidireccional con tu máquina base. 
+
+**Importante**: Durante la construcción de la imagen Docker, la carpeta `code` se pre-pobla con todos los archivos del origen (Generator.java, generator.py, processor.py, transducer.py, etc.). El contenedor ejecuta un script de inicialización que:
+
+1. **Detecta** si la carpeta compartida `/var/www/html/devsforge/code` está vacía
+2. **Copia automáticamente** los archivos desde un backup interno si la carpeta está vacía
+3. **Sincroniza** los cambios en tiempo real con tu máquina base (`C:\devsforge\code` o `~/devsforge/code`)
+
+Esto garantiza que los archivos iniciales siempre estén disponibles en tu máquina base cuando montes el volumen por primera vez.
+
+### ¿Qué es un Bind Volume?
+
+Un Bind Volume monta una carpeta de tu máquina base directamente en el contenedor. Los cambios se sincronizan automáticamente en ambas direcciones.
+
+### Ventajas:
+- ✅ Los archivos iniciales se copian desde la imagen Docker al montar el volumen
+- ✅ Los archivos generados en el contenedor aparecen en tu máquina base
+- ✅ Los archivos que agregas en tu máquina base aparecen en el contenedor
+- ✅ Sin necesidad de copiar archivos manualmente
+- ✅ Perfecto para desarrollo y depuración
+
+### Crear la carpeta en tu máquina (si no existe)
+
+**Windows (PowerShell):**
+```powershell
+New-Item -ItemType Directory -Path C:\devsforge\code -Force
+```
+
+**Linux:**
+```bash
+mkdir -p ~/devsforge/code
+```
+
+### Ejecutar el contenedor con volumen compartido
+
+**Windows (PowerShell):**
+```powershell
+docker run -d -p 8090:80 --name devsforge-container -v C:\devsforge\code:/var/www/html/devsforge/code devsforge-apache
+```
+
+**Linux:**
+```bash
+docker run -d -p 8090:80 --name devsforge-container -v ~/devsforge/code:/var/www/html/devsforge/code devsforge-apache
+```
+
+### Primera ejecución: Copiar archivos iniciales
+
+En la primera ejecución, el contenedor ejecuta un script de inicialización que:
+
+1. Detecta si la carpeta `/var/www/html/devsforge/code` está vacía
+2. Si está vacía, copia automáticamente los archivos desde un backup interno
+3. Ajusta los permisos correctamente
+4. Inicia Apache
+
+Los cambios se reflejarán automáticamente en `C:\devsforge\code` (o `~/devsforge/code` en Linux) gracias al volumen bind.
+
+**Para verificar que se copiaron correctamente (espera unos segundos después de iniciar el contenedor):**
+
+**Windows:**
+```powershell
+Get-ChildItem -Path C:\devsforge\code -Recurse
+```
+
+**Linux:**
+```bash
+ls -la ~/devsforge/code/
+```
+
+Deberías ver archivos como:
+- Generator.java
+- generator.py
+- processor.py
+- transducer.py
+- Y todos los demás archivos del origen
+
+**Si no aparecen los archivos inmediatamente:**
+
+1. Verifica los logs del contenedor: `docker logs -f devsforge-container`
+2. Espera a que aparezca el mensaje "Archivos copiados exitosamente"
+3. Vuelve a listar la carpeta `C:\devsforge\code`
+
+### Verificar que el volumen está montado correctamente
 
 ```powershell
-# Crear volumen
-docker volume create mxdevs-code
+docker inspect devsforge-container | findstr -A 5 "Mounts"
+```
 
-# Ejecutar con volumen montado
-docker run -d -p 8090:80 --name mxdevs-container -v mxdevs-code:/var/www/html/mxdevs/code mxdevs-apache
-
-# Ver datos del volumen
-docker volume inspect mxdevs-code
+Deberías ver algo como:
+```
+"Mounts": [
+    {
+        "Type": "bind",
+        "Source": "C:\\devsforge\\code",
+        "Destination": "/var/www/html/devsforge/code",
+        "Mode": "rw",
+        "RW": true
+    }
+]
 ```
 
 ---

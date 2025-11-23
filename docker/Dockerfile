@@ -36,24 +36,47 @@ RUN a2enmod rewrite
 # Configurar Apache para permitir .htaccess
 RUN sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf
 
-# Copiar el contenido de mxdevs a htdocs (omitiendo la carpeta docker)
-# Nota: El contexto de build debe ser la carpeta padre (mxdevs)
-COPY --chown=www-data:www-data app /var/www/html/mxdevs/app
-COPY --chown=www-data:www-data assets /var/www/html/mxdevs/assets
-COPY --chown=www-data:www-data layout /var/www/html/mxdevs/layout
-COPY --chown=www-data:www-data lib /var/www/html/mxdevs/lib
-COPY --chown=www-data:www-data code /var/www/html/mxdevs/code
-COPY --chown=www-data:www-data *.php /var/www/html/mxdevs/
-COPY --chown=www-data:www-data .htaccess /var/www/html/mxdevs/.htaccess
+# Copiar el contenido de devsforge a htdocs (omitiendo la carpeta docker)
+# Nota: El contexto de build debe ser la carpeta padre (devsforge)
+COPY --chown=www-data:www-data app /var/www/html/devsforge/app
+COPY --chown=www-data:www-data assets /var/www/html/devsforge/assets
+COPY --chown=www-data:www-data layout /var/www/html/devsforge/layout
+COPY --chown=www-data:www-data lib /var/www/html/devsforge/lib
+COPY --chown=www-data:www-data code /var/www/html/devsforge/code
+COPY --chown=www-data:www-data *.php /var/www/html/devsforge/
+COPY --chown=www-data:www-data .htaccess /var/www/html/devsforge/.htaccess
 
 # Dar permisos correctos para la aplicación
-RUN chown -R www-data:www-data /var/www/html/mxdevs && \
-    chmod -R 755 /var/www/html/mxdevs
+RUN chown -R www-data:www-data /var/www/html/devsforge && \
+    chmod -R 755 /var/www/html/devsforge
 
-# Crear carpeta code si no existe y dar permisos completos
-RUN mkdir -p /var/www/html/mxdevs/code && \
-    chown -R www-data:www-data /var/www/html/mxdevs/code && \
-    chmod -R 777 /var/www/html/mxdevs/code
+# Dar permisos completos a la carpeta code
+RUN chown -R www-data:www-data /var/www/html/devsforge/code && \
+    chmod -R 777 /var/www/html/devsforge/code
+
+# Crear script de inicialización que copia archivos si están vacíos
+RUN mkdir -p /init-scripts && \
+    echo '#!/bin/bash\n\
+# Si la carpeta code está vacía, copiar archivos desde el backup\n\
+if [ ! "$(ls -A /var/www/html/devsforge/code)" ]; then\n\
+    echo "Copiando archivos iniciales a /var/www/html/devsforge/code..."\n\
+    if [ -d /var/www/html/devsforge/code-backup ]; then\n\
+        cp -r /var/www/html/devsforge/code-backup/* /var/www/html/devsforge/code/\n\
+        chown -R www-data:www-data /var/www/html/devsforge/code\n\
+        chmod -R 777 /var/www/html/devsforge/code\n\
+        echo "Archivos copiados exitosamente"\n\
+    fi\n\
+fi\n\
+service apache2 start\n\
+tail -f /var/log/apache2/access.log /var/log/apache2/error.log' > /init-scripts/start.sh && \
+    chmod +x /init-scripts/start.sh
+
+# Hacer una copia de seguridad de los archivos originales de code
+RUN cp -r /var/www/html/devsforge/code /var/www/html/devsforge/code-backup && \
+    chmod -R 777 /var/www/html/devsforge/code-backup
+
+# Configurar la carpeta code como VOLUME para compartir con la máquina base
+VOLUME ["/var/www/html/devsforge/code"]
 
 # Dar permisos de ejecución para Java y Python al usuario www-data
 RUN usermod -a -G root www-data
@@ -61,11 +84,5 @@ RUN usermod -a -G root www-data
 # Exponer el puerto 80
 EXPOSE 80
 
-# Crear script de inicio
-RUN echo '#!/bin/bash\n\
-service apache2 start\n\
-tail -f /var/log/apache2/access.log /var/log/apache2/error.log' > /start.sh && \
-    chmod +x /start.sh
-
 # Comando para iniciar Apache
-CMD ["/start.sh"]
+CMD ["/init-scripts/start.sh"]

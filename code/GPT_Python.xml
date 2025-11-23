@@ -1,4 +1,4 @@
-<mxdevs>
+<devsforge>
   <metadata filename="GPT_Python.xml" date="2025-09-24T20:52:03.185Z"/>
   <simulation codeLanguage="Python" className="GptPythonSimulation" typeSimulation="Sequential">
     <atomicTime model="Generator" time="1"/>
@@ -62,4 +62,4 @@
     <connection id="15" source-port-id="7" target-port-id="10" points="690,122;690,360;310,360;310,308"/>
     <connection id="23" source-port-id="11" target-port-id="3" points="540,283;540,195;70,195;70,108"/>
   </connections>
-</mxdevs>
+</devsforge>

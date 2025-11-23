@@ -303,7 +303,7 @@ export class FileSimulation {
         };
 
         this.#generateXMLContent = () => {
-            const doc = document.implementation.createDocument(null, "mxdevs", null);
+            const doc = document.implementation.createDocument(null, "devsforge", null);
             const root = doc.documentElement;
 
             // Metadata

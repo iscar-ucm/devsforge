@@ -5,7 +5,7 @@
  */
 
 //Ruta del sistema. Debe coincidir con la ruta relativa del directorio base de la aplicación que se colocó en .htaccess.
-define('SYSTEM_ROUTE','/mxdevs');
+define('SYSTEM_ROUTE','/devsforge');
 
 // Rutas hacia los directorios y subdirectorios de la aplicación.
 define('APP_ROUTE', 'app/');  

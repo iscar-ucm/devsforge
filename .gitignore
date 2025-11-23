@@ -1,0 +1,111 @@
+# Sistema operativo
+Thumbs.db
+.DS_Store
+desktop.ini
+*.swp
+*~
+.tmp
+
+# IDE y Editores
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.code-workspace
+.project
+.classpath
+.c9/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.venv/
+venv/
+ENV/
+env/
+.env
+
+# Java
+*.class
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+.classpath
+.project
+.settings/
+bin/
+target/
+.gradle/
+*.iml
+out/
+
+# Node.js (si se usa)
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+
+# PHP
+composer.phar
+/vendor/
+.php_cs
+.php_cs.cache
+
+# Logs
+*.log
+logs/
+
+# Base de datos
+*.sqlite
+*.sqlite3
+*.db
+
+# Archivos temporales
+*.tmp
+*.temp
+.cache/
+
+# Docker
+.dockerignore
+docker-compose.override.yml
+
+# Git
+.gitkeep
+
+# Archivos específicos de configuración local
+config.local.php
+.env.local
+.env.*.local
+
+# Análisis de código
+.sonarqube/
+
+# Otros archivos del proyecto
+*.bak
+*.orig
+.~lock.*

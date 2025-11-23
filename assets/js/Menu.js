@@ -106,7 +106,7 @@ class Menu {
         
         try {
             // Cargar contenido de ayuda usando el sistema de rutas
-            const response = await fetch(`mxdevs/help_about_${type}`, {
+            const response = await fetch(`devsforge/help_about_${type}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',

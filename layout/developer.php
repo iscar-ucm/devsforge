@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>M-XDEVS Modeling & Simulation</title>
+    <title>DEVSFORGE Modeling & Simulation</title>
 
     <!-- Favicon -->
     <link rel="icon" href="<?php echo ASSETS_IMG_ROUTE; ?>favicon.ico" type="image/x-icon">
@@ -32,7 +32,7 @@
             <!-- Logo and Name - Con toggle functionality -->
             <a class="navbar-brand" href="#" id="navbar-toggle" title="Click to toggle fullscreen mode">
                 <img src="<?php echo ASSETS_IMG_ROUTE; ?>logo.png" alt="Logo" class="logo">
-                <span class="logo-text">M-XDEVS</span>
+                <span class="logo-text">DEVSFORGE</span>
                 <i class="fas fa-expand-arrows-alt" id="fullscreen-icon" style="margin-left: 8px; font-size: 12px; opacity: 0.7;"></i>
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
@@ -90,7 +90,7 @@
 
         <!-- Footer -->
         <footer>
-            Modeling and Simulation &copy; M-XDEVS 2025
+            Modeling and Simulation &copy; DEVSFORGE 2025
         </footer>
     </div>
     

@@ -23,7 +23,7 @@
             <!-- Logo and Name -->
             <a class="navbar-brand" href="<?php echo SYSTEM_ROUTE; ?>">
                 <img src="<?php echo ASSETS_IMG_ROUTE; ?>logo.png" alt="Logo" class="logo">
-                <span class="logo-text">M-XDEVS</span>
+                <span class="logo-text">DEVSFORGE</span>
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
                 aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +60,7 @@
 
     <!-- Footer -->
     <footer>
-        Modeling and Simulation &copy; M-XDEVS 2025
+        Modeling and Simulation &copy; DEVSFORGE 2025
     </footer>
 
     <!-- Bootstrap 5 JS -->

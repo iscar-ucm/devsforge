@@ -133,7 +133,7 @@ export class FullscreenToggle {
         this.#showTemporaryMessage('Modo fullscreen activado - Presiona ESC o click en el logo flotante para salir');
         
         // Guardar el estado
-        localStorage.setItem('mxdevs-fullscreen', 'true');
+        localStorage.setItem('devsforge-fullscreen', 'true');
     }
 
     #exitFullscreen() {
@@ -160,7 +160,7 @@ export class FullscreenToggle {
         this.#showTemporaryMessage('Modo normal restaurado');
         
         // Guardar el estado
-        localStorage.setItem('mxdevs-fullscreen', 'false');
+        localStorage.setItem('devsforge-fullscreen', 'false');
     }
 
     #adjustTabsContainerForFullscreen(isFullscreen) {
@@ -267,7 +267,7 @@ export class FullscreenToggle {
 
     // Restaurar estado al cargar la página
     restoreState() {
-        const savedState = localStorage.getItem('mxdevs-fullscreen');
+        const savedState = localStorage.getItem('devsforge-fullscreen');
         if (savedState === 'true') {
             // Delay para permitir que el DOM se cargue completamente
             setTimeout(() => {

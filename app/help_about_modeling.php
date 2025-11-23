@@ -6,8 +6,8 @@ $content = <<<'HTML'
     <h2><i class="fas fa-diagram-successor"></i> About Modeling - User Manual</h2>
     
     <div class="section">
-        <h3>1. Getting Started with M-XDEVS Modeling</h3>
-        <p>M-XDEVS provides a visual modeling environment for creating DEVS (Discrete Event System Specification) models. This tool allows you to create atomic and coupled models graphically.</p>
+        <h3>1. Getting Started with DEVSFORGE Modeling</h3>
+        <p>DEVSFORGE provides a visual modeling environment for creating DEVS (Discrete Event System Specification) models. This tool allows you to create atomic and coupled models graphically.</p>
     </div>
 
     <div class="section">
@@ -83,7 +83,7 @@ $content = <<<'HTML'
         <h4>5.2 Loading Models</h4>
         <ul>
             <li>Use <strong>Modeling > Open</strong> to load existing models</li>
-            <li>Select XML files created with M-XDEVS</li>
+            <li>Select XML files created with DEVSFORGE</li>
             <li>The model structure will be restored on the canvas</li>
         </ul>
 
