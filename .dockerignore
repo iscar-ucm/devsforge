@@ -1,0 +1,19 @@
+# Ignorar la carpeta docker para evitar duplicación
+docker/
+
+# Ignorar archivos temporales y de sistema
+.git/
+.gitignore
+*.tmp
+*.log
+*.swp
+*~
+
+# Ignorar archivos de IDE
+.vscode/
+.idea/
+*.sublime-*
+
+# Ignorar archivos de Windows
+Thumbs.db
+desktop.ini

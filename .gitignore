@@ -89,7 +89,7 @@ logs/
 .cache/
 
 # Docker
-.dockerignore
+#.dockerignore
 docker-compose.override.yml
 
 # Git
