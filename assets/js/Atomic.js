@@ -1,0 +1,794 @@
+import { Port } from "./Port.js";
+
+export class Atomic {
+    // Static Attributes
+    static type = 'Atomic';
+    static codeLanguage = ['Java', 'Python'];
+    static codeParts = [
+        'libraries',
+        'attributes',
+        'constructor',
+        'initialize',
+        'exit',
+        'deltint',
+        'deltext',
+        'lambda'
+    ];
+
+    static typeCode = {
+        'library': 0,
+        'attribute': 1,
+        'constructor': 2,
+        'method': 3,
+        'aditional': 4
+    };
+
+    // Constants
+    static PORT_SPACING = 25; // Aumentado para mejor separación
+    static PORT_MARGIN = 15;  // Aumentado ligeramente
+    static PORT_WIDTH = 30;   // Ancho de puertos
+    static PORT_HEIGHT = 15;  // Alto de puertos
+    static DEFAULT_HEIGHT = 80; // Aumentado para acomodar mejor 2 puertos (era 60)
+    static DEFAULT_WIDTH = 130; // Ancho predeterminado
+    static PORTS_PER_SIDE = 2;  // Cantidad de puertos antes de crecer
+
+    // Private Attributes
+    #graph = null;
+    #parent = null;
+    #vertex = null;
+    #name = Atomic.type;
+    #description = '';
+    #inPorts = [];
+    #outPorts = [];
+    #codeLanguage = 'Java'; // Lenguaje de código por defecto
+    #code = {
+        'libraries':{
+            'type': Atomic.typeCode.library,
+            'declare': ''
+        },
+        'attributes':{
+            'type': Atomic.typeCode.attribute,
+            'declare': ''
+        },
+        'constructor' : {
+            'type': Atomic.typeCode.constructor,
+            'declare': '',
+            'body': ''
+        },
+        'initialize' : {
+            'type': Atomic.typeCode.method,
+            'declare': '',
+            'body': ''
+        },
+        'exit' : {
+            'type': Atomic.typeCode.method,
+            'declare': '',
+            'body': ''
+        },
+        'deltint' : {
+            'type': Atomic.typeCode.method,
+            'declare': '',
+            'body': ''
+        },
+        'deltext' : {
+            'type': Atomic.typeCode.method,
+            'declare': '',  // Se establecerá en el constructor según el lenguaje
+            'body': ''
+        },
+        'lambda' : {
+            'type': Atomic.typeCode.method,
+            'declare': '',
+            'body': ''
+        }
+    };
+
+    #codeGenerated = '';
+
+    // Constructor
+    constructor(graph, parent, id, name, x, y, width, height, style, relative) {
+        this.#graph = graph || this.#graph;
+        this.#parent = parent || this.#parent;
+        this.#name = name || this.#name;
+        this.draw(
+            id || null,
+            this.#name || '',
+            x || 100,
+            y || 100,
+            width || Atomic.DEFAULT_WIDTH,
+            height || Atomic.DEFAULT_HEIGHT,
+            style || '',
+            relative || false
+        );
+
+        // Set the object atomic on mxCell
+        this.#vertex.atomicObject = this;
+        
+        // Configure the vertex as an obstacle for edge routing
+        this.#vertex.geometry.alternateBounds = new mxRectangle(0, 0, Atomic.DEFAULT_WIDTH, Atomic.DEFAULT_HEIGHT);
+        this.#graph.setCellStyles(mxConstants.STYLE_PERIMETER, mxPerimeter.RectanglePerimeter, [this.#vertex]);
+        
+        // Solo agregar el sufijo del ID si es un nuevo modelo (cuando id es null)
+        if (id === null) {
+            this.setName(name + '_' + this.#vertex.getId());
+        } else {
+            this.setName(name); // Usar el nombre original sin modificar
+        }
+
+        // Establecer la declaración del método deltext según el lenguaje
+        this.#code['deltext'].declare = this.#codeLanguage === 'Python' ? 'e' : 'double e';
+        
+        // Actualizar el cuerpo de los métodos según el lenguaje (esto también se hace en setName)
+        this.#updateMethodBodies();
+    }
+
+    // Public Methods
+    draw(id, name, x, y, width, height, style, relative) {
+        // Create a new vertex in the graph
+        this.#vertex = this.#graph.insertVertex(
+            this.#parent,
+            id,
+            name,
+            x,
+            y,
+            width,
+            height,
+            style,
+            relative
+        );
+        
+        // Make Atomic non-connectable (only ports can connect)
+        this.#vertex.setConnectable(false);
+    }
+
+    // Add an IN port to the left side
+    addInPort() {
+        const model = this.#graph.getModel();
+        const portIndex = this.#inPorts.length;
+        
+        try {
+            model.beginUpdate();
+            
+            // Create new port at the left edge
+            const newPort = new Port(
+                this.#graph,
+                this.#vertex,  // The parent is the atomic vertex
+                null,
+                Port.IN,
+                0,            // x position at left edge
+                0,            // temporary y position, will be updated after
+                Atomic.PORT_WIDTH,
+                Atomic.PORT_HEIGHT,
+                'shape=rectangle;',
+                true,         // relative positioning
+                portIndex     // port index in the array
+            );
+            
+            this.#inPorts.push(newPort);
+            
+            // Update the atomic cell's size if needed
+            this.adjustSize();
+            
+            // After adjusting size, update all port positions
+            this.#reorganizePorts(this.#inPorts);
+            this.#reorganizePorts(this.#outPorts);
+            
+        } finally {
+            model.endUpdate();
+        }
+        
+        return this.#inPorts[this.#inPorts.length - 1];
+    }
+
+    // Add an OUT port to the right side
+    addOutPort() {
+        const model = this.#graph.getModel();
+        const portIndex = this.#outPorts.length;
+        
+        try {
+            model.beginUpdate();
+            
+            // Create new port at the right edge
+            const newPort = new Port(
+                this.#graph,
+                this.#vertex,  // The parent is the atomic vertex
+                null,
+                Port.OUT,
+                1,            // x position at right edge (1 means 100% in relative coordinates)
+                0,            // temporary y position, will be updated after
+                Atomic.PORT_WIDTH,
+                Atomic.PORT_HEIGHT,
+                'shape=rectangle;',
+                true,         // relative positioning
+                portIndex     // port index in the array
+            );
+            
+            this.#outPorts.push(newPort);
+            
+            // Update the atomic cell's size if needed
+            this.adjustSize();
+            
+            // After adjusting size, update all port positions
+            this.#reorganizePorts(this.#inPorts);
+            this.#reorganizePorts(this.#outPorts);
+            
+        } finally {
+            model.endUpdate();
+        }
+        
+        return this.#outPorts[this.#outPorts.length - 1];
+    }
+
+    // Remove an IN port
+    removeInPort(port) {
+        const index = this.#inPorts.findIndex(p => p.getVertex().id === port.getVertex().id);
+        if (index === -1) return false;
+        
+        const model = this.#graph.getModel();
+        try {
+            model.beginUpdate();
+            
+            // Remove the port
+            port.remove();
+            this.#inPorts.splice(index, 1);
+            
+            // Readjust size
+            this.adjustSize();
+            
+            // Reorganize remaining ports
+            this.#reorganizePorts(this.#inPorts);
+            this.#reorganizePorts(this.#outPorts);
+            
+        } finally {
+            model.endUpdate();
+        }
+        
+        return true;
+    }
+    
+    // Remove an OUT port
+    removeOutPort(port) {
+        const index = this.#outPorts.findIndex(p => p.getVertex().id === port.getVertex().id);
+        if (index === -1) return false;
+        
+        const model = this.#graph.getModel();
+        try {
+            model.beginUpdate();
+            
+            // Remove the port
+            port.remove();
+            this.#outPorts.splice(index, 1);
+            
+            // Readjust size
+            this.adjustSize();
+            
+            // Reorganize remaining ports
+            this.#reorganizePorts(this.#inPorts);
+            this.#reorganizePorts(this.#outPorts);
+            
+        } finally {
+            model.endUpdate();
+        }
+        
+        return true;
+    }
+
+    // Adjust the size of the Atomic vertex based on the number of ports
+    adjustSize() {
+        const geometry = this.#vertex.getGeometry();
+        
+        // Calculate the maximum number of ports on either side
+        const maxPortCount = Math.max(this.#inPorts.length, this.#outPorts.length);
+        
+        // Calculate the appropriate height based on port count
+        // Asegurar espacio para todos los puertos con espaciado uniforme
+        const requiredHeight = (maxPortCount === 0) 
+            ? Atomic.DEFAULT_HEIGHT 
+            : Atomic.PORT_MARGIN * 2 + // Margen superior e inferior
+              (maxPortCount * Atomic.PORT_SPACING); // Espacio uniforme para cada puerto
+        
+        // Determinar nueva altura (al menos la altura predeterminada)
+        const newHeight = Math.max(requiredHeight, Atomic.DEFAULT_HEIGHT);
+        
+        // Only update geometry if the height needs to change
+        if (geometry.height !== newHeight) {
+            const model = this.#graph.getModel();
+            
+            try {
+                model.beginUpdate();
+                
+                const newGeometry = geometry.clone();
+                newGeometry.height = newHeight;
+                
+                // Update the alternate bounds for routing
+                newGeometry.alternateBounds = new mxRectangle(0, 0, newGeometry.width, newHeight);
+                
+                model.setGeometry(this.#vertex, newGeometry);
+                
+            } finally {
+                model.endUpdate();
+            }
+        }
+    }
+
+    // Private helper to calculate port Y positions
+    #calculatePortYPosition(index) {
+        const totalHeight = this.#vertex.getGeometry().height;
+        
+        // Posición absoluta desde la parte superior con margen fijo
+        const absoluteYPosition = Atomic.PORT_MARGIN + (index * Atomic.PORT_SPACING);
+        
+        // Convertir a posición relativa (0-1)
+        const relativeYPosition = absoluteYPosition / totalHeight;
+        
+        return relativeYPosition;
+    }
+    
+    // Private helper to reorganize ports after removal or addition
+    #reorganizePorts(portArray) {
+        portArray.forEach((port, index) => {
+            port.setIndex(index);
+            const yPos = this.#calculatePortYPosition(index);
+            port.updatePosition(yPos);
+        });
+    }
+
+    // Getters and Setters
+    getVertex() {
+        return this.#vertex;
+    }
+
+    getName() {
+        return this.#name;
+    }
+
+    setName(value) {
+        this.#name = value;
+        this.#graph.model.setValue(this.#vertex, this.#name);
+        
+        // Actualizar los cuerpos de los métodos con el nuevo nombre
+        this.#updateMethodBodies();
+    } 
+
+    // Método privado para actualizar los cuerpos de los métodos según el lenguaje actual
+    #updateMethodBodies() {
+        const modelNameLower = this.#name.toLowerCase();
+        
+        if (this.#codeLanguage === 'Python') {
+            // Sintaxis Python
+            this.#code['deltint'].body = `self.${modelNameLower}_imp.deltint(self)`;
+            this.#code['deltext'].body = `self.${modelNameLower}_imp.deltext(e, self)`;
+            this.#code['lambda'].body = `self.${modelNameLower}_imp.lambdaf(self)`;
+        } else {
+            // Sintaxis Java
+            this.#code['deltint'].body = `this.${modelNameLower}Imp.deltint(this);`;
+            this.#code['deltext'].body = `this.${modelNameLower}Imp.deltext(e, this);`;
+            this.#code['lambda'].body = `this.${modelNameLower}Imp.lambda(this);`;
+        }
+    }
+
+    getDescription() {
+        return this.#description;
+    }
+
+    setDescription(value) {
+        this.#description = value;
+    }
+   
+    
+    getInPorts() {
+        return this.#inPorts;
+    }
+    
+    getOutPorts() {
+        return this.#outPorts;
+    }
+    
+    getPortByVertex(cellVertex) {
+        // Search in IN ports
+        for (const port of this.#inPorts) {
+            if (port.getVertex().id === cellVertex.id) {
+                return { port, type: Port.IN };
+            }
+        }
+        
+        // Search in OUT ports
+        for (const port of this.#outPorts) {
+            if (port.getVertex().id === cellVertex.id) {
+                return { port, type: Port.OUT };
+            }
+        }
+        
+        return null;
+    }
+
+    /**
+     * Obtiene un atributo específico del código para una parte determinada
+     * @param {string} part - Parte del código (attributes, constructor, initialize, etc.)
+     * @param {string} attribute - El atributo a obtener (type, declare, body)
+     * @returns {*} El valor del atributo solicitado o null si no existe
+     */
+    getCode(part, attribute) {
+        // Verificar que la parte existe en el código
+        if (!this.#code[part]) {
+            // console.warn(`La parte '${part}' no existe en el código`);
+            return null;
+        }
+        
+        // Verificar que el atributo existe para esa parte
+        if (attribute === 'type' || attribute === 'declare' || attribute === 'body') {
+            // No todas las partes tienen el atributo 'declare', verificar primero
+            if (attribute === 'declare' && this.#code[part][attribute] === undefined) {
+                console.warn(`El atributo 'declare' no está definido para la parte '${part}'`);
+                return '';
+            }
+            
+            return this.#code[part][attribute];
+        } else {
+            console.warn(`Atributo '${attribute}' no válido. Usar 'type', 'declare' o 'body'`);
+            return null;
+        }
+    }
+
+    /**
+     * Establece un atributo específico del código para una parte determinada
+     * @param {string} part - Parte del código (attributes, constructor, initialize, etc.)
+     * @param {string} attribute - El atributo a establecer (type, declare, body)
+     * @param {*} value - El valor a asignar
+     * @returns {boolean} True si se actualizó correctamente, false en caso contrario
+     */
+    setCode(part, attribute, value) {
+        // Verificar que la parte existe en el código
+        if (!this.#code[part]) {
+            console.warn(`La parte '${part}' no existe en el código`);
+            return false;
+        }
+        
+        // Verificar que el atributo es válido y puede ser modificado
+        if (attribute === 'type' || attribute === 'declare' || attribute === 'body') {
+            // Verificar reglas adicionales para cada atributo
+            if (attribute === 'type') {
+                // Verificar que el tipo es válido
+                const validTypes = Object.values(Atomic.typeCode);
+                if (!validTypes.includes(value)) {
+                    console.warn(`Tipo de código '${value}' no válido`);
+                    return false;
+                }
+            }
+            
+            // No todas las partes tienen el atributo 'declare', verificar primero
+            if (attribute === 'declare' && this.#code[part][attribute] === undefined) {
+                console.warn(`El atributo 'declare' no está definido para la parte '${part}'`);
+                return false;
+            }
+            
+            // Actualizar el valor
+            this.#code[part][attribute] = value;
+            return true;
+        } else {
+            console.warn(`Atributo '${attribute}' no válido. Usar 'type', 'declare' o 'body'`);
+            return false;
+        }
+    }
+
+    getCodeGenerated() {
+        return this.#codeGenerated;
+    }
+
+    setCodeGenerated(value) {
+        this.#codeGenerated = value;
+    }
+    
+    getCodeLanguage() {
+        return this.#codeLanguage;
+    }
+    
+    setCodeLanguage(value) {
+        if (Atomic.codeLanguage.includes(value)) {
+            this.#codeLanguage = value;
+            
+            // Actualizar las declaraciones de los métodos según el lenguaje
+            if (value === 'Python') {
+                this.#code['deltext'].declare = 'e';
+            } else {
+                this.#code['deltext'].declare = 'double e';
+            }
+            
+            // Actualizar los cuerpos de los métodos según el nuevo lenguaje
+            this.#updateMethodBodies();
+            
+            return true;
+        }
+        return false;
+    }
+
+    generateCode() {
+        // Generar el código basado en los atributos y métodos
+        if (this.#codeLanguage === 'Java') {
+            return this.#generateJavaCode();
+        } else if (this.#codeLanguage === 'Python') {
+            return this.#generatePythonCode();
+        }
+        // Por defecto, generar código Java
+        return this.#generateJavaCode();
+    }
+    
+    #generateJavaCode() {
+        let code = '';
+
+        // Agregar comentarios
+        if(this.#description) {
+            code += `/*\n ${this.#description}\n*/`;
+        } else {    
+            code += `/*\n Class ${this.#name}\n*/`;
+        }
+
+        // Agregar librerías predeterminadas
+        code += `\n`;
+        code += `import xdevs.core.modeling.Atomic;\n`;
+        code += `import xdevs.core.modeling.Port;\n`;
+        
+        // Agregar librerías personalizadas
+        if (this.#code.libraries.declare) {
+            code += this.#code.libraries.declare + `\n`;
+        }
+
+        // Agregar declaración de la clase
+        code += `\n`;
+        code += `public class ${this.#name} extends Atomic {\n`;
+
+        // Agregar atributo de implementación
+        code += `\tprotected ${this.#name}Imp ${(this.#name).toLowerCase()}Imp = new ${this.#name}Imp();\n`;
+        
+        // Agregar lista de puertos IN
+        if (this.#inPorts.length > 0) {
+            for (const port of this.#inPorts) {
+                code += `\tprotected Port<${port.getDataType()}> ${port.getName()} = new Port<>("${port.getName()}");\n`;
+            }
+        }
+
+        // Agregar lista de puertos OUT
+        if (this.#outPorts.length > 0) {
+            for (const port of this.#outPorts) {
+                code += `\tprotected Port<${port.getDataType()}> ${port.getName()} = new Port<>("${port.getName()}");\n`;
+            }
+        }
+
+        // Agregar atributos adicionales
+        if (this.#code.attributes.declare) {
+            // Dividir el texto en líneas y agregar tabulación a cada una
+            const lines = this.#code.attributes.declare.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') { // Evitar agregar tabulaciones a líneas vacías
+                    code += `\t${line}\n`;
+                } else {
+                    code += '\n'; // Mantener líneas vacías sin tabulación
+                }
+            }
+        }
+        
+        // Agregar constructor
+        code += `\n`;
+        code += `\tpublic ${this.#name}(String name, double time`;
+        if (this.#code.constructor.declare) {
+            code += `,${this.#code.constructor.declare})`;
+        }else{
+            code += ')';
+        }
+        code += `{\n`;
+        // Agregar cuerpo del constructor
+        code += `\t\tsuper(name);\n`;
+        // Agregar lista de puertos IN
+        if (this.#inPorts.length > 0) {
+            for (const port of this.#inPorts) {
+                code += `\t\tsuper.addInPort(${port.getName()});\n`;
+            }
+        }
+        // Agregar lista de puertos OUT
+        if (this.#outPorts.length > 0) {
+            for (const port of this.#outPorts) {
+                code += `\t\tsuper.addOutPort(${port.getName()});\n`;
+            }
+        }
+        code += `\n`;
+        if (this.#code.constructor.body) {
+            // Dividir el texto en líneas y agregar tabulación a cada una
+            const lines = this.#code.constructor.body.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') { // Evitar agregar tabulaciones a líneas vacías
+                    code += `\t\t${line}\n`;
+                } else {
+                    code += '\n'; // Mantener líneas vacías sin tabulación
+                }
+            }
+        }
+        code += `\t}\n`;
+        code += `\n`;
+
+        // Agregar métodos
+        for (const part in this.#code) {
+            if (part !== 'attributes' && part !== 'constructor' && part !== 'libraries') {
+                code += `\t@Override\n`;
+                const method = this.#code[part];
+                code += `\tpublic void ${part}`;
+                // Agregar declaración del método
+                if (method.declare) {
+                    code += `(${method.declare})`;
+                } else {
+                    code += '()';
+                }
+                code += ` {\n`;
+                // Agregar cuerpo del método
+                if (method.body) {
+                    // Dividir el texto en líneas y agregar tabulación a cada una
+                    const lines = method.body.split('\n');
+                    for (const line of lines) {
+                        if (line.trim() !== '') { // Evitar agregar tabulaciones a líneas vacías
+                            code += `\t\t${line}\n`;
+                        } else {
+                            code += '\n'; // Mantener líneas vacías sin tabulación
+                        }
+                    }
+                }
+                code += `\t}\n`;
+                code += `\n`;
+            }
+        }
+        
+        code += `}\n`;
+        // console.log(`Generated code for ${this.#name}:\n${code}`);
+        return code;
+    }
+    
+    #generatePythonCode() {
+        let code = '';
+        const modelNameLower = this.#name.toLowerCase();
+        
+        // Agregar comentarios
+        if(this.#description) {
+            code += `# ${this.#description}\n`;
+        } else {    
+            code += `# Class ${this.#name}\n`;
+        }
+
+        // Agregar librerías predeterminadas
+        code += `\n`;
+        code += `from xdevs.models import Atomic, Port\n`;
+        code += `from ${modelNameLower}_imp import ${modelNameLower.charAt(0).toUpperCase() + modelNameLower.slice(1)}Imp\n`;
+        
+        // Agregar librerías personalizadas
+        if (this.#code.libraries.declare) {
+            code += this.#code.libraries.declare + `\n`;
+        }
+
+        // Agregar declaración de la clase
+        code += `\n`;
+        code += `class ${this.#name}(Atomic):\n`;
+        
+        // Agregar atributos adicionales
+        if (this.#code.attributes.declare) {
+            // Dividir el texto en líneas y agregar indentación a cada una
+            const lines = this.#code.attributes.declare.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') { // Evitar agregar indentaciones a líneas vacías
+                    code += `    ${line}\n`;
+                } else {
+                    code += '\n'; // Mantener líneas vacías sin indentación
+                }
+            }
+        }
+        
+        // Agregar constructor
+        code += `\n`;
+        code += `    def __init__(self, name: str, time: float`;
+
+        // Agregar parámetros del método (asumiendo que ya están en formato Python)
+        if (this.#code.constructor.declare && this.#code.constructor.declare.trim() !== '') {
+            code += `, ${this.#code.constructor.declare.trim()}`;
+        }
+        code += `):\n`;
+
+        // Agregar cuerpo del constructor por defecto
+        code += `        super().__init__(name)\n`;
+        code += `\n`;
+        code += `        if time < 1:\n`;
+        code += `                raise ValueError('time must be greater than 0')\n`;
+        code += `\n`;
+
+        // Agregar puertos IN y OUT
+        if (this.#inPorts.length > 0 || this.#outPorts.length > 0) {
+            // Declaración de puertos
+            for (const port of this.#inPorts) {
+                code += `        self.${port.getName()}: Port[${port.getDataType()}] = Port(${port.getDataType()}, "${port.getName()}")\n`;
+            }
+            for (const port of this.#outPorts) {
+                code += `        self.${port.getName()}: Port[${port.getDataType()}] = Port(${port.getDataType()}, "${port.getName()}")\n`;
+            }
+            
+            code += `\n`;
+            
+            // Agregar puertos a la clase
+            for (const port of this.#inPorts) {
+                code += `        self.add_in_port(self.${port.getName()})\n`;
+            }
+            for (const port of this.#outPorts) {
+                code += `        self.add_out_port(self.${port.getName()})\n`;
+            }
+            
+            code += `\n`;
+        }
+        
+        // Agregar atributo de implementación
+        code += `        self.${modelNameLower}_imp = ${modelNameLower.charAt(0).toUpperCase() + modelNameLower.slice(1)}Imp()\n`;
+        
+        // Agregar cuerpo del constructor
+        code += `\n`;
+        if (this.#code.constructor.body) {
+            // Dividir en líneas para mantener el formato
+            const lines = this.#code.constructor.body.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') {
+                    code += `        ${line}\n`;
+                }
+            }
+        }     
+
+        // Agregar métodos
+        for (const part in this.#code) {
+            if (part !== 'attributes' && part !== 'constructor' && part !== 'libraries') {
+                const method = this.#code[part];
+                
+                // Manejo especial para método lambda
+                const methodName = part === 'lambda' ? 'lambdaf' : part;
+                
+                code += `\n    def ${methodName}(self`;
+                
+                // Agregar parámetros del método (asumiendo que ya están en formato Python)
+                if (method.declare && method.declare.trim() !== '') {
+                    code += `, ${method.declare.trim()}`;
+                }
+                
+                code += `):\n`;
+                
+                // Agregar cuerpo del método
+                if (method.body) {
+                    if (part === 'deltint') {
+                        code += `        self.${modelNameLower}_imp.deltint(self)\n`;
+                    } else if (part === 'deltext') {
+                        code += `        self.${modelNameLower}_imp.deltext(e, self)\n`;
+                    } else if (part === 'lambda') {
+                        code += `        self.${modelNameLower}_imp.lambdaf(self)\n`;
+                    } else {
+                        // Si hay contenido en el cuerpo
+                        if (method.body.trim()) {
+                            // Dividir en líneas para procesar cada una
+                            const lines = method.body.split('\n');
+                            for (const line of lines) {
+                                if (line.trim() !== '') {
+                                    code += `        ${line}\n`;
+                                }
+                            }
+                        } else {
+                            code += `        pass\n`;
+                        }
+                    }
+                } else {
+                    code += `        pass\n`;
+                }
+            }
+        }
+        
+        return code;
+    }
+
+    setVertex(vertex) {
+        this.vertex = vertex;
+        vertex.atomicObject = this;
+        return this;
+    }
+
+    // Hacer público el método de reorganización de puertos
+    reorganizePorts() {
+        this.#reorganizePorts(this.#inPorts);
+        this.#reorganizePorts(this.#outPorts);
+    }
+}
