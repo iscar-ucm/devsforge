@@ -34,8 +34,8 @@ docker build -t devsforge-apache -f docker/Dockerfile .
 **Limpiar la carpeta y crear vacía (recomendado para primera ejecución)**
 
 ```powershell
-# Eliminar la carpeta si existe
-Remove-Item -Path C:\devsforge\code -Recurse -Force -ErrorAction SilentlyContinue
+# Eliminar la carpeta devsforge si existe (incluyendo la carpeta padre)
+Remove-Item -Path C:\devsforge -Recurse -Force -ErrorAction SilentlyContinue
 
 # Crear la carpeta vacía
 New-Item -ItemType Directory -Path C:\devsforge\code -Force
@@ -129,11 +129,8 @@ docker rmi devsforge-apache
 ### Limpiar carpeta code completamente
 
 ```powershell
-# Verificar contenido actual
-Get-ChildItem -Path C:\devsforge\code -Recurse
-
-# Eliminar TODO el contenido
-Remove-Item -Path C:\devsforge\code -Recurse -Force -ErrorAction SilentlyContinue
+# Eliminar TODO (incluyendo la carpeta devsforge)
+Remove-Item -Path C:\devsforge -Recurse -Force -ErrorAction SilentlyContinue
 
 # Crear carpeta vacía
 New-Item -ItemType Directory -Path C:\devsforge\code -Force
