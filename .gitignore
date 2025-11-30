@@ -47,6 +47,7 @@ env/
 # Java
 *.class
 *.jar
+!code/*.jar
 *.war
 *.nar
 *.ear
