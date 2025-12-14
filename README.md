@@ -1,128 +1,128 @@
-# 🐳 DEVSFORGE - Guía de Instalación y Uso
+# 🐳 DEVSFORGE - Installation and Usage Guide
 
-Documentación completa para construir y ejecutar **devsforge** en Docker con scripts automatizados.
+Complete documentation for building and running **devsforge** on Docker with automated scripts.
 
-**Repositorio**: https://github.com/iscar-ucm/devsforge
+**Repository**: https://github.com/iscar-ucm/devsforge
 
 ---
 
 ## ⚡ Quick Start
 
-### Clonar el Repositorio
+### Clone the Repository
 ```bash
 git clone https://github.com/iscar-ucm/devsforge.git
 cd devsforge
 ```
 
-### Ejecutar Inmediatamente
-- **Windows (Recomendado)**: `.\run_devsforge_init.cmd`
+### Run Immediately
+- **Windows (Recommended)**: `.\run_devsforge_init.cmd`
 - **Windows (PowerShell)**: `powershell -ExecutionPolicy RemoteSigned -File run_devsforge.ps1`
 - **Windows (CMD)**: `run_devsforge.bat`
 - **Linux/macOS**: `bash run_devsforge.sh`
 
-### Acceso a la Aplicación (URL por Defecto)
+### Access the Application (Default URL)
 ```
 http://localhost:8090/devsforge
 ```
 ---
 
-## 📋 Tabla de Contenidos
+## 📋 Table of Contents
 
-1. [Requisitos](#-requisitos)
-2. [Instalación de Requisitos](#-instalación-de-requisitos)
-3. [Archivos de Ejecución](#-archivos-de-ejecución)
-4. [Uso del Script](#-uso-del-script)
-5. [Configuración](#-configuración)
-6. [Acceso a la Aplicación](#-acceso-a-la-aplicación)
-7. [Comandos Útiles](#-comandos-útiles)
-8. [Solución de Problemas](#-solución-de-problemas)
-9. [Estructura del Proyecto](#-estructura-del-proyecto)
-
----
-
-## ✅ Requisitos
-
-### Hardware Mínimo
-- **CPU**: Procesador dual-core o superior
-- **RAM**: 4 GB mínimo (8 GB recomendado)
-- **Espacio en disco**: 10 GB mínimo para la imagen Docker
-
-### Software Requerido
-- **Docker Desktop** (versión 4.0 o superior)
-  - En Windows: Requiere WSL 2 o Hyper-V
-  - En macOS: Apple Silicon o Intel
-  - En Linux: Docker Engine
-- **PowerShell 5.1** (para Windows con .ps1)
-- **CMD/MS-DOS** (para Windows con .bat)
-- **Bash** (para Linux/macOS con .sh)
+1. [Requirements](#-requirements)
+2. [Installing Requirements](#-installing-requirements)
+3. [Execution Files](#-execution-files)
+4. [Script Usage](#-script-usage)
+5. [Configuration](#-configuration)
+6. [Application Access](#-application-access)
+7. [Useful Commands](#-useful-commands)
+8. [Troubleshooting](#-troubleshooting)
+9. [Project Structure](#-project-structure)
 
 ---
 
-## 🔧 Instalación de Requisitos
+## ✅ Requirements
 
-### Windows - Instalar Docker Desktop
+### Minimum Hardware
+- **CPU**: Dual-core processor or higher
+- **RAM**: 4 GB minimum (8 GB recommended)
+- **Disk Space**: 10 GB minimum for the Docker image
 
-#### Opción 1: Descarga Directa
-1. Accede a https://www.docker.com/products/docker-desktop
-2. Descarga **Docker Desktop for Windows**
-3. Ejecuta el instalador
-4. Reinicia tu computadora cuando se solicite
+### Required Software
+- **Docker Desktop** (version 4.0 or higher)
+  - On Windows: Requires WSL 2 or Hyper-V
+  - On macOS: Apple Silicon or Intel
+  - On Linux: Docker Engine
+- **PowerShell 5.1** (for Windows with .ps1)
+- **CMD/MS-DOS** (for Windows with .bat)
+- **Bash** (for Linux/macOS with .sh)
 
-#### Opción 2: Usando Package Manager (winget)
+---
+
+## 🔧 Installing Requirements
+
+### Windows - Installing Docker Desktop
+
+#### Option 1: Direct Download
+1. Go to https://www.docker.com/products/docker-desktop
+2. Download **Docker Desktop for Windows**
+3. Run the installer
+4. Restart your computer when prompted
+
+#### Option 2: Using Package Manager (winget)
 ```powershell
 winget install Docker.DockerDesktop
 ```
 
-#### Verificar Instalación
+#### Verify Installation
 ```powershell
 docker --version
 docker run hello-world
 ```
 
-### macOS - Instalar Docker Desktop
+### macOS - Installing Docker Desktop
 
-#### Opción 1: Descarga Directa
-1. Accede a https://www.docker.com/products/docker-desktop
-2. Descarga según tu procesador:
-   - **Apple Silicon**: Versión ARM64
-   - **Intel**: Versión x86_64
-3. Abre el archivo `.dmg` y arrastra Docker a Applications
+#### Option 1: Direct Download
+1. Go to https://www.docker.com/products/docker-desktop
+2. Download based on your processor:
+   - **Apple Silicon**: ARM64 version
+   - **Intel**: x86_64 version
+3. Open the `.dmg` file and drag Docker to Applications
 
-#### Opción 2: Usando Homebrew
+#### Option 2: Using Homebrew
 ```bash
 brew install docker
 brew install --cask docker
 ```
 
-#### Verificar Instalación
+#### Verify Installation
 ```bash
 docker --version
 docker run hello-world
 ```
 
-### Linux - Instalar Docker Engine
+### Linux - Installing Docker Engine
 
 #### Ubuntu/Debian
 ```bash
-# Actualizar índices de paquetes
+# Update package indexes
 sudo apt-get update
 
-# Instalar dependencias
+# Install dependencies
 sudo apt-get install -y ca-certificates curl gnupg lsb-release
 
-# Agregar repositorio oficial de Docker
+# Add official Docker repository
 sudo mkdir -p /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 
-# Instalar Docker
+# Install Docker
 sudo apt-get install -y docker-ce docker-ce-cli containerd.io
 
-# Agregar usuario actual al grupo docker (opcional, para evitar sudo)
+# Add current user to docker group (optional, to avoid sudo)
 sudo usermod -aG docker $USER
 newgrp docker
 ```
 
-#### Verificar Instalación
+#### Verify Installation
 ```bash
 docker --version
 docker run hello-world
@@ -130,24 +130,24 @@ docker run hello-world
 
 ---
 
-## 📁 Archivos de Ejecución
+## 📁 Execution Files
 
-El proyecto incluye scripts automatizados para diferentes plataformas:
+The project includes automated scripts for different platforms:
 
-| Archivo | Plataforma | Uso | Ejecución |
+| File | Platform | Usage | Execution |
 |---------|-----------|-----|-----------|
-| `run_devsforge_init.cmd` | Windows | **RECOMENDADO** - Resuelve errores de política automáticamente | `.\run_devsforge_init.cmd` |
-| `run_devsforge.ps1` | Windows (PowerShell) | Ejecución directa | `.\run_devsforge.ps1` o `powershell -ExecutionPolicy RemoteSigned -File run_devsforge.ps1` |
-| `run_devsforge.bat` | Windows (CMD) | Alternativa si PowerShell no funciona | `run_devsforge.bat` |
+| `run_devsforge_init.cmd` | Windows | **RECOMMENDED** - Resolves policy errors automatically | `.\run_devsforge_init.cmd` |
+| `run_devsforge.ps1` | Windows (PowerShell) | Direct execution | `.\run_devsforge.ps1` or `powershell -ExecutionPolicy RemoteSigned -File run_devsforge.ps1` |
+| `run_devsforge.bat` | Windows (CMD) | Alternative if PowerShell doesn't work | `run_devsforge.bat` |
 | `run_devsforge.sh` | Linux/macOS (Bash) | Bash script | `bash run_devsforge.sh` |
 
-### Ubicación de los Scripts
+### Script Location
 ```
 devsforge/
-├── run_devsforge_init.cmd   ← Inicializador Windows (recomendado)
-├── run_devsforge.ps1        ← Script PowerShell (Windows)
-├── run_devsforge.bat        ← Script CMD (Windows)
-├── run_devsforge.sh         ← Script Bash (Linux/macOS)
+├── run_devsforge_init.cmd   ← Windows initializer (recommended)
+├── run_devsforge.ps1        ← PowerShell script (Windows)
+├── run_devsforge.bat        ← CMD script (Windows)
+├── run_devsforge.sh         ← Bash script (Linux/macOS)
 ├── docker/
 │   └── Dockerfile
 ├── app/
@@ -158,217 +158,217 @@ devsforge/
 
 ---
 
-## 🚀 Uso del Script
+## 🚀 Script Usage
 
-### Windows - PowerShell (RECOMENDADO - Soluciona automáticamente el error de política)
+### Windows - PowerShell (RECOMMENDED - Automatically fixes policy error)
 
-#### Opción A: Usando el Inicializador (Más Fácil - Recomendado)
+#### Option A: Using the Initializer (Easier - Recommended)
 ```powershell
-# 1. Abre una terminal normal (NO admin)
-# 2. Navega a la carpeta del proyecto
-cd C:\ruta\del\proyecto\devsforge
+# 1. Open a normal terminal (NOT admin)
+# 2. Navigate to the project folder
+cd C:\path\to\project\devsforge
 
-# 3. Ejecuta el inicializador
+# 3. Run the initializer
 .\run_devsforge_init.cmd
 ```
 
-**Ventaja**: Resuelve automáticamente el error de política de ejecución. ✅
+**Benefit**: Automatically resolves the execution policy error. ✅
 
-#### Opción B: Ejecutar PowerShell Directamente (Si Opción A no funciona)
+#### Option B: Run PowerShell Directly (If Option A doesn't work)
 ```powershell
-# 1. Abre una terminal normal (NO admin)
-# 2. Navega a la carpeta del proyecto
-cd C:\ruta\del\proyecto\devsforge
+# 1. Open a normal terminal (NOT admin)
+# 2. Navigate to the project folder
+cd C:\path\to\project\devsforge
 
-# 3. Ejecuta el script con política ajustada
+# 3. Run the script with adjusted policy
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File run_devsforge.ps1
 ```
 
-**Nota**: Si aún obtienes errores de política, ve a "Solución de Problemas" → "Error de Política de Ejecución"
+**Note**: If you still get policy errors, go to "Troubleshooting" → "Execution Policy Error"
 
 ### Windows - CMD (MS-DOS)
 
-#### Paso 1: Abrir CMD
-1. Presiona `Win + R`
-2. Escribe `cmd` y presiona Enter
-3. O busca "CMD" en el menú Inicio
+#### Step 1: Open CMD
+1. Press `Win + R`
+2. Type `cmd` and press Enter
+3. Or search for "CMD" in the Start menu
 
-#### Paso 2: Navegar a la Carpeta del Proyecto
+#### Step 2: Navigate to Project Folder
 ```cmd
-cd C:\ruta\del\proyecto\devsforge
+cd C:\path\to\project\devsforge
 ```
 
-#### Paso 3: Ejecutar el Script
+#### Step 3: Run the Script
 ```cmd
 run_devsforge.bat
 ```
 
-#### Paso 4: Esperar a que Finalice
-El script ejecuta todos los pasos automáticamente y mostrará colores para facilitar la lectura.
+#### Step 4: Wait for Completion
+The script runs all steps automatically and will display colors for easy reading.
 
 ---
 
 ### Linux / macOS - Bash
 
-#### Paso 1: Abrir Terminal
-- **Linux**: Presiona `Ctrl + Alt + T`
-- **macOS**: `Cmd + Space`, busca "Terminal"
+#### Step 1: Open Terminal
+- **Linux**: Press `Ctrl + Alt + T`
+- **macOS**: `Cmd + Space`, search for "Terminal"
 
-#### Paso 2: Navegar a la Carpeta del Proyecto
+#### Step 2: Navigate to Project Folder
 ```bash
-cd ~/ruta/del/proyecto/devsforge
+cd ~/path/to/project/devsforge
 ```
 
-#### Paso 3: Dar Permisos de Ejecución (primera vez)
+#### Step 3: Grant Execution Permissions (first time)
 ```bash
 chmod +x run_devsforge.sh
 ```
 
-#### Paso 4: Ejecutar el Script
+#### Step 4: Run the Script
 ```bash
 ./run_devsforge.sh
 ```
-O si no dio permisos:
+Or if permissions weren't granted:
 ```bash
 bash run_devsforge.sh
 ```
 
-#### Paso 5: Esperar a que Finalice
-El script ejecuta automáticamente todos los pasos requeridos.
+#### Step 5: Wait for Completion
+The script automatically runs all required steps.
 
 ---
 
-## ⚙️ Configuración
+## ⚙️ Configuration
 
-### Personalizar Rutas y Puertos
+### Customize Paths and Ports
 
-Si necesitas cambiar la ruta de la carpeta compartida, el puerto o el nombre del contenedor, abre el archivo correspondiente y modifica las variables al inicio:
+If you need to change the shared folder path, port, or container name, open the corresponding file and modify the variables at the beginning:
 
 #### PowerShell - `run_devsforge.ps1`
 ```powershell
-# ⚙️  CONFIGURACIÓN - Modificar estas variables según sea necesario
+# ⚙️  CONFIGURATION - Modify these variables as needed
 $CONTAINER_NAME = "devsforge-container"
 $IMAGE_NAME = "devsforge-apache"
-$DOCKER_PORT = "8090"           # Puerto en tu máquina
-$HOST_PORT = "80"               # Puerto en el contenedor
-$SHARED_FOLDER = "C:\devsforge\code"  # ← Cambiar esta ruta si es necesario
+$DOCKER_PORT = "8090"           # Port on your machine
+$HOST_PORT = "80"               # Port in the container
+$SHARED_FOLDER = "C:\devsforge\code"  # ← Change this path if needed
 $CONTAINER_PATH = "/var/www/html/devsforge/code"
 ```
 
 #### CMD - `run_devsforge.bat`
 ```batch
-REM ⚙️  CONFIGURACIÓN
+REM ⚙️  CONFIGURATION
 set CONTAINER_NAME=devsforge-container
 set IMAGE_NAME=devsforge-apache
 set DOCKER_PORT=8090
 set HOST_PORT=80
-set SHARED_FOLDER=C:\devsforge\code    REM ← Cambiar esta ruta si es necesario
+set SHARED_FOLDER=C:\devsforge\code    REM ← Change this path if needed
 set CONTAINER_PATH=/var/www/html/devsforge/code
 ```
 
 #### Bash - `run_devsforge.sh`
 ```bash
-# ⚙️  CONFIGURACIÓN
+# ⚙️  CONFIGURATION
 CONTAINER_NAME="devsforge-container"
 IMAGE_NAME="devsforge-apache"
 DOCKER_PORT="8090"
 HOST_PORT="80"
-SHARED_FOLDER="$HOME/devsforge/code"  # ← Cambiar esta ruta si es necesario
+SHARED_FOLDER="$HOME/devsforge/code"  # ← Change this path if needed
 CONTAINER_PATH="/var/www/html/devsforge/code"
 ```
 
-### Ejemplo: Cambiar Puerto a 3000
-Abre el archivo correspondiente y cambia:
+### Example: Change Port to 3000
+Open the corresponding file and change:
 ```powershell
 $DOCKER_PORT = "3000"
 ```
 
-Luego accede a: `http://localhost:3000/devsforge`
+Then access: `http://localhost:3000/devsforge`
 
 ---
 
-## 🌐 Acceso a la Aplicación
+## 🌐 Application Access
 
-### URL por Defecto
+### Default URL
 ```
 http://localhost:8090/devsforge
 ```
 
-### Después de Ejecutar el Script
+### After Running the Script
 
-1. **Espera 30-60 segundos** a que el contenedor se inicie completamente
-2. Abre tu navegador favorito
-3. Navega a: `http://localhost:8090/devsforge`
+1. **Wait 30-60 seconds** for the container to start completely
+2. Open your favorite browser
+3. Navigate to: `http://localhost:8090/devsforge`
 
-### Si la Página no Carga
+### If the Page Doesn't Load
 
-1. Verifica que el contenedor esté corriendo:
+1. Verify that the container is running:
    ```powershell
    docker ps
    ```
 
-2. Revisa los logs del contenedor:
+2. Check the container logs:
    ```powershell
    docker logs devsforge-container
    ```
 
-3. Reinicia el contenedor:
+3. Restart the container:
    ```powershell
    docker restart devsforge-container
    ```
 
 ---
 
-## 🛠️ Comandos Útiles
+## 🛠️ Useful Commands
 
-### Ver Estado del Contenedor
+### View Container Status
 ```powershell
-docker ps                           # Ver contenedores activos
-docker ps -a                        # Ver todos los contenedores
-docker ps -a --filter "name=devsforge"  # Filtrar por nombre
+docker ps                           # View active containers
+docker ps -a                        # View all containers
+docker ps -a --filter "name=devsforge"  # Filter by name
 ```
 
-### Ver Logs del Contenedor
+### View Container Logs
 ```powershell
-docker logs devsforge-container           # Ver todos los logs
-docker logs -f devsforge-container        # Ver logs en tiempo real
-docker logs -f --tail 100 devsforge-container  # Últimas 100 líneas
+docker logs devsforge-container           # View all logs
+docker logs -f devsforge-container        # View logs in real time
+docker logs -f --tail 100 devsforge-container  # Last 100 lines
 ```
 
-### Gestionar el Contenedor
+### Manage the Container
 ```powershell
-docker stop devsforge-container      # Detener
-docker start devsforge-container     # Iniciar
-docker restart devsforge-container   # Reiniciar
-docker pause devsforge-container     # Pausar
-docker unpause devsforge-container   # Reanudar
+docker stop devsforge-container      # Stop
+docker start devsforge-container     # Start
+docker restart devsforge-container   # Restart
+docker pause devsforge-container     # Pause
+docker unpause devsforge-container   # Resume
 ```
 
-### Eliminar Contenedor e Imagen
+### Delete Container and Image
 ```powershell
-# Solo eliminar contenedor
+# Delete container only
 docker stop devsforge-container
 docker rm devsforge-container
 
-# Eliminar imagen
+# Delete image
 docker rmi devsforge-apache
 
-# Limpiar todo (contenedores, imágenes, volúmenes sin usar)
+# Clean everything (unused containers, images, volumes)
 docker system prune -a --volumes
 ```
 
-### Acceder al Contenedor
+### Access the Container
 ```powershell
-# Entrar a la terminal del contenedor
+# Enter the container terminal
 docker exec -it devsforge-container bash
 
-# Ejecutar comandos en el contenedor
+# Run commands in the container
 docker exec devsforge-container php -v
 docker exec devsforge-container python3 --version
 docker exec devsforge-container java -version
 ```
 
-### Verificar Versiones Instaladas
+### Check Installed Versions
 ```powershell
 docker exec devsforge-container php -v            # PHP
 docker exec devsforge-container python3 --version # Python
@@ -378,199 +378,199 @@ docker exec devsforge-container pip list | grep xdevs  # xdevs.py
 
 ---
 
-## 📊 Proceso Step-by-Step
+## 📊 Step-by-Step Process
 
-### Cuando ejecutas el script, ocurre esto:
+### When you run the script, this happens:
 
 ```
-1. VERIFICACIÓN
-   ✓ Docker instalado y accesible
-   ✓ Ubicación del proyecto identificada
+1. VERIFICATION
+   ✓ Docker installed and accessible
+   ✓ Project location identified
 
-2. CONSTRUCCIÓN DE IMAGEN (5-10 minutos)
-   ✓ Descarga Ubuntu 22.04
-   ✓ Instala Apache 2
-   ✓ Instala PHP + extensiones
-   ✓ Instala Java
-   ✓ Instala Python 3
-   ✓ Instala xdevs.py
-   ✓ Configura volumen compartido
+2. IMAGE BUILDING (5-10 minutes)
+   ✓ Download Ubuntu 22.04
+   ✓ Install Apache 2
+   ✓ Install PHP + extensions
+   ✓ Install Java
+   ✓ Install Python 3
+   ✓ Install xdevs.py
+   ✓ Configure shared volume
    
-3. PREPARACIÓN DE CARPETAS
-   ✓ Elimina carpeta antigua (si existe)
-   ✓ Crea carpeta nueva vacía
+3. FOLDER PREPARATION
+   ✓ Delete old folder (if exists)
+   ✓ Create new empty folder
    
-4. INICIO DEL CONTENEDOR
-   ✓ Ejecuta contenedor en background
-   ✓ Mapea puerto 8090 → 80
-   ✓ Monta volumen compartido
+4. CONTAINER STARTUP
+   ✓ Run container in background
+   ✓ Map port 8090 → 80
+   ✓ Mount shared volume
    
-5. VERIFICACIÓN FINAL
-   ✓ Verifica que el contenedor está corriendo
-   ✓ Muestra información de acceso
+5. FINAL VERIFICATION
+   ✓ Verify container is running
+   ✓ Display access information
 ```
 
 ---
 
-## 🐛 Solución de Problemas
+## 🐛 Troubleshooting
 
-### Error de Política de Ejecución (PowerShell)
+### Execution Policy Error (PowerShell)
 
 **Error**:
 ```
-No se puede cargar el archivo [...] porque la ejecución de scripts está deshabilitada
+Cannot load file [...] because script execution is disabled
 ```
 
-**Soluciones** (en orden de recomendación):
+**Solutions** (in recommended order):
 
-#### ✅ Opción 1: Usar el Inicializador (RECOMENDADO)
+#### ✅ Option 1: Use the Initializer (RECOMMENDED)
 ```cmd
 .\run_devsforge_init.cmd
 ```
-Esto ejecuta PowerShell con la política correcta automáticamente.
+This runs PowerShell with the correct policy automatically.
 
-#### ✅ Opción 2: Ejecutar con Política en Línea de Comandos
+#### ✅ Option 2: Run with Policy in Command Line
 ```powershell
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File run_devsforge.ps1
 ```
 
-#### ✅ Opción 3: Cambiar Política Permanentemente (Si otras opciones no funcionan)
-1. Abre PowerShell como **Administrador**
-2. Ejecuta:
+#### ✅ Option 3: Change Policy Permanently (If other options don't work)
+1. Open PowerShell as **Administrator**
+2. Run:
    ```powershell
    Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
    ```
-3. Escribe `Y` o presiona Enter cuando se solicite confirmación
-4. Cierra PowerShell completamente
-5. Abre una nueva ventana de PowerShell (sin admin)
-6. Intenta nuevamente:
+3. Type `Y` or press Enter when asked for confirmation
+4. Close PowerShell completely
+5. Open a new PowerShell window (without admin)
+6. Try again:
    ```powershell
    .\run_devsforge.ps1
    ```
 
-**Explicación**:
-- `Restricted`: No permite ejecutar scripts (política por defecto)
-- `RemoteSigned`: Permite ejecutar scripts locales
-- `CurrentUser`: Solo aplica a tu usuario, no a todo el sistema
-- `-Force`: Sin confirmación
+**Explanation**:
+- `Restricted`: Doesn't allow running scripts (default policy)
+- `RemoteSigned`: Allows running local scripts
+- `CurrentUser`: Only applies to your user, not the entire system
+- `-Force`: Without confirmation
 
-### Error: "Docker no está instalado"
-**Solución**:
-1. Descarga Docker Desktop desde https://www.docker.com/products/docker-desktop
-2. Instala y reinicia tu computadora
-3. Ejecuta de nuevo el script
+### Error: "Docker is not installed"
+**Solution**:
+1. Download Docker Desktop from https://www.docker.com/products/docker-desktop
+2. Install and restart your computer
+3. Run the script again
 
-### Error: "El puerto 8090 ya está en uso"
-**Solución**:
-1. Cambia el puerto en el script (ej: 3000, 5000, etc.)
-2. O detén el contenedor anterior:
+### Error: "Port 8090 is already in use"
+**Solution**:
+1. Change the port in the script (e.g.: 3000, 5000, etc.)
+2. Or stop the previous container:
    ```powershell
    docker stop devsforge-container
    docker rm devsforge-container
    ```
 
-### Error: "Política de ejecución" (PowerShell en Windows)
-**Solución**:
+### Error: "Execution policy" (PowerShell on Windows)
+**Solution**:
 ```powershell
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 ```
 
-### El navegador no accede a `http://localhost:8090/devsforge`
-**Soluciones**:
-1. Espera 60 segundos después de ejecutar el script
-2. Verifica que Docker esté corriendo: `docker ps`
-3. Revisa los logs: `docker logs devsforge-container`
-4. Prueba con: `http://localhost:8090` (sin `/devsforge`)
-5. Reinicia el contenedor: `docker restart devsforge-container`
+### Browser can't access `http://localhost:8090/devsforge`
+**Solutions**:
+1. Wait 60 seconds after running the script
+2. Verify Docker is running: `docker ps`
+3. Check logs: `docker logs devsforge-container`
+4. Try with: `http://localhost:8090` (without `/devsforge`)
+5. Restart the container: `docker restart devsforge-container`
 
-### La carpeta `code` no se sincroniza
-**Solución**:
+### The `code` folder doesn't sync
+**Solution**:
 ```powershell
-# Verifica que el volumen está montado correctamente
+# Verify the volume is mounted correctly
 docker inspect devsforge-container | findstr -A 5 "Mounts"
 
-# Si no aparece, elimina y vuelve a crear el contenedor
+# If it doesn't appear, delete and recreate the container
 docker stop devsforge-container
 docker rm devsforge-container
-# Ejecuta nuevamente el script
+# Run the script again
 ```
 
 ### "Error: Cannot connect to Docker daemon"
-**Solución**:
-1. Abre Docker Desktop (debe estar corriendo)
-2. Espera a que se inicialice completamente
-3. Ejecuta de nuevo el script
+**Solution**:
+1. Open Docker Desktop (it must be running)
+2. Wait for it to completely initialize
+3. Run the script again
 
-### Los archivos no aparecen en la carpeta compartida
-**Solución**:
-1. Verifica la ruta en el script (variable `$SHARED_FOLDER`)
-2. Verifica permisos de la carpeta
-3. En Linux/macOS, asegúrate que la carpeta exista:
+### Files don't appear in the shared folder
+**Solution**:
+1. Verify the path in the script (variable `$SHARED_FOLDER`)
+2. Check folder permissions
+3. On Linux/macOS, make sure the folder exists:
    ```bash
    mkdir -p $HOME/devsforge/code
    ```
 
 ---
 
-## 📦 Contenido de la Imagen Docker
+## 📦 Docker Image Contents
 
-La imagen incluye:
+The image includes:
 
-- **Sistema Operativo**: Ubuntu 22.04 LTS
-- **Servidor Web**: Apache 2.4 con mod_rewrite activado
-- **PHP**: Versión reciente con extensiones:
+- **Operating System**: Ubuntu 22.04 LTS
+- **Web Server**: Apache 2.4 with mod_rewrite enabled
+- **PHP**: Recent version with extensions:
   - php-cli
   - php-mbstring
   - php-xml
   - libapache2-mod-php
 - **Java**: OpenJDK (default-jdk)
-- **Python 3**: Con pip instalado
-- **xdevs.py**: Framework DEVS desde GitHub
-- **Herramientas**: git, curl, wget, unzip
-- **Zona horaria**: America/Lima
+- **Python 3**: With pip installed
+- **xdevs.py**: DEVS Framework from GitHub
+- **Tools**: git, curl, wget, unzip
+- **Time Zone**: America/Lima
 
 ---
 
-## 📁 Estructura del Proyecto
+## 📁 Project Structure
 
 ```
 devsforge/
-├── README.md                    ← Estás aquí
-├── run_devsforge.ps1            ← Script PowerShell (Windows)
-├── run_devsforge.bat            ← Script CMD (Windows)
-├── run_devsforge.sh             ← Script Bash (Linux/macOS)
-├── config.php                   ← Configuración
-├── errors.php                   ← Manejo de errores
-├── index.php                    ← Punto de entrada
+├── README.md                    ← You are here
+├── run_devsforge.ps1            ← PowerShell script (Windows)
+├── run_devsforge.bat            ← CMD script (Windows)
+├── run_devsforge.sh             ← Bash script (Linux/macOS)
+├── config.php                   ← Configuration
+├── errors.php                   ← Error handling
+├── index.php                    ← Entry point
 │
-├── app/                         ← Aplicación
+├── app/                         ← Application
 │   ├── help_about_modeling.php
 │   ├── help_about_simulation.php
 │   ├── modeling_structure.php
 │   ├── run_simulation.php
 │   └── ...
 │
-├── assets/                      ← Recursos estáticos
+├── assets/                      ← Static resources
 │   ├── css/
 │   ├── img/
 │   ├── js/
 │   └── fonts/
 │
-├── code/                        ← VOLUMEN COMPARTIDO
+├── code/                        ← SHARED VOLUME
 │   ├── Generator.java
 │   ├── generator.py
 │   ├── processor.py
 │   ├── transducer.py
 │   └── ...
 │
-├── docker/                      ← Configuración Docker
+├── docker/                      ← Docker configuration
 │   ├── Dockerfile
 │   └── Dockerfile.md
 │
-├── layout/                      ← Diseño
+├── layout/                      ← Layout
 │   └── ...
 │
-├── lib/                         ← Librerías
+├── lib/                         ← Libraries
 │   └── Router.php
 │
 ├── .gitignore                   ← Git
@@ -579,105 +579,105 @@ devsforge/
 
 ---
 
-## 🔄 Flujo de Trabajo Recomendado
+## 🔄 Recommended Workflow
 
-### Primera Ejecución
+### First Run
 ```powershell
-# 1. Abre PowerShell/CMD en la carpeta del proyecto
-cd C:\ruta\del\proyecto\devsforge
+# 1. Open PowerShell/CMD in the project folder
+cd C:\path\to\project\devsforge
 
-# 2. Ejecuta el script
+# 2. Run the script
 .\run_devsforge.ps1
 
-# 3. Espera 5-10 minutos (construcción de imagen)
-# 4. Espera 30-60 segundos más (inicio del contenedor)
-# 5. Abre http://localhost:8090/devsforge
+# 3. Wait 5-10 minutes (image building)
+# 4. Wait 30-60 seconds more (container startup)
+# 5. Open http://localhost:8090/devsforge
 ```
 
-### Uso Posterior
+### Subsequent Use
 ```powershell
-# Si necesitas reiniciar el contenedor
+# If you need to restart the container
 docker restart devsforge-container
 
-# Si necesitas ver los logs
+# If you need to see the logs
 docker logs -f devsforge-container
 
-# Para parar
+# To stop
 docker stop devsforge-container
 
-# Para volver a iniciar
+# To start again
 docker start devsforge-container
 ```
 
 ---
 
-## 📞 Soporte y Recursos
+## 📞 Support and Resources
 
-### Proyecto
-- **Repositorio GitHub**: https://github.com/iscar-ucm/devsforge
+### Project
+- **GitHub Repository**: https://github.com/iscar-ucm/devsforge
 - **Issues**: https://github.com/iscar-ucm/devsforge/issues
 - **Discussions**: https://github.com/iscar-ucm/devsforge/discussions
 
-### Documentación Oficial
+### Official Documentation
 - **Docker**: https://docs.docker.com/
 - **Docker Compose**: https://docs.docker.com/compose/
 - **Apache**: https://httpd.apache.org/docs/
 - **PHP**: https://www.php.net/docs.php
 
-### Comunidad
+### Community
 - Docker Community: https://community.docker.com/
 - Stack Overflow: https://stackoverflow.com/questions/tagged/docker
 
 ---
 
-## 📝 Notas Importantes
+## 📝 Important Notes
 
-1. **Puerto 8090**: La aplicación usa el puerto 8090 por defecto (configurable)
-2. **Primera construcción**: Puede tardar 5-10 minutos en la primera ejecución
-3. **Sincronización**: La carpeta `code` se sincroniza en tiempo real con el contenedor
-4. **Archivos iniciales**: Se copian automáticamente en la primera ejecución
-5. **Docker debe estar corriendo**: Asegúrate que Docker Desktop está activo
-6. **WSL 2 (Windows)**: Se recomienda usar WSL 2 en lugar de Hyper-V para mejor rendimiento
-7. **Permisos**: En Linux/macOS, podrías necesitar permisos de ejecución para el script
-
----
-
-## ✅ Checklist de Verificación
-
-Antes de reportar problemas, verifica:
-
-- [ ] Docker está instalado: `docker --version`
-- [ ] Docker está corriendo (Docker Desktop abierto)
-- [ ] Puerto 8090 no está en uso: `netstat -ano | findstr :8090`
-- [ ] Proyecto clonado/descargado correctamente
-- [ ] Scripts tienen permisos de ejecución (Linux/macOS)
-- [ ] Suficiente espacio en disco (10 GB mínimo)
-- [ ] Conexión a internet activa (para descargar la imagen)
+1. **Port 8090**: The application uses port 8090 by default (configurable)
+2. **First build**: May take 5-10 minutes on the first run
+3. **Synchronization**: The `code` folder syncs in real-time with the container
+4. **Initial files**: Are copied automatically on first run
+5. **Docker must be running**: Make sure Docker Desktop is active
+6. **WSL 2 (Windows)**: WSL 2 is recommended over Hyper-V for better performance
+7. **Permissions**: On Linux/macOS, you may need execution permissions for the script
 
 ---
 
-## 📄 Historial de Cambios
+## ✅ Verification Checklist
 
-| Versión | Fecha | Cambios |
+Before reporting issues, verify:
+
+- [ ] Docker is installed: `docker --version`
+- [ ] Docker is running (Docker Desktop open)
+- [ ] Port 8090 is not in use: `netstat -ano | findstr :8090`
+- [ ] Project cloned/downloaded correctly
+- [ ] Scripts have execution permissions (Linux/macOS)
+- [ ] Sufficient disk space (10 GB minimum)
+- [ ] Active internet connection (to download the image)
+
+---
+
+## 📄 Change History
+
+| Version | Date | Changes |
 |---------|-------|---------|
-| 1.0 | 2025-11-30 | Versión inicial con scripts automatizados |
+| 1.0 | 2025-11-30 | Initial version with automated scripts |
 
 ---
 
-## 🤝 Contribuir
+## 🤝 Contributing
 
-Las contribuciones son bienvenidas. Para contribuir:
+Contributions are welcome. To contribute:
 
-1. Fork el repositorio: https://github.com/iscar-ucm/devsforge/fork
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
+1. Fork the repository: https://github.com/iscar-ucm/devsforge/fork
+2. Create a branch for your feature (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
 
-Para más detalles, consulta el repositorio: https://github.com/iscar-ucm/devsforge
+For more details, visit the repository: https://github.com/iscar-ucm/devsforge
 
 ---
 
-**Última actualización**: 30 de noviembre de 2025
+**Last updated**: November 30, 2025
 
-Para reportar problemas o sugerencias, visita: https://github.com/iscar-ucm/devsforge/issues
+To report issues or suggestions, visit: https://github.com/iscar-ucm/devsforge/issues
