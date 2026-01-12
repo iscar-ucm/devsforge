@@ -1,9 +1,9 @@
-/*
- Modelo procesador.
-*/
 import xdevs.core.modeling.Atomic;
 import xdevs.core.modeling.Port;
 
+/**
+ * Processor atomic model.
+ */
 public class Processor extends Atomic {
 	protected ProcessorImp processorImp = new ProcessorImp();
 	protected Port<Job> iIn = new Port<>("iIn");

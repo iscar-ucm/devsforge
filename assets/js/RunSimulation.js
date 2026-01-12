@@ -4,17 +4,19 @@ export class RunSimulation {
 
     // Private Attributes
     #diagram = null;
+    #diagramManager = null;
     #currentData = null;
     #currentCode = null;
     #codeEditor = null; // Instancia de CodeMirror
     #modalShouldBeHidden = false; // Bandera para controlar el modal running
 
-    constructor(diagram) {
+    constructor(diagram, diagramManager = null) {
         this.#diagram = diagram;
+        this.#diagramManager = diagramManager;
         this.#currentData = {
             codeLanguage: 'Java',
             className: '',
-            atomicTimes: {},
+            description: '',
             typeSimulation: 'Sequential'
         };
         this.#currentCode = null;
@@ -24,8 +26,7 @@ export class RunSimulation {
     }
 
     #initializeRunPanel() {
-        // El HTML ya está en index.html, solo necesitamos inicializar
-        this.#updateAtomicModels();
+        // El HTML ya está en modeling_structure.php, solo necesitamos inicializar
         this.#updateSimulationTypeOptions('Java'); // Inicializar con Java por defecto
     }
 
@@ -89,31 +90,18 @@ export class RunSimulation {
         }
 
         // Button event listeners
-        const saveBtn = document.getElementById('saveSimulationBtn');
-        if (saveBtn) {
-            saveBtn.addEventListener('click', async () => {
-                await this.#saveSimulation();
+        const generateBtn = document.getElementById('generateSimulationBtn');
+        if (generateBtn) {
+            generateBtn.addEventListener('click', async () => {
+                await this.#generateSimulationFile();
             });
-        } else {
-            console.error('RunSimulation: saveSimulationBtn not found');
         }
 
-        const resetBtn = document.getElementById('resetSimulationBtn');
-        if (resetBtn) {
-            resetBtn.addEventListener('click', () => {
-                this.#resetForm();
+        const editBtn = document.getElementById('editSimulationBtn');
+        if (editBtn) {
+            editBtn.addEventListener('click', async () => {
+                await this.#editSimulationFile();
             });
-        } else {
-            console.error('RunSimulation: resetSimulationBtn not found');
-        }
-
-        const viewBtn = document.getElementById('viewCodeBtn');
-        if (viewBtn) {
-            viewBtn.addEventListener('click', async () => {
-                await this.#viewCode();
-            });
-        } else {
-            console.error('RunSimulation: viewCodeBtn not found');
         }
 
         const runBtn = document.getElementById('runSimulationBtn');
@@ -121,8 +109,6 @@ export class RunSimulation {
             runBtn.addEventListener('click', () => {
                 this.#runSimulation();
             });
-        } else {
-            console.error('RunSimulation: runSimulationBtn not found');
         }
 
         // Listen for diagram changes
@@ -130,34 +116,6 @@ export class RunSimulation {
     }
 
     #setupDiagramListeners() {
-        // Listen for model changes in the diagram
-        if (this.#diagram && this.#diagram.getGraph()) {
-            const graph = this.#diagram.getGraph();
-            const model = graph.getModel();
-            
-            // Listen for changes to the model
-            model.addListener(mxEvent.CHANGE, (sender, evt) => {
-                setTimeout(() => {
-                    this.#updateAtomicModels();
-                }, 100);
-            });
-            
-            // Listen for additions/removals
-            model.addListener(mxEvent.NOTIFY, (sender, evt) => {
-                setTimeout(() => {
-                    this.#updateAtomicModels();
-                }, 100);
-            });
-        }
-
-        // Agregar un listener global para cuando se cargue un archivo XML
-        document.addEventListener('xmlFileLoaded', (event) => {
-            // Múltiples intentos con retrasos progresivos para asegurar que el XML se cargue completamente
-            setTimeout(() => this.#updateAtomicModels(), 100);
-            setTimeout(() => this.#updateAtomicModels(), 500);
-            setTimeout(() => this.#updateAtomicModels(), 1000);
-        });
-
         // Listener para limpiar el editor CodeMirror cuando se cierra el modal
         const codeModal = document.getElementById('codeViewSimulationModal');
         if (codeModal) {
@@ -189,49 +147,6 @@ export class RunSimulation {
         }
         
         return isValid;
-    }
-
-    #updateAtomicModels() {
-        const container = document.getElementById('atomicModelsContainer');
-        if (!container) return;
-
-        const atomicModels = this.#getAtomicModelsFromDiagram();
-        
-        // Clear existing atomic times for models that no longer exist
-        const currentModelNames = atomicModels.map(model => model.name.toLowerCase());
-        for (const modelName in this.#currentData.atomicTimes) {
-            if (!currentModelNames.includes(modelName.toLowerCase())) {
-                delete this.#currentData.atomicTimes[modelName];
-            }
-        }
-
-        if (atomicModels.length === 0) {
-            container.innerHTML = '<p class="text-muted">No atomic models found in the diagram.</p>';
-            return;
-        }
-
-        let html = '';
-        atomicModels.forEach(model => {
-            const currentValue = this.#currentData.atomicTimes[model.name] || '';
-            html += `
-                <div class="mb-2">
-                    <label for="time_${model.name}" class="form-label">${model.name} (time):</label>
-                    <input type="number" class="form-control atomic-time-input" 
-                           id="time_${model.name}" data-model="${model.name}" 
-                           value="${currentValue}" min="0" step="0.1">
-                </div>
-            `;
-        });
-
-        container.innerHTML = html;
-
-        // Add event listeners to the new inputs
-        container.querySelectorAll('.atomic-time-input').forEach(input => {
-            input.addEventListener('input', (e) => {
-                const modelName = e.target.getAttribute('data-model');
-                this.#currentData.atomicTimes[modelName] = parseFloat(e.target.value) || 0;
-            });
-        });
     }
 
     #getAtomicModelsFromDiagram() {
@@ -328,18 +243,41 @@ export class RunSimulation {
         return atomicModels;
     }
 
-    async #saveSimulation() {
+    #validateForm() {
+        const classNameInput = document.getElementById('classNameInput');
+        const isClassNameValid = this.#validateClassName(classNameInput);
+
+        if (!isClassNameValid) {
+            classNameInput.focus();
+            return false;
+        }
+
+        // Verificar que hay instancias en el Coupled o modelos atómicos
+        const instances = this.#getInstancesFromCoupledDiagram();
+        if (instances.length === 0) {
+            const atomicModels = this.#getAtomicModelsFromDiagram();
+            if (atomicModels.length === 0) {
+                this.#showModal('Error', 'No instances found in Coupled diagram. Please add instances before generating simulation.');
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Genera un nuevo archivo de simulación
+    async #generateSimulationFile() {
         if (!this.#validateForm()) {
             return;
         }
 
-        // Collect all form data
+        // Collect form data
         this.#collectFormData();
 
         // Generate code
         this.#currentCode = this.#generateCode();
 
-        // Check if file exists before saving
+        // Get file name
         const fileName = this.#currentData.codeLanguage === 'Java' 
             ? `${this.#currentData.className}.java`
             : `${this.#convertClassNameToSnakeCase(this.#currentData.className)}.py`;
@@ -355,40 +293,165 @@ export class RunSimulation {
         }
     }
 
-    #validateForm() {
-        const classNameInput = document.getElementById('classNameInput');
-        const isClassNameValid = this.#validateClassName(classNameInput);
-
-        if (!isClassNameValid) {
-            classNameInput.focus();
-            return false;
+    // Abre el archivo de simulación actual para editarlo
+    async #editSimulationFile() {
+        this.#collectFormData();
+        
+        if (!this.#currentData.className) {
+            this.#showModal('Error', 'Please enter a Coupled Name first.');
+            return;
         }
 
-        const atomicModels = this.#getAtomicModelsFromDiagram();
-        if (atomicModels.length === 0) {
-            this.#showModal('Error', 'No atomic models found in the diagram. Please add atomic models before running simulation.');
-            return false;
+        const fileName = this.#currentData.codeLanguage === 'Java' 
+            ? `${this.#currentData.className}.java`
+            : `${this.#convertClassNameToSnakeCase(this.#currentData.className)}.py`;
+
+        const exists = await this.#checkFileExists(fileName);
+        
+        if (!exists) {
+            this.#showModal('Error', `File "${fileName}" does not exist. Use "Generate new simulation file" first.`);
+            return;
         }
 
-        // Validate that all atomic models have time values
-        for (const model of atomicModels) {
-            const timeValue = this.#currentData.atomicTimes[model.name];
-            if (timeValue === undefined || timeValue === null || timeValue === '') {
-                this.#showModal('Error', `Please enter a time value for atomic model: ${model.name}`);
-                document.getElementById(`time_${model.name}`).focus();
-                return false;
+        // Read and show the file content in editable modal
+        try {
+            const formData = new FormData();
+            formData.append('filename', fileName);
+            
+            const response = await fetch('structure_read_file', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+            
+            if (data.success) {
+                this.#showEditCodeModal(data.content, fileName);
+            } else {
+                this.#showModal('Error', `Could not read file: ${data.error || 'Unknown error'}`);
             }
+        } catch (error) {
+            this.#showModal('Error', `Error reading file: ${error.message}`);
+        }
+    }
+
+    // Muestra el modal de edición de código
+    #showEditCodeModal(code, fileName) {
+        const modal = document.getElementById('codeViewSimulationModal');
+        const content = document.getElementById('codeViewSimulationContent');
+        const titleEl = document.getElementById('codeViewSimulationModalTitle');
+        
+        if (!modal || !content) {
+            this.#showModal('Error', 'Code editor modal not found');
+            return;
         }
 
-        return true;
+        // Update title
+        if (titleEl) {
+            titleEl.textContent = `Edit: ${fileName}`;
+        }
+
+        // Clear previous CodeMirror instance properly
+        if (this.#codeEditor) {
+            // Get the wrapper element and remove it
+            const wrapper = this.#codeEditor.getWrapperElement();
+            if (wrapper && wrapper.parentNode) {
+                wrapper.parentNode.removeChild(wrapper);
+            }
+            this.#codeEditor = null;
+        }
+        
+        // Also clear any remaining children
+        while (content.firstChild) {
+            content.removeChild(content.firstChild);
+        }
+
+        // Determine mode based on language
+        const mode = this.#currentData.codeLanguage === 'Java' ? 'text/x-java' : 'python';
+
+        // Create CodeMirror editor directly (same approach as #showCodeModal)
+        this.#codeEditor = CodeMirror(content, {
+            value: code || '',
+            mode: mode,
+            theme: 'default',
+            lineNumbers: true,
+            matchBrackets: true,
+            autoCloseBrackets: true,
+            indentUnit: 4,
+            tabSize: 4,
+            indentWithTabs: false,
+            lineWrapping: false,
+            scrollbarStyle: 'native',
+            viewportMargin: Infinity,
+            readOnly: false
+        });
+
+        // Show modal
+        const bsModal = bootstrap.Modal.getOrCreateInstance(modal);
+        
+        // Refresh CodeMirror when modal is shown and ensure it's editable
+        modal.addEventListener('shown.bs.modal', () => {
+            if (this.#codeEditor) {
+                this.#codeEditor.refresh();
+                this.#codeEditor.setSize('100%', '100%');
+                // Focus the editor to enable editing
+                this.#codeEditor.focus();
+                // Place cursor at the beginning
+                this.#codeEditor.setCursor(0, 0);
+            }
+        }, { once: true });
+
+        bsModal.show();
+
+        // Show and configure save button for edit mode
+        const saveBtn = document.getElementById('saveCodeSimulationBtn');
+        if (saveBtn) {
+            saveBtn.style.display = 'inline-block'; // Show save button
+            
+            // Remove old listeners by cloning
+            const newSaveBtn = saveBtn.cloneNode(true);
+            newSaveBtn.style.display = 'inline-block'; // Ensure visibility after clone
+            saveBtn.parentNode.replaceChild(newSaveBtn, saveBtn);
+            
+            newSaveBtn.addEventListener('click', () => {
+                this.#saveEditedCode(fileName);
+            });
+        }
+    }
+
+    // Guarda el código editado
+    async #saveEditedCode(fileName) {
+        if (!this.#codeEditor) return;
+        
+        const content = this.#codeEditor.getValue();
+        
+        try {
+            const response = await fetch('structure_save_file', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `filename=${encodeURIComponent(fileName)}&content=${encodeURIComponent(content)}`
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                this.#showModal('Success', `File "${fileName}" saved successfully.`);
+                // Close the edit modal
+                const modal = document.getElementById('codeViewSimulationModal');
+                const bsModal = bootstrap.Modal.getInstance(modal);
+                if (bsModal) bsModal.hide();
+            } else {
+                this.#showModal('Error', `Failed to save: ${data.error || 'Unknown error'}`);
+            }
+        } catch (error) {
+            this.#showModal('Error', `Error saving file: ${error.message}`);
+        }
     }
 
     #collectFormData() {
         this.#currentData.codeLanguage = document.getElementById('codeLanguageSelect').value;
         this.#currentData.className = document.getElementById('classNameInput').value.trim();
+        this.#currentData.description = document.getElementById('descriptionInput')?.value.trim() || '';
         this.#currentData.typeSimulation = document.getElementById('typeSimulationSelect').value;
-
-        // Atomic times are already collected via event listeners
     }
 
     #generateCode() {
@@ -400,11 +463,20 @@ export class RunSimulation {
     }
 
     #generateJavaCode() {
-        // Debug diagram structure before trying to get couplings
-        this.#debugDiagramStructure();
+        // Obtener instancias y conexiones del diagrama Coupled
+        const instances = this.#getInstancesFromCoupledDiagram();
+        const couplings = this.#getCouplingsFromCoupledDiagram();
         
-        const atomicModels = this.#getAtomicModelsFromDiagram();
-        const couplings = this.#getCouplings();
+        // Generate description block comment if exists
+        let descriptionComment = '';
+        if (this.#currentData.description && this.#currentData.description.trim() !== '') {
+            const descLines = this.#currentData.description.split('\n');
+            descriptionComment = '/**\n';
+            descLines.forEach(line => {
+                descriptionComment += ` * ${line}\n`;
+            });
+            descriptionComment += ' */\n';
+        }
         
         // Generate imports
         let imports = `import java.util.logging.Level;
@@ -421,52 +493,73 @@ import xdevs.core.util.DevsLogger;
 
 `;
 
-        // Generate constructor parameters and variables
-        let constructorParams = `String name`;
-        let constructorBody = `    super(name);
+        // Generate constructor body
+        let constructorBody = `        super(name);
 
 `;
-        let mainParams = `"${this.#currentData.className.toLowerCase()}"`;
 
-        atomicModels.forEach(model => {
-            const timeValue = this.#currentData.atomicTimes[model.name] || 0;
-            constructorParams += `, double ${model.name.toLowerCase()}Time`;
-            constructorBody += `        ${model.name} ${model.name.toLowerCase()} = new ${model.name}("${model.name.toLowerCase()}", ${model.name.toLowerCase()}Time);
-`;
-            mainParams += `, ${timeValue}`;
-        });
+        // Crear instancias de componentes
+        if (instances.length > 0) {
+            // Add comment header for constructor definitions
+            constructorBody += `        // Important! Complete parameters for each of the following constructors:\n`;
+            
+            instances.forEach(inst => {
+                // Build constructor signature comment
+                let constructorSignature = `${inst.atomicModelName}(String name`;
+                if (inst.constructorParams && inst.constructorParams.trim() !== '') {
+                    constructorSignature += `, ${inst.constructorParams.trim()}`;
+                }
+                constructorSignature += ')';
+                
+                constructorBody += `        // ${constructorSignature}\n`;
+                constructorBody += `        ${inst.atomicModelName} ${inst.instanceName} = new ${inst.atomicModelName}("${inst.instanceName}");\n`;
+            });
 
-        // Add components
-        constructorBody += `
-`;
-        atomicModels.forEach(model => {
-            constructorBody += `        super.addComponent(${model.name.toLowerCase()});
-`;
-        });
+            // Add components
+            constructorBody += `\n`;
+            instances.forEach(inst => {
+                constructorBody += `        super.addComponent(${inst.instanceName});\n`;
+            });
+        } else {
+            // Fallback: usar modelos atómicos directamente
+            const atomicModels = this.#getAtomicModelsFromDiagram();
+            
+            if (atomicModels.length > 0) {
+                constructorBody += `        // Important! Complete parameters for each of the following constructors:\n`;
+            }
+            
+            atomicModels.forEach(model => {
+                constructorBody += `        // ${model.name}(String name)\n`;
+                constructorBody += `        ${model.name} ${this.#toLowerCamelCase(model.name)} = new ${model.name}("${this.#toLowerCamelCase(model.name)}");\n`;
+            });
+
+            constructorBody += `\n`;
+            atomicModels.forEach(model => {
+                constructorBody += `        super.addComponent(${this.#toLowerCamelCase(model.name)});\n`;
+            });
+        }
 
         // Add couplings
         if (couplings.length > 0) {
-            constructorBody += `
-`;
+            constructorBody += `\n`;
             couplings.forEach(coupling => {
-                constructorBody += `        super.addCoupling(${coupling});
-`;
+                constructorBody += `        super.addCoupling(${coupling});\n`;
             });
         }
 
         // Generate coordinator line based on simulation type
         const coordinatorLine = this.#currentData.typeSimulation === 'Parallel' 
-            ? `CoordinatorParallel coordinator = new CoordinatorParallel(${this.#currentData.className.toLowerCase()});`
-            : `Coordinator coordinator = new Coordinator(${this.#currentData.className.toLowerCase()});`;
+            ? `CoordinatorParallel coordinator = new CoordinatorParallel(${this.#toLowerCamelCase(this.#currentData.className)});`
+            : `Coordinator coordinator = new Coordinator(${this.#toLowerCamelCase(this.#currentData.className)});`;
 
-        return `${imports}public class ${this.#currentData.className} extends Coupled {
+        return `${imports}${descriptionComment}public class ${this.#currentData.className} extends Coupled {
 
-    public ${this.#currentData.className}(${constructorParams}) {
+    public ${this.#currentData.className}(String name) {
 ${constructorBody}    }
 
     public static void main(String args[]) {
         DevsLogger.setup(Level.FINE);
-        ${this.#currentData.className} ${this.#currentData.className.toLowerCase()} = new ${this.#currentData.className}(${mainParams});
+        ${this.#currentData.className} ${this.#toLowerCamelCase(this.#currentData.className)} = new ${this.#currentData.className}("${this.#toLowerCamelCase(this.#currentData.className)}");
         ${coordinatorLine}
         coordinator.initialize();
         coordinator.simulate(Long.MAX_VALUE);
@@ -477,8 +570,25 @@ ${constructorBody}    }
     }
 
     #generatePythonCode() {
-        const atomicModels = this.#getAtomicModelsFromDiagram();
-        const couplings = this.#getCouplingsPython();
+        // Obtener instancias y conexiones del diagrama Coupled
+        const instances = this.#getInstancesFromCoupledDiagram();
+        const couplings = this.#getCouplingsFromCoupledDiagramPython();
+        
+        // Generate description docstring if exists
+        let descriptionDocstring = '';
+        if (this.#currentData.description && this.#currentData.description.trim() !== '') {
+            descriptionDocstring = '    """';
+            const descLines = this.#currentData.description.split('\n');
+            if (descLines.length === 1) {
+                descriptionDocstring += `${descLines[0]}"""\n\n`;
+            } else {
+                descriptionDocstring += '\n';
+                descLines.forEach(line => {
+                    descriptionDocstring += `    ${line}\n`;
+                });
+                descriptionDocstring += '    """\n\n';
+            }
+        }
 
         // Generate imports
         let imports = `import logging
@@ -486,10 +596,19 @@ from xdevs import get_logger
 from xdevs.sim import Coordinator
 from xdevs.models import Coupled`;
 
-        atomicModels.forEach(model => {
-            imports += `
-from ${model.name.toLowerCase()} import ${model.name}`;
-        });
+        // Generar imports basados en instancias o modelos atómicos
+        if (instances.length > 0) {
+            // Usar Set para evitar imports duplicados
+            const uniqueModels = [...new Set(instances.map(inst => inst.atomicModelName))];
+            uniqueModels.forEach(modelName => {
+                imports += `\nfrom ${this.#convertClassNameToSnakeCase(modelName)} import ${modelName}`;
+            });
+        } else {
+            const atomicModels = this.#getAtomicModelsFromDiagram();
+            atomicModels.forEach(model => {
+                imports += `\nfrom ${this.#convertClassNameToSnakeCase(model.name)} import ${model.name}`;
+            });
+        }
 
         imports += `
 
@@ -497,47 +616,101 @@ logger = get_logger(__name__, logging.DEBUG)
 
 `;
 
-        // Generate constructor parameters
-        let constructorParams = `name: str`;
-        let constructorBody = `        super().__init__(name)
+        // Generate constructor body
+        let constructorBody = `        super().__init__(name)\n\n`;
 
-`;
-        let mainParams = `"${this.#currentData.className.toLowerCase()}"`;
+        // Crear instancias de componentes
+        if (instances.length > 0) {
+            // Add comment header for constructor definitions
+            constructorBody += `        # Important! Complete parameters for each of the following constructors:\n`;
+            
+            instances.forEach(inst => {
+                // Build constructor signature comment (Python style)
+                let constructorSignature = `${inst.atomicModelName}(name: str`;
+                if (inst.constructorParams && inst.constructorParams.trim() !== '') {
+                    // Convert Java params to Python style (simplified)
+                    const pythonParams = this.#convertJavaParamsToPython(inst.constructorParams);
+                    if (pythonParams) {
+                        constructorSignature += `, ${pythonParams}`;
+                    }
+                }
+                constructorSignature += ')';
+                
+                constructorBody += `        # ${constructorSignature}\n`;
+                constructorBody += `        ${inst.instanceName} = ${inst.atomicModelName}("${inst.instanceName}")\n`;
+            });
 
-        atomicModels.forEach(model => {
-            const timeValue = this.#currentData.atomicTimes[model.name] || 0;
-            constructorParams += `, ${model.name.toLowerCase()}_time: float`;
-            constructorBody += `        ${model.name.toLowerCase()} = ${model.name}("${model.name.toLowerCase()}", ${model.name.toLowerCase()}_time)
-`;
-            mainParams += `, ${timeValue}`;
-        });
+            constructorBody += `\n`;
+            instances.forEach(inst => {
+                constructorBody += `        self.add_component(${inst.instanceName})\n`;
+            });
+        } else {
+            const atomicModels = this.#getAtomicModelsFromDiagram();
+            
+            if (atomicModels.length > 0) {
+                constructorBody += `        # Important! Complete parameters for each of the following constructors:\n`;
+            }
+            
+            atomicModels.forEach(model => {
+                constructorBody += `        # ${model.name}(name: str)\n`;
+                constructorBody += `        ${this.#convertClassNameToSnakeCase(model.name)} = ${model.name}("${this.#convertClassNameToSnakeCase(model.name)}")\n`;
+            });
 
-        // Add components
-        constructorBody += `
-`;
-        atomicModels.forEach(model => {
-            constructorBody += `        self.add_component(${model.name.toLowerCase()})
-`;
-        });
+            constructorBody += `\n`;
+            atomicModels.forEach(model => {
+                constructorBody += `        self.add_component(${this.#convertClassNameToSnakeCase(model.name)})\n`;
+            });
+        }
 
         // Add couplings
         if (couplings.length > 0) {
-            constructorBody += `
-`;
+            constructorBody += `\n`;
             couplings.forEach(coupling => {
-                constructorBody += `        self.add_coupling(${coupling})
-`;
+                constructorBody += `        self.add_coupling(${coupling})\n`;
             });
         }
 
         return `${imports}class ${this.#currentData.className}(Coupled):
-    def __init__(self, ${constructorParams}):
+${descriptionDocstring}    def __init__(self, name: str):
 ${constructorBody}
+
 if __name__ == '__main__':
-    ${this.#currentData.className.toLowerCase()} = ${this.#currentData.className}(${mainParams})
-    coord = Coordinator(${this.#currentData.className.toLowerCase()})
+    ${this.#convertClassNameToSnakeCase(this.#currentData.className)} = ${this.#currentData.className}("${this.#convertClassNameToSnakeCase(this.#currentData.className)}")
+    coord = Coordinator(${this.#convertClassNameToSnakeCase(this.#currentData.className)})
     coord.initialize()
     coord.simulate()`;
+    }
+
+    // Helper method to convert Java parameters to Python type hints
+    #convertJavaParamsToPython(javaParams) {
+        if (!javaParams || javaParams.trim() === '') return '';
+        
+        // Map Java types to Python type hints
+        const typeMap = {
+            'double': 'float',
+            'float': 'float',
+            'int': 'int',
+            'long': 'int',
+            'boolean': 'bool',
+            'String': 'str',
+            'char': 'str'
+        };
+        
+        // Split by comma and process each parameter
+        const params = javaParams.split(',').map(param => {
+            param = param.trim();
+            // Java format: "Type name" or just "Type name"
+            const parts = param.split(/\s+/);
+            if (parts.length >= 2) {
+                const javaType = parts[0];
+                const paramName = parts[parts.length - 1];
+                const pythonType = typeMap[javaType] || javaType.toLowerCase();
+                return `${paramName}: ${pythonType}`;
+            }
+            return param;
+        });
+        
+        return params.join(', ');
     }
 
     #getCouplings() {
@@ -630,7 +803,7 @@ if __name__ == '__main__':
             }
 
             if (sourceAtomicName && targetAtomicName && sourcePortName && targetPortName) {
-                const coupling = `${sourceAtomicName.toLowerCase()}.${sourcePortName}, ${targetAtomicName.toLowerCase()}.${targetPortName}`;
+                const coupling = `${this.#toLowerCamelCase(sourceAtomicName)}.${sourcePortName}, ${this.#toLowerCamelCase(targetAtomicName)}.${targetPortName}`;
                 couplings.push(coupling);
             }
         });
@@ -780,7 +953,7 @@ if __name__ == '__main__':
                 const sourcePythonPort = this.#convertPortNameToPython(sourcePortName);
                 const targetPythonPort = this.#convertPortNameToPython(targetPortName);
                 
-                const coupling = `${sourceAtomicName.toLowerCase()}.${sourcePythonPort}, ${targetAtomicName.toLowerCase()}.${targetPythonPort}`;
+                const coupling = `${this.#convertClassNameToSnakeCase(sourceAtomicName)}.${sourcePythonPort}, ${this.#convertClassNameToSnakeCase(targetAtomicName)}.${targetPythonPort}`;
                 couplings.push(coupling);
             }
         });
@@ -797,6 +970,11 @@ if __name__ == '__main__':
     #convertClassNameToSnakeCase(className) {
         // Convert PascalCase/camelCase to snake_case for Python file names
         return className.replace(/([A-Z])/g, '_$1').toLowerCase().replace(/^_/, '');
+    }
+
+    #toLowerCamelCase(className) {
+        // Convert PascalCase to lowerCamelCase for Java variable names
+        return className.charAt(0).toLowerCase() + className.slice(1);
     }
 
     #saveCodeToFile() {
@@ -829,99 +1007,6 @@ if __name__ == '__main__':
             console.error('Error saving file:', error);
             this.#showModal('Error', 'Error saving file: ' + error.message);
         });
-    }
-
-    #resetForm() {
-        const codeLanguageSelect = document.getElementById('codeLanguageSelect');
-        const classNameInput = document.getElementById('classNameInput');
-        
-        codeLanguageSelect.value = 'Java';
-        classNameInput.value = '';
-        classNameInput.classList.remove('is-valid', 'is-invalid');
-
-        // Actualizar opciones de tipo de simulación basado en el lenguaje
-        this.#updateSimulationTypeOptions('Java');
-
-        // Reset atomic times
-        document.querySelectorAll('.atomic-time-input').forEach(input => {
-            input.value = '';
-        });
-
-        // Limpiar editor CodeMirror si existe
-        if (this.#codeEditor) {
-            this.#codeEditor = null;
-            // Limpiar el contenedor
-            const content = document.getElementById('codeViewSimulationContent');
-            if (content) {
-                while (content.firstChild) {
-                    content.removeChild(content.firstChild);
-                }
-            }
-        }
-
-        this.#currentData = {
-            codeLanguage: 'Java',
-            className: '',
-            atomicTimes: {},
-            typeSimulation: 'Sequential'
-        };
-
-        this.#currentCode = null;
-    }
-
-    async #viewCode() {
-        // Use the same validation as Save
-        if (!this.#validateForm()) {
-            return;
-        }
-        
-        // Collect current form data
-        this.#collectFormData();
-        
-        // Check if we have a saved model file (XML) or if the corresponding code file exists
-        const fileNameDisplay = document.getElementById('file-name-display');
-        const currentFileName = fileNameDisplay ? fileNameDisplay.textContent : '';
-        const hasXMLFile = currentFileName && 
-                          currentFileName !== 'File name: Undefined' && 
-                          currentFileName !== 'File name: ';
-        
-        // If no XML file is shown, check if we can determine and verify the code file
-        if (!hasXMLFile) {
-            const codeFileName = this.#currentData.codeLanguage === 'Java' 
-                ? `${this.#currentData.className}.java`
-                : `${this.#convertClassNameToSnakeCase(this.#currentData.className)}.py`;
-            
-            const codeFileExists = await this.#checkFileExists(codeFileName);
-            if (!codeFileExists) {
-                this.#showModal('Information', 'Please save your model first using the Save button before viewing code.');
-                return;
-            }
-        }
-
-        const fileName = this.#currentData.codeLanguage === 'Java' 
-            ? `${this.#currentData.className}.java`
-            : `${this.#convertClassNameToSnakeCase(this.#currentData.className)}.py`;
-
-        // Check if file exists
-        const exists = await this.#checkFileExists(fileName);
-        
-        if (exists) {
-            // File exists, read and show it
-            const content = await this.#readFile(fileName);
-            if (content !== null) {
-                this.#showCodeModal(content, fileName);
-            } else {
-                this.#showModal('Error', 'Failed to read the existing file.');
-            }
-        } else {
-            // File doesn't exist, check if we have generated code
-            if (!this.#currentCode) {
-                this.#showModal('Information', 'No file exists and no code generated yet. Please save the simulation first to generate the code.');
-                return;
-            }
-            // Show the generated code
-            this.#showCodeModal(this.#currentCode, fileName);
-        }
     }
 
     async #runSimulation() {
@@ -1029,7 +1114,22 @@ if __name__ == '__main__':
         
         title.textContent = `Generated Code - ${fileName}`;
         
-        // Limpiar contenido anterior
+        // Hide save button for view-only mode
+        const saveBtn = document.getElementById('saveCodeSimulationBtn');
+        if (saveBtn) {
+            saveBtn.style.display = 'none';
+        }
+        
+        // Clear previous CodeMirror instance properly
+        if (this.#codeEditor) {
+            const wrapper = this.#codeEditor.getWrapperElement();
+            if (wrapper && wrapper.parentNode) {
+                wrapper.parentNode.removeChild(wrapper);
+            }
+            this.#codeEditor = null;
+        }
+        
+        // Also clear any remaining children
         while (content.firstChild) {
             content.removeChild(content.firstChild);
         }
@@ -1184,7 +1284,7 @@ if __name__ == '__main__':
 
 
         if (data.success) {
-            title.textContent = 'Simulation Result - Success';
+            title.textContent = `Result of the ${this.#currentData.className} simulation - Success`;
             
             // Show the main output
             let outputText = '';
@@ -1209,7 +1309,7 @@ if __name__ == '__main__':
             }
             
         } else {
-            title.textContent = 'Simulation Result - Error';
+            title.textContent = `Result of the ${this.#currentData.className} simulation - Error`;
             
             // Determine error details
             let errorText = data.error || 'Unknown error occurred.';
@@ -1269,7 +1369,7 @@ if __name__ == '__main__':
             
             const bootstrapModal = new bootstrap.Modal(modal);
             bootstrapModal.show();
-        }, 200); // Delay de 200ms para asegurar cierre completo
+        }, 300); // Delay de 300ms para asegurar cierre completo
     }
 
     #showModalWithoutRunning(title, message) {
@@ -1357,30 +1457,60 @@ if __name__ == '__main__':
         modal.show();
     }
 
-    // Public method to refresh atomic models when diagram changes
-    refreshAtomicModels() {
-        this.#updateAtomicModels();
-    }
-
-    // Public method to force update atomic models (useful after XML load)
-    forceUpdateAtomicModels() {
-        // Multiple attempts with progressive delays to ensure complete loading
-        setTimeout(() => {
-            this.#updateAtomicModels();
-        }, 100);
-        setTimeout(() => {
-            this.#updateAtomicModels();
-        }, 500);
-        setTimeout(() => {
-            this.#updateAtomicModels();
-            // Also debug the diagram structure to help with troubleshooting
-            this.#debugDiagramStructure();
-        }, 1000);
-    }
-
     // Public method to get current simulation data
     getCurrentData() {
         return this.#currentData;
+    }
+
+    // Public method to reset the Run form (called when New is selected)
+    resetForm() {
+        const codeLanguageSelect = document.getElementById('codeLanguageSelect');
+        const classNameInput = document.getElementById('classNameInput');
+        const descriptionInput = document.getElementById('descriptionInput');
+        const typeSimulationSelect = document.getElementById('typeSimulationSelect');
+        
+        // Reset Code Language
+        if (codeLanguageSelect) {
+            codeLanguageSelect.value = 'Java';
+        }
+        
+        // Reset Coupled Name
+        if (classNameInput) {
+            classNameInput.value = '';
+            classNameInput.classList.remove('is-valid', 'is-invalid');
+        }
+        
+        // Reset Description
+        if (descriptionInput) {
+            descriptionInput.value = '';
+        }
+        
+        // Update simulation type options and reset
+        this.#updateSimulationTypeOptions('Java');
+        if (typeSimulationSelect) {
+            typeSimulationSelect.value = 'Sequential';
+        }
+
+        // Clear CodeMirror editor if exists
+        if (this.#codeEditor) {
+            this.#codeEditor = null;
+            const content = document.getElementById('codeViewSimulationContent');
+            if (content) {
+                while (content.firstChild) {
+                    content.removeChild(content.firstChild);
+                }
+            }
+        }
+
+        // Reset internal data
+        this.#currentData = {
+            codeLanguage: 'Java',
+            className: '',
+            description: '',
+            typeSimulation: 'Sequential'
+        };
+
+        this.#currentCode = null;
     }
 
     // Public method to get simulation data for XML export
@@ -1391,8 +1521,8 @@ if __name__ == '__main__':
         return {
             codeLanguage: this.#currentData.codeLanguage,
             className: this.#currentData.className,
-            typeSimulation: this.#currentData.typeSimulation,
-            atomicTimes: { ...this.#currentData.atomicTimes } // Copy to avoid reference issues
+            description: this.#currentData.description,
+            typeSimulation: this.#currentData.typeSimulation
         };
     }
 
@@ -1409,11 +1539,11 @@ if __name__ == '__main__':
         if (simulationData.className) {
             this.#currentData.className = simulationData.className;
         }
+        if (simulationData.description !== undefined) {
+            this.#currentData.description = simulationData.description;
+        }
         if (simulationData.typeSimulation) {
             this.#currentData.typeSimulation = simulationData.typeSimulation;
-        }
-        if (simulationData.atomicTimes) {
-            this.#currentData.atomicTimes = { ...simulationData.atomicTimes };
         }
         
         // Update the UI to reflect the loaded data
@@ -1456,6 +1586,12 @@ if __name__ == '__main__':
             this.#validateClassName(classNameInput);
         }
         
+        // Update Description
+        const descriptionInput = document.getElementById('descriptionInput');
+        if (descriptionInput) {
+            descriptionInput.value = this.#currentData.description || '';
+        }
+        
         // Update Type Simulation (after updating options)
         setTimeout(() => {
             const typeSimulationSelect = document.getElementById('typeSimulationSelect');
@@ -1463,27 +1599,6 @@ if __name__ == '__main__':
                 typeSimulationSelect.value = this.#currentData.typeSimulation;
             }
         }, 100);
-        
-        // Update atomic models and their time values
-        // This needs to be delayed to ensure atomic models are detected first
-        setTimeout(() => {
-            this.#updateAtomicModels();
-            this.#applyAtomicTimesFromData();
-        }, 200);
-    }
-
-    // Private method to apply atomic times from loaded data
-    #applyAtomicTimesFromData() {
-        if (!this.#currentData.atomicTimes) return;
-        
-        for (const [modelName, timeValue] of Object.entries(this.#currentData.atomicTimes)) {
-            const input = document.getElementById(`time_${modelName}`);
-            if (input) {
-                input.value = timeValue;
-                // Trigger input event to update internal data
-                input.dispatchEvent(new Event('input'));
-            }
-        }
     }
 
     // Debug method to examine diagram structure
@@ -1491,5 +1606,161 @@ if __name__ == '__main__':
         if (!this.#diagram || !this.#diagram.getGraph()) return;
 
         // Method kept for compatibility but logs removed
+    }
+
+    // Get instances from Coupled diagram
+    #getInstancesFromCoupledDiagram() {
+        if (!this.#diagramManager) return [];
+        
+        const coupledDiagram = this.#diagramManager.getCoupledDiagram();
+        if (!coupledDiagram || !coupledDiagram.getGraph()) return [];
+        
+        const graph = coupledDiagram.getGraph();
+        const model = graph.getModel();
+        const parent = graph.getDefaultParent();
+        const cells = model.getChildren(parent) || [];
+        
+        const instances = [];
+        
+        cells.forEach(cell => {
+            if (!model.isVertex(cell)) return;
+            
+            // Check if it's an atomic instance (directamente en el cell)
+            let atomicInstance = null;
+            
+            if (cell.atomicInstanceObject) {
+                atomicInstance = cell.atomicInstanceObject;
+            } else if (cell.value && cell.value.atomicInstanceObject) {
+                atomicInstance = cell.value.atomicInstanceObject;
+            } else if (cell.value && cell.value.object && cell.value.object.atomicInstanceObject) {
+                atomicInstance = cell.value.object.atomicInstanceObject;
+            }
+            
+            if (atomicInstance && atomicInstance.getAtomicModel && atomicInstance.getName) {
+                const atomicModel = atomicInstance.getAtomicModel();
+                if (atomicModel) {
+                    // Get constructor parameters from the atomic model
+                    let constructorParams = '';
+                    if (atomicModel.getCode) {
+                        constructorParams = atomicModel.getCode('constructor', 'declare') || '';
+                    }
+                    
+                    instances.push({
+                        atomicModelName: atomicModel.getName(),
+                        instanceName: atomicInstance.getName(),
+                        constructorParams: constructorParams
+                    });
+                }
+            }
+        });
+        
+        return instances;
+    }
+
+    // Get couplings from Coupled diagram for Java
+    #getCouplingsFromCoupledDiagram() {
+        if (!this.#diagramManager) return [];
+        
+        const coupledDiagram = this.#diagramManager.getCoupledDiagram();
+        if (!coupledDiagram || !coupledDiagram.getGraph()) return [];
+        
+        const graph = coupledDiagram.getGraph();
+        const parent = graph.getDefaultParent();
+        const edges = graph.getChildEdges(parent);
+        
+        const couplings = [];
+        
+        edges.forEach(edge => {
+            const source = edge.source;
+            const target = edge.target;
+            
+            if (!source || !target) return;
+            
+            // Get source instance and port
+            const sourceInfo = this.#getInstancePortInfo(source, graph);
+            const targetInfo = this.#getInstancePortInfo(target, graph);
+            
+            if (sourceInfo && targetInfo) {
+                const coupling = `${sourceInfo.instanceName}.${sourceInfo.portName}, ${targetInfo.instanceName}.${targetInfo.portName}`;
+                couplings.push(coupling);
+            }
+        });
+        
+        return couplings;
+    }
+
+    // Get couplings from Coupled diagram for Python (with snake_case conversion)
+    #getCouplingsFromCoupledDiagramPython() {
+        if (!this.#diagramManager) return [];
+        
+        const coupledDiagram = this.#diagramManager.getCoupledDiagram();
+        if (!coupledDiagram || !coupledDiagram.getGraph()) return [];
+        
+        const graph = coupledDiagram.getGraph();
+        const parent = graph.getDefaultParent();
+        const edges = graph.getChildEdges(parent);
+        
+        const couplings = [];
+        
+        edges.forEach(edge => {
+            const source = edge.source;
+            const target = edge.target;
+            
+            if (!source || !target) return;
+            
+            // Get source instance and port
+            const sourceInfo = this.#getInstancePortInfo(source, graph);
+            const targetInfo = this.#getInstancePortInfo(target, graph);
+            
+            if (sourceInfo && targetInfo) {
+                const sourcePort = this.#convertPortNameToPython(sourceInfo.portName);
+                const targetPort = this.#convertPortNameToPython(targetInfo.portName);
+                const coupling = `${sourceInfo.instanceName}.${sourcePort}, ${targetInfo.instanceName}.${targetPort}`;
+                couplings.push(coupling);
+            }
+        });
+        
+        return couplings;
+    }
+
+    // Helper to get instance name and port name from a port vertex in Coupled diagram
+    #getInstancePortInfo(portVertex, graph) {
+        if (!portVertex || !portVertex.parent) return null;
+        
+        const instanceVertex = portVertex.parent;
+        let instanceName = null;
+        let portName = null;
+        
+        // Get instance name from atomicInstanceObject (directamente en el vértice)
+        if (instanceVertex.atomicInstanceObject) {
+            instanceName = instanceVertex.atomicInstanceObject.getName();
+        } else if (instanceVertex.value && instanceVertex.value.atomicInstanceObject) {
+            instanceName = instanceVertex.value.atomicInstanceObject.getName();
+        } else if (instanceVertex.value && instanceVertex.value.object && instanceVertex.value.object.atomicInstanceObject) {
+            instanceName = instanceVertex.value.object.atomicInstanceObject.getName();
+        }
+        
+        // Get port name from portObject (directamente en el vértice del puerto)
+        if (portVertex.portObject) {
+            portName = portVertex.portObject.getName();
+        } else if (portVertex.value && portVertex.value.portObject) {
+            portName = portVertex.value.portObject.getName();
+        } else if (portVertex.value && portVertex.value.object && portVertex.value.object.portObject) {
+            portName = portVertex.value.object.portObject.getName();
+        } else if (typeof portVertex.value === 'string') {
+            portName = portVertex.value.trim();
+        } else {
+            // Try to get from label
+            const label = graph.getLabel(portVertex);
+            if (label) {
+                portName = label.trim();
+            }
+        }
+        
+        if (instanceName && portName) {
+            return { instanceName, portName };
+        }
+        
+        return null;
     }
 }

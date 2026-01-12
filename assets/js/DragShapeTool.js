@@ -1,4 +1,5 @@
 import { Atomic } from "./Atomic.js";
+import { AtomicInstance } from "./AtomicInstance.js";
 
 export class DragShapeTool {
     // Private Attributes
@@ -7,13 +8,22 @@ export class DragShapeTool {
     #icon = null;
     #style = '';
     #element = null;
+    #atomicModel = null; // Referencia al modelo Atomic (solo para modo Coupled)
     
     // Constructor
-    constructor(diagram, name, icon, style) {
+    /**
+     * @param {Diagram} diagram - Diagrama donde se crearán las formas
+     * @param {string} name - Nombre del elemento
+     * @param {string} icon - Icono a mostrar
+     * @param {string} style - Estilo mxGraph
+     * @param {Atomic} atomicModel - (Opcional) Modelo Atomic para crear instancias en modo Coupled
+     */
+    constructor(diagram, name, icon, style, atomicModel = null) {
         this.#diagram = diagram||this.#diagram;
         this.#name = name||this.#name;
         this.#icon = icon||this.#icon;
         this.#style = style||this.#style;
+        this.#atomicModel = atomicModel;
         this.#element = this.#createToolElement();
         this.#setupDrag();
         this.#setupClick(); // Nueva línea: configurar el evento de clic
@@ -79,7 +89,8 @@ export class DragShapeTool {
                         const now = Date.now();
                         if (now - lastCanvasCheck > 100) {
                             if (!canvasElement) {
-                                canvasElement = document.getElementById('canvas_diagram');
+                                // Usar el container del diagrama asociado
+                                canvasElement = this.#diagram.getGraph().container;
                             }
                             if (canvasElement) {
                                 canvasRect = canvasElement.getBoundingClientRect();
@@ -109,8 +120,8 @@ export class DragShapeTool {
                     mxEvent.removeListener(document, 'mousemove', moveHandler);
                     mxEvent.removeListener(document, 'mouseup', dropHandler);
                     
-                    // Limpiar el estilo del canvas
-                    const canvasElement = document.getElementById('canvas_diagram');
+                    // Limpiar el estilo del canvas - usar el container del diagrama
+                    const canvasElement = this.#diagram.getGraph().container;
                     if (canvasElement) {
                         canvasElement.style.backgroundColor = '';
                     }
@@ -201,15 +212,29 @@ export class DragShapeTool {
         try {
             model.beginUpdate();
             
-            if(this.#name === Atomic.type) {
-                // Crear un nuevo Atomic en el centro
+            // Si tenemos referencia a un modelo Atomic, crear una instancia (modo Coupled)
+            if (this.#atomicModel) {
+                const instance = new AtomicInstance(
+                    graph,
+                    parent,
+                    this.#atomicModel,
+                    null, // id auto-generado
+                    centerX - (AtomicInstance.DEFAULT_WIDTH / 2),
+                    centerY - (AtomicInstance.DEFAULT_HEIGHT / 2),
+                    this.#style
+                );
+                
+                // Registrar la instancia en el diagrama
+                this.#diagram.registerAtomicInstance(instance);
+            } else {
+                // Crear Atomic normal (modo Atomic)
                 const atomic = new Atomic(
                     graph,
                     parent,
                     null, // id
                     this.#name,
-                    centerX - (Atomic.DEFAULT_WIDTH / 2), // Centrar horizontalmente
-                    centerY - (Atomic.DEFAULT_HEIGHT / 2), // Centrar verticalmente
+                    centerX - (Atomic.DEFAULT_WIDTH / 2),
+                    centerY - (Atomic.DEFAULT_HEIGHT / 2),
                     Atomic.DEFAULT_WIDTH,
                     Atomic.DEFAULT_HEIGHT,
                     this.#style
@@ -233,9 +258,23 @@ export class DragShapeTool {
         
         try {
             model.beginUpdate();
-            // Create a new vertex in the graph at the drop position
-            if(this.#name === Atomic.type) {
-                // Create a new Atomic instance           
+            
+            // Si tenemos referencia a un modelo Atomic, crear una instancia (modo Coupled)
+            if (this.#atomicModel) {
+                const instance = new AtomicInstance(
+                    graph,
+                    parent,
+                    this.#atomicModel,
+                    null, // id auto-generado
+                    pt.x - 30,
+                    pt.y - 30,
+                    this.#style
+                );
+                
+                // Registrar la instancia en el diagrama
+                this.#diagram.registerAtomicInstance(instance);
+            } else {
+                // Crear Atomic normal (modo Atomic)
                 const atomic = new Atomic(
                     graph,
                     parent,

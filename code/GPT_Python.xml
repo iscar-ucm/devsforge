@@ -1,65 +1,85 @@
 <devsforge>
-  <metadata filename="GPT_Python.xml" date="2025-09-24T20:52:03.185Z"/>
-  <simulation codeLanguage="Python" className="GptPythonSimulation" typeSimulation="Sequential">
-    <atomicTime model="Generator" time="1"/>
-    <atomicTime model="Processor" time="3"/>
-    <atomicTime model="Transducer" time="100"/>
-  </simulation>
+  <metadata filename="GPT_Python.xml" date="2026-01-06T16:51:45.342Z"/>
+  <simulation codeLanguage="Python" className="GptPythonSimulation" description="Simulation Python GPT" typeSimulation="Sequential"/>
   <atomics>
-    <atomic id="2" name="Generator" description="Modelo generador." codeLanguage="Python" x="176" y="85" width="130" height="80">
+    <atomic id="12" name="Generator" description="Generator atomic model." codeLanguage="Python" x="178" y="84" width="130" height="80">
       <ports>
-        <port id="3" name="i_stop" type="IN" description="" dataType="bool" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="4" name="o_out" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="13" name="i_stop" type="IN" description="" dataType="bool" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="14" name="o_out" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare="from job import Job&#10;from xdevs import PHASE_ACTIVE"/>
         <attributes declare=""/>
-        <constructor declare="" body="self.gen_t: float = time&#10;self.job_counter: int = 1"/>
+        <constructor declare="time: float" body="if time &lt; 1:&#10;    raise ValueError('time must be greater than 0')&#10;    &#10;self.gen_t: float = time&#10;self.job_counter: int = 1"/>
         <initialize declare="" body="self.hold_in(PHASE_ACTIVE, self.gen_t)"/>
         <exit declare="" body=""/>
-        <deltint declare="" body="self.generator_imp.deltint(self)"/>
-        <deltext declare="e" body="self.generator_imp.deltext(e, self)"/>
-        <lambda declare="" body="self.generator_imp.lambdaf(self)"/>
+        <deltint declare="" body="# deltint implementation for Python&#10;self.generator_imp.deltint(self)"/>
+        <deltext declare="e" body="# deltext implementation for Python&#10;self.generator_imp.deltext(e, self)"/>
+        <lambda declare="" body="# lambdaf implementation for Python&#10;self.generator_imp.lambdaf(self)"/>
       </code>
     </atomic>
-    <atomic id="5" name="Processor" description="Modelo procesador." codeLanguage="Python" x="500" y="99" width="130" height="80">
+    <atomic id="15" name="Transducer" description="Transducer atomic model." codeLanguage="Python" x="180" y="230" width="130" height="80">
       <ports>
-        <port id="6" name="i_in" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="7" name="o_out" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-      </ports>
-      <code>
-        <libraries declare="from job import Job"/>
-        <attributes declare=""/>
-        <constructor declare="" body="self.current_job: Job | None = None&#10;self.proc_t: float = time"/>
-        <initialize declare="" body="self.passivate()"/>
-        <exit declare="" body=""/>
-        <deltint declare="" body="self.processor_imp.deltint(self)"/>
-        <deltext declare="e" body="self.processor_imp.deltext(e, self)"/>
-        <lambda declare="" body="self.processor_imp.lambdaf(self)"/>
-      </code>
-    </atomic>
-    <atomic id="8" name="Transducer" description="Modelo transductor." codeLanguage="Python" x="370" y="260" width="130" height="80">
-      <ports>
-        <port id="9" name="i_arrived" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="10" name="i_solved" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="11" name="o_out" type="OUT" description="" dataType="bool" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="16" name="i_arrived" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="17" name="i_solved" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="18" name="o_out" type="OUT" description="" dataType="bool" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare="from xdevs import PHASE_ACTIVE&#10;from job import Job"/>
         <attributes declare=""/>
-        <constructor declare="" body="self.jobs_arrived: list[Job] = []&#10;self.jobs_solved: list[Job] = []&#10;self.total_ta: float = 0&#10;self.clock: float = 0&#10;self.obs_t: float = time"/>
+        <constructor declare="time: float" body="if time &lt; 1:&#10;    raise ValueError('time must be greater than 0')&#10;    &#10;self.jobs_arrived: list[Job] = []&#10;self.jobs_solved: list[Job] = []&#10;self.total_ta: float = 0&#10;self.clock: float = 0&#10;self.obs_t: float = time"/>
         <initialize declare="" body="self.hold_in(PHASE_ACTIVE, self.obs_t)"/>
         <exit declare="" body=""/>
-        <deltint declare="" body="self.transducer_imp.deltint(self)"/>
-        <deltext declare="e" body="self.transducer_imp.deltext(e, self)"/>
-        <lambda declare="" body="self.transducer_imp.lambdaf(self)"/>
+        <deltint declare="" body="# deltint implementation for Python&#10;self.transducer_imp.deltint(self)"/>
+        <deltext declare="e" body="# deltext implementation for Python&#10;self.transducer_imp.deltext(e, self)"/>
+        <lambda declare="" body="# lambdaf implementation for Python&#10;self.transducer_imp.lambdaf(self)"/>
+      </code>
+    </atomic>
+    <atomic id="19" name="Processor" description="Processor atomic model." codeLanguage="Python" x="440" y="149" width="130" height="80">
+      <ports>
+        <port id="20" name="i_in" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="21" name="o_out" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="from job import Job"/>
+        <attributes declare=""/>
+        <constructor declare="time: float" body="if time &lt; 1:&#10;    raise ValueError('time must be greater than 0')&#10;&#10;self.current_job: Job | None = None&#10;self.proc_t: float = time"/>
+        <initialize declare="" body="self.passivate()"/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="# deltint implementation for Python&#10;self.processor_imp.deltint(self)"/>
+        <deltext declare="e" body="# deltext implementation for Python&#10;self.processor_imp.deltext(e, self)"/>
+        <lambda declare="" body="# lambdaf implementation for Python&#10;self.processor_imp.lambdaf(self)"/>
       </code>
     </atomic>
   </atomics>
-  <connections>
-    <connection id="12" source-port-id="4" target-port-id="6"/>
-    <connection id="14" source-port-id="4" target-port-id="9" points="360,108;360,220;320,220;320,280"/>
-    <connection id="15" source-port-id="7" target-port-id="10" points="690,122;690,360;310,360;310,308"/>
-    <connection id="23" source-port-id="11" target-port-id="3" points="540,283;540,195;70,195;70,108"/>
-  </connections>
+  <connections/>
+  <coupled>
+    <instances>
+      <instance id="29" name="generator" description="" atomic-ref="Generator" x="150" y="80" width="130" height="80">
+        <instance-ports>
+          <instance-port id="30" type="IN" name="i_stop" index="0"/>
+          <instance-port id="31" type="OUT" name="o_out" index="0"/>
+        </instance-ports>
+      </instance>
+      <instance id="33" name="processor" description="" atomic-ref="Processor" x="520" y="80" width="130" height="80">
+        <instance-ports>
+          <instance-port id="34" type="IN" name="i_in" index="0"/>
+          <instance-port id="35" type="OUT" name="o_out" index="0"/>
+        </instance-ports>
+      </instance>
+      <instance id="36" name="transducer" description="" atomic-ref="Transducer" x="380" y="240" width="130" height="80">
+        <instance-ports>
+          <instance-port id="37" type="IN" name="i_arrived" index="0"/>
+          <instance-port id="38" type="IN" name="i_solved" index="1"/>
+          <instance-port id="39" type="OUT" name="o_out" index="0"/>
+        </instance-ports>
+      </instance>
+    </instances>
+    <coupled-connections>
+      <coupled-connection id="40" source-port-id="31" target-port-id="34"/>
+      <coupled-connection id="41" source-port-id="31" target-port-id="37"/>
+      <coupled-connection id="42" source-port-id="35" target-port-id="38" points="690,103;690,360;310,360;310,288"/>
+      <coupled-connection id="43" source-port-id="39" target-port-id="30" points="580,263;580,200;70,200;70,103"/>
+    </coupled-connections>
+  </coupled>
 </devsforge>

@@ -1,8 +1,10 @@
 import { Atomic } from "./Atomic.js";
+import { AtomicInstance } from "./AtomicInstance.js";
 
 export class FileSimulation {
     // 1. Campos privados de la clase
-    #diagram = null;
+    #diagramManager = null;
+    #diagram = null; // Referencia al diagrama Atomic (compatibilidad)
     #currentFileName = null;
     #fileNameModal = null;
     #confirmSaveModal = null;
@@ -63,8 +65,9 @@ export class FileSimulation {
     #showSuccessMessage = null;
     #showConfirmOverwriteModal = null;
 
-    constructor(diagram) {
+    constructor(diagram, diagramManager = null) {
         this.#diagram = diagram;
+        this.#diagramManager = diagramManager;
         this.#initializeAllMethods();
         this.#initialize();
     }
@@ -79,10 +82,10 @@ export class FileSimulation {
 
         this.#initializeModals = () => {
             try {
-                this.#fileNameModal = new bootstrap.Modal(document.getElementById('fileNameModal'));
-                this.#confirmSaveModal = new bootstrap.Modal(document.getElementById('confirmSaveModal'));
-                this.#confirmOverwriteModal = new bootstrap.Modal(document.getElementById('confirmOverwriteFileSimulationModal'));
-                this.#messageModal = new bootstrap.Modal(document.getElementById('messageModal'));
+                this.#fileNameModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('fileNameModal'));
+                this.#confirmSaveModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmSaveModal'));
+                this.#confirmOverwriteModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmOverwriteFileSimulationModal'));
+                this.#messageModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('messageModal'));
             } catch (error) {
                 console.error('Error initializing modals:', error);
             }
@@ -98,10 +101,21 @@ export class FileSimulation {
                 document.getElementById('confirmSave')?.addEventListener('click', this.#handleConfirmSave);
                 document.getElementById('confirmOverwrite')?.addEventListener('click', this.#handleConfirmOverwrite);
 
+                // Listener de cambios en el diagrama Atomic
                 if (this.#diagram?.getGraph()) {
                     this.#diagram.getGraph().getModel().addListener(mxEvent.CHANGE, () => {
                         this.#hasUnsavedChanges = true;
                     });
+                }
+
+                // Listener de cambios en el diagrama Coupled
+                if (this.#diagramManager) {
+                    const coupledDiagram = this.#diagramManager.getCoupledDiagram();
+                    if (coupledDiagram?.getGraph()) {
+                        coupledDiagram.getGraph().getModel().addListener(mxEvent.CHANGE, () => {
+                            this.#hasUnsavedChanges = true;
+                        });
+                    }
                 }
             } catch (error) {
                 console.error('Error setting up event listeners:', error);
@@ -135,7 +149,30 @@ export class FileSimulation {
 
         this.#handleNew = async () => {
             if (await this.#confirmUnsavedChanges()) {
+                // Limpiar diagrama Atomic
                 this.#diagram.clear();
+                
+                // Limpiar diagrama Coupled si existe DiagramManager
+                if (this.#diagramManager) {
+                    const coupledDiagram = this.#diagramManager.getCoupledDiagram();
+                    if (coupledDiagram) {
+                        coupledDiagram.clear();
+                    }
+                    // Limpiar iconos del toolbox Coupled
+                    const coupledToolbar = this.#diagramManager.getCoupledToolbar();
+                    if (coupledToolbar) {
+                        coupledToolbar.clearAtomicIcons();
+                    }
+                }
+                
+                // Limpiar formulario Run
+                if (window.appInstance && window.appInstance.getRunSimulation) {
+                    const runSimulation = window.appInstance.getRunSimulation();
+                    if (runSimulation && runSimulation.resetForm) {
+                        runSimulation.resetForm();
+                    }
+                }
+                
                 this.#currentFileName = null;
                 this.#hasUnsavedChanges = false;
                 this.#updateFileNameDisplay();
@@ -166,12 +203,31 @@ export class FileSimulation {
 
         this.#handleConfirmSave = async () => {
             this.#confirmSaveModal.hide();
-            await this.#saveFile(this.#currentFileName);
+            
+            // Esperar a que el modal se cierre completamente antes de guardar
+            const saveModalElement = document.getElementById('confirmSaveModal');
+            saveModalElement.addEventListener('hidden.bs.modal', async () => {
+                await this.#saveFile(this.#currentFileName);
+            }, { once: true });
         };
 
         this.#handleConfirmOverwrite = async () => {
+            // Primero cerrar el modal de overwrite
             this.#confirmOverwriteModal.hide();
-            await this.#saveFile(this.#currentFileName);
+            
+            // Esperar a que el modal de overwrite se cierre completamente
+            const overwriteModalElement = document.getElementById('confirmOverwriteFileSimulationModal');
+            overwriteModalElement.addEventListener('hidden.bs.modal', () => {
+                // Ahora cerrar el modal de filename
+                this.#fileNameModal.hide();
+                
+                // Esperar a que el modal de filename se cierre completamente
+                const fileNameModalElement = document.getElementById('fileNameModal');
+                fileNameModalElement.addEventListener('hidden.bs.modal', async () => {
+                    // Ahora sí ejecutar el guardado
+                    await this.#saveFile(this.#currentFileName);
+                }, { once: true });
+            }, { once: true });
         };
 
         this.#handleFileSelection = async (event) => {
@@ -271,8 +327,6 @@ export class FileSimulation {
                     throw new Error('No content to save');
                 }
 
-
-
                 const response = await fetch('structure_save_file', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -322,6 +376,7 @@ export class FileSimulation {
                     
                     simulationData.setAttribute("codeLanguage", simData.codeLanguage || "Java");
                     simulationData.setAttribute("className", simData.className || "");
+                    simulationData.setAttribute("description", simData.description || "");
                     simulationData.setAttribute("typeSimulation", simData.typeSimulation || "Sequential");
                     
                     // Add atomic times as child elements
@@ -414,7 +469,7 @@ export class FileSimulation {
             });
             root.appendChild(atomics);
 
-            // Connections
+            // Connections (Atomic mode)
             const connections = doc.createElement("connections");
             const edges = graph.getChildEdges(parent);
             edges.forEach(edge => {
@@ -439,6 +494,87 @@ export class FileSimulation {
                 connections.appendChild(connEl);
             });
             root.appendChild(connections);
+
+            // ========== COUPLED MODE DATA ==========
+            if (this.#diagramManager) {
+                const coupledDiagram = this.#diagramManager.getCoupledDiagram();
+                if (coupledDiagram) {
+                    const coupledGraph = coupledDiagram.getGraph();
+                    const coupledParent = coupledDiagram.getParent();
+
+                    // Coupled instances
+                    const coupledEl = doc.createElement("coupled");
+                    const instancesEl = doc.createElement("instances");
+                    const coupledVertices = coupledGraph.getChildVertices(coupledParent);
+
+                    coupledVertices.forEach(vertex => {
+                        if (vertex.atomicInstanceObject) {
+                            const instance = vertex.atomicInstanceObject;
+                            const instanceEl = doc.createElement("instance");
+                            
+                            instanceEl.setAttribute("id", vertex.id);
+                            instanceEl.setAttribute("name", instance.getName());
+                            instanceEl.setAttribute("description", instance.getDescription() || "");
+                            instanceEl.setAttribute("atomic-ref", instance.getAtomicModel().getName());
+                            
+                            // Geometry
+                            const geometry = vertex.getGeometry().clone();
+                            instanceEl.setAttribute("x", geometry.x);
+                            instanceEl.setAttribute("y", geometry.y);
+                            instanceEl.setAttribute("width", geometry.width);
+                            instanceEl.setAttribute("height", geometry.height);
+
+                            // Guardar puertos de la instancia para mapeo de conexiones
+                            const instancePortsEl = doc.createElement("instance-ports");
+                            instance.getInPorts().forEach((port, index) => {
+                                const portEl = doc.createElement("instance-port");
+                                portEl.setAttribute("id", port.getVertex().id);
+                                portEl.setAttribute("type", "IN");
+                                portEl.setAttribute("name", port.getName());
+                                portEl.setAttribute("index", index);
+                                instancePortsEl.appendChild(portEl);
+                            });
+                            instance.getOutPorts().forEach((port, index) => {
+                                const portEl = doc.createElement("instance-port");
+                                portEl.setAttribute("id", port.getVertex().id);
+                                portEl.setAttribute("type", "OUT");
+                                portEl.setAttribute("name", port.getName());
+                                portEl.setAttribute("index", index);
+                                instancePortsEl.appendChild(portEl);
+                            });
+                            instanceEl.appendChild(instancePortsEl);
+
+                            instancesEl.appendChild(instanceEl);
+                        }
+                    });
+                    coupledEl.appendChild(instancesEl);
+
+                    // Coupled connections
+                    const coupledConnections = doc.createElement("coupled-connections");
+                    const coupledEdges = coupledGraph.getChildEdges(coupledParent);
+                    coupledEdges.forEach(edge => {
+                        if (edge.source && edge.target) {
+                            const connEl = doc.createElement("coupled-connection");
+                            connEl.setAttribute("id", edge.id);
+                            connEl.setAttribute("source-port-id", edge.source.id);
+                            connEl.setAttribute("target-port-id", edge.target.id);
+                            
+                            if (edge.geometry) {
+                                const geometry = edge.geometry.clone();
+                                if (geometry.points && geometry.points.length > 0) {
+                                    connEl.setAttribute("points", geometry.points.map(p => `${p.x},${p.y}`).join(';'));
+                                }
+                            }
+                            
+                            coupledConnections.appendChild(connEl);
+                        }
+                    });
+                    coupledEl.appendChild(coupledConnections);
+
+                    root.appendChild(coupledEl);
+                }
+            }
+
             // Serializa y formatea el XML
             const rawXml = new XMLSerializer().serializeToString(doc);
             return this.#formatXML(rawXml);
@@ -496,6 +632,7 @@ export class FileSimulation {
                     simulationData = {
                         codeLanguage: simulationElement.getAttribute("codeLanguage") || "Java",
                         className: simulationElement.getAttribute("className") || "",
+                        description: simulationElement.getAttribute("description") || "",
                         typeSimulation: simulationElement.getAttribute("typeSimulation") || "Sequential",
                         atomicTimes: {}
                     };
@@ -552,16 +689,17 @@ export class FileSimulation {
                         
                         // Asegurarse de que los métodos deltint, deltext y lambda tengan los cuerpos correctos
                         const language = atomic.getCodeLanguage();
-                        const methodNameLower = atomic.getName().toLowerCase();
                         
                         if (language === 'Python') {
-                            atomic.setCode('deltint', 'body', `self.${methodNameLower}_imp.deltint(self)`);
-                            atomic.setCode('deltext', 'body', `self.${methodNameLower}_imp.deltext(e, self)`);
-                            atomic.setCode('lambda', 'body', `self.${methodNameLower}_imp.lambdaf(self)`);
+                            const methodNameSnake = this.#convertClassNameToSnakeCase(atomic.getName());
+                            atomic.setCode('deltint', 'body', `self.${methodNameSnake}_imp.deltint(self)`);
+                            atomic.setCode('deltext', 'body', `self.${methodNameSnake}_imp.deltext(e, self)`);
+                            atomic.setCode('lambda', 'body', `self.${methodNameSnake}_imp.lambdaf(self)`);
                         } else {
-                            atomic.setCode('deltint', 'body', `this.${methodNameLower}Imp.deltint(this);`);
-                            atomic.setCode('deltext', 'body', `this.${methodNameLower}Imp.deltext(e, this);`);
-                            atomic.setCode('lambda', 'body', `this.${methodNameLower}Imp.lambda(this);`);
+                            const methodNameCamel = this.#toLowerCamelCase(atomic.getName());
+                            atomic.setCode('deltint', 'body', `this.${methodNameCamel}Imp.deltint(this);`);
+                            atomic.setCode('deltext', 'body', `this.${methodNameCamel}Imp.deltext(e, this);`);
+                            atomic.setCode('lambda', 'body', `this.${methodNameCamel}Imp.lambda(this);`);
                         }
 
                         // Registrar el atomic en el diagrama para evitar duplicados
@@ -674,6 +812,134 @@ export class FileSimulation {
                     }, 500); // Delay to ensure UI is ready
                 }
 
+                // ========== LOAD COUPLED MODE DATA ==========
+                if (this.#diagramManager) {
+                    const coupledDiagram = this.#diagramManager.getCoupledDiagram();
+                    const coupledToolbar = this.#diagramManager.getCoupledToolbar();
+                    
+                    if (coupledDiagram) {
+                        // Limpiar el diagrama Coupled primero
+                        coupledDiagram.clear();
+                        
+                        // Actualizar iconos del toolbox Coupled con los atomics cargados
+                        if (coupledToolbar) {
+                            coupledToolbar.updateFromAtomics(Array.from(atomics.values()));
+                        }
+
+                        const coupledGraph = coupledDiagram.getGraph();
+                        const coupledParent = coupledDiagram.getParent();
+                        const coupledModel = coupledGraph.getModel();
+                        const instancePorts = new Map(); // Mapa de puerto id -> puerto object
+
+                        try {
+                            coupledModel.beginUpdate();
+
+                            // Cargar instancias
+                            const instancesMap = new Map();
+                            doc.querySelectorAll('coupled > instances > instance').forEach(instanceEl => {
+                                try {
+                                    const instanceId = instanceEl.getAttribute('id');
+                                    const instanceName = instanceEl.getAttribute('name');
+                                    const description = instanceEl.getAttribute('description') || '';
+                                    const atomicRefName = instanceEl.getAttribute('atomic-ref');
+                                    const x = parseFloat(instanceEl.getAttribute('x'));
+                                    const y = parseFloat(instanceEl.getAttribute('y'));
+
+                                    // Buscar el Atomic referenciado
+                                    let atomicModel = null;
+                                    atomics.forEach(atomic => {
+                                        if (atomic.getName() === atomicRefName) {
+                                            atomicModel = atomic;
+                                        }
+                                    });
+
+                                    if (atomicModel) {
+                                        const instance = new AtomicInstance(
+                                            coupledGraph,
+                                            coupledParent,
+                                            atomicModel,
+                                            instanceId,
+                                            x,
+                                            y,
+                                            'shape=rectangle;rounded=1;arcSize=20;'
+                                        );
+
+                                        instance.setName(instanceName);
+                                        instance.setDescription(description);
+
+                                        // Registrar la instancia
+                                        coupledDiagram.registerAtomicInstance(instance);
+                                        instancesMap.set(instanceId, instance);
+
+                                        // Mapear los puertos guardados en XML a los puertos actuales de la instancia
+                                        // usando nombre + tipo + índice para el mapeo
+                                        const savedPorts = instanceEl.querySelectorAll('instance-port');
+                                        savedPorts.forEach(savedPortEl => {
+                                            const savedPortId = savedPortEl.getAttribute('id');
+                                            const portType = savedPortEl.getAttribute('type');
+                                            const portName = savedPortEl.getAttribute('name');
+                                            const portIndex = parseInt(savedPortEl.getAttribute('index') || '0');
+
+                                            // Buscar el puerto correspondiente en la instancia recién creada
+                                            const portsArray = portType === 'IN' ? instance.getInPorts() : instance.getOutPorts();
+                                            let matchedPort = portsArray[portIndex]; // Por índice primero
+                                            
+                                            // Si no coincide por índice, buscar por nombre
+                                            if (!matchedPort || matchedPort.getName() !== portName) {
+                                                matchedPort = portsArray.find(p => p.getName() === portName);
+                                            }
+
+                                            if (matchedPort) {
+                                                // Mapear el ID guardado al puerto actual
+                                                instancePorts.set(savedPortId, matchedPort);
+                                            }
+                                        });
+                                    }
+                                } catch (instanceError) {
+                                    console.error('Error loading instance:', instanceError);
+                                }
+                            });
+
+                            // Cargar conexiones del Coupled
+                            doc.querySelectorAll('coupled > coupled-connections > coupled-connection').forEach(connEl => {
+                                try {
+                                    const sourcePortId = connEl.getAttribute('source-port-id');
+                                    const targetPortId = connEl.getAttribute('target-port-id');
+                                    const sourcePort = instancePorts.get(sourcePortId);
+                                    const targetPort = instancePorts.get(targetPortId);
+
+                                    if (sourcePort?.getVertex() && targetPort?.getVertex()) {
+                                        const edge = coupledGraph.insertEdge(
+                                            coupledParent,
+                                            connEl.getAttribute('id'),
+                                            '',
+                                            sourcePort.getVertex(),
+                                            targetPort.getVertex()
+                                        );
+
+                                        // Restaurar geometría
+                                        const points = connEl.getAttribute('points');
+                                        if (points) {
+                                            const geometry = new mxGeometry();
+                                            geometry.points = points.split(';').map(point => {
+                                                const [px, py] = point.split(',');
+                                                return new mxPoint(parseFloat(px), parseFloat(py));
+                                            });
+                                            edge.setGeometry(geometry);
+                                        }
+                                    }
+                                } catch (connError) {
+                                    console.error('Error creating coupled connection:', connError);
+                                }
+                            });
+
+                        } finally {
+                            coupledModel.endUpdate();
+                            coupledGraph.refresh();
+                        }
+                    }
+                }
+
             } finally {
                 model.endUpdate();
                 graph.refresh();
@@ -692,7 +958,7 @@ export class FileSimulation {
                 if (window.appInstance && window.appInstance.refreshRunSimulation) {
                     setTimeout(() => {
                         window.appInstance.refreshRunSimulation();
-                    }, 200);
+                    }, 300);
                 }
             }
         };
@@ -716,11 +982,29 @@ export class FileSimulation {
         };
 
         this.#updateFileNameDisplay = () => {
+            const fileName = this.#currentFileName || 'Undefined';
+            
+            // Actualizar display del modo Atomic
             const displayElement = document.getElementById('file-name-display');
             if (displayElement) {
-                const fileName = this.#currentFileName || 'Undefined';
                 displayElement.textContent = `File name: ${fileName}`;
             }
+            
+            // Actualizar display del modo Coupled
+            const coupledDisplayElement = document.getElementById('coupled-file-name-display');
+            if (coupledDisplayElement) {
+                coupledDisplayElement.textContent = `File name: ${fileName}`;
+            }
         };
+    }
+
+    // Helper: Convert PascalCase to snake_case for Python
+    #convertClassNameToSnakeCase(className) {
+        return className.replace(/([A-Z])/g, '_$1').toLowerCase().replace(/^_/, '');
+    }
+
+    // Helper: Convert PascalCase to lowerCamelCase for Java
+    #toLowerCamelCase(className) {
+        return className.charAt(0).toLowerCase() + className.slice(1);
     }
 }

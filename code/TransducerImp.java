@@ -27,7 +27,7 @@ public class TransducerImp {
             transducer.holdIn("done", 0);
         } else {
             transducer.passivate();
-        }
+        }        
     }
 
     public void deltext(double e, Transducer transducer) {
@@ -48,7 +48,7 @@ public class TransducerImp {
                     transducer.jobsSolved.add(job);
                 }
             }
-        }
+        }        
     }
 
     public void lambda(Transducer transducer) {

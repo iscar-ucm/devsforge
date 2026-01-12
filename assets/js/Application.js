@@ -1,5 +1,6 @@
 import { Diagram } from "./Diagram.js";
 import { ToolBar } from "./ToolBar.js";
+import { DiagramManager } from "./DiagramManager.js";
 import { CodeGenerator } from "./CodeGenerator.js";
 import { FileSimulation } from "./FileSimulation.js";
 import { RunSimulation } from "./RunSimulation.js";
@@ -7,7 +8,8 @@ import { FullscreenToggle } from "./FullscreenToggle.js";
 
 export class Application {
     // Private Attributes
-    #diagram = null;
+    #diagramManager = null;
+    #diagram = null; // Referencia al diagrama Atomic activo (compatibilidad)
     #toolbar = null;
     #codeGenerator = null;
     #fileSimulation = null;
@@ -20,20 +22,61 @@ export class Application {
         // Configurar el tamaño del lienzo
         this.#setupCanvasSize(idCanvas);
         
-        // Inicializar el diagrama y la barra de herramientas
-        this.#diagram = new Diagram(document.getElementById(idCanvas), attrDiagram);
-        this.#toolbar = new ToolBar(this.#diagram, document.getElementById(idToolbar), typeToolbar, attrToolbar);
+        // Inicializar el DiagramManager para manejar Atomic y Coupled
+        this.#diagramManager = new DiagramManager({
+            atomic: {
+                title: attrDiagram.title || 'Atomic Diagram',
+                description: attrDiagram.description || 'Atomic DEVS modeling',
+                toolbarTitle: attrToolbar.title || 'Atomic Toolbox',
+                toolbarDescription: attrToolbar.description || 'Atomic tools'
+            },
+            coupled: {
+                title: 'Coupled Diagram',
+                description: 'Coupled DEVS modeling',
+                toolbarTitle: 'Coupled Toolbox',
+                toolbarDescription: 'Coupled tools'
+            }
+        });
+
+        // Mantener referencias para compatibilidad con código existente
+        this.#diagram = this.#diagramManager.getAtomicDiagram();
+        this.#toolbar = this.#diagramManager.getActiveToolbar();
+        
+        // Inicializar componentes que dependen del diagrama Atomic
         this.#codeGenerator = new CodeGenerator(this.#diagram);
-        this.#fileSimulation = new FileSimulation(this.#diagram);
-        this.#runSimulation = new RunSimulation(this.#diagram);
+        this.#fileSimulation = new FileSimulation(this.#diagram, this.#diagramManager);
+        this.#runSimulation = new RunSimulation(this.#diagram, this.#diagramManager);
         
         // Inicializar el toggle de fullscreen
         this.#fullscreenToggle = new FullscreenToggle();
+        
+        // Registrar callback para cambio de modo
+        this.#diagramManager.onModeChange((newMode, previousMode) => {
+            this.#handleModeChange(newMode, previousMode);
+        });
         
         // Restaurar estado previo después de un breve delay
         setTimeout(() => {
             this.#fullscreenToggle.restoreState();
         }, 500);
+    }
+
+    /**
+     * Maneja el cambio de modo entre Atomic y Coupled
+     * @private
+     */
+    #handleModeChange(newMode, previousMode) {
+        console.log(`Mode changed from ${previousMode} to ${newMode}`);
+        
+        // Actualizar referencia al diagrama activo
+        if (newMode === DiagramManager.MODE_ATOMIC) {
+            this.#diagram = this.#diagramManager.getAtomicDiagram();
+        } else {
+            this.#diagram = this.#diagramManager.getCoupledDiagram();
+        }
+        
+        // Aquí se pueden agregar más acciones cuando cambie el modo
+        // Por ejemplo, actualizar el panel de propiedades, etc.
     }
 
     #setupCanvasSize(idCanvas) {
@@ -55,9 +98,39 @@ export class Application {
 
     // Method to refresh Run Simulation after XML load
     refreshRunSimulation() {
-        if (this.#runSimulation) {
-            this.#runSimulation.forceUpdateAtomicModels();
-        }
+        // Time inputs removed - no longer needed
+    }
+
+    /**
+     * Obtiene el DiagramManager
+     * @returns {DiagramManager}
+     */
+    getDiagramManager() {
+        return this.#diagramManager;
+    }
+
+    /**
+     * Obtiene el diagrama activo actual
+     * @returns {Diagram}
+     */
+    getActiveDiagram() {
+        return this.#diagramManager.getActiveDiagram();
+    }
+
+    /**
+     * Verifica si está en modo Atomic
+     * @returns {boolean}
+     */
+    isAtomicMode() {
+        return this.#diagramManager.isAtomicMode();
+    }
+
+    /**
+     * Verifica si está en modo Coupled
+     * @returns {boolean}
+     */
+    isCoupledMode() {
+        return this.#diagramManager.isCoupledMode();
     }
 
     // Public Methods

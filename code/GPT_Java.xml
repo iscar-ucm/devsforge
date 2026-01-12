@@ -1,36 +1,16 @@
 <devsforge>
-  <metadata filename="GPT_Java.xml" date="2025-09-24T20:30:47.945Z"/>
-  <simulation codeLanguage="Java" className="GptJavaSimulation" typeSimulation="Sequential">
-    <atomicTime model="Generator" time="1"/>
-    <atomicTime model="Processor" time="3"/>
-    <atomicTime model="Transducer" time="100"/>
-  </simulation>
+  <metadata filename="GPT_Java.xml" date="2026-01-06T00:18:29.304Z"/>
+  <simulation codeLanguage="Java" className="GptJavaSimulation" description="Simulation Java GPT" typeSimulation="Sequential"/>
   <atomics>
-    <atomic id="2" name="Generator" description="Modelo generador." codeLanguage="Java" x="176" y="85" width="130" height="80">
+    <atomic id="3" name="Processor" description="Processor atomic model." codeLanguage="Java" x="410" y="150" width="130" height="80">
       <ports>
-        <port id="3" name="iStop" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="4" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-      </ports>
-      <code>
-        <libraries declare=""/>
-        <attributes declare="protected int jobCounter;&#10;protected double period;"/>
-        <constructor declare="" body="this.period = time;"/>
-        <initialize declare="" body="jobCounter = 1;&#10;this.holdIn(&quot;active&quot;, period);"/>
-        <exit declare="" body=""/>
-        <deltint declare="" body="this.generatorImp.deltint(this);"/>
-        <deltext declare="double e" body="this.generatorImp.deltext(e, this);"/>
-        <lambda declare="" body="this.generatorImp.lambda(this);"/>
-      </code>
-    </atomic>
-    <atomic id="5" name="Processor" description="Modelo procesador." codeLanguage="Java" x="500" y="99" width="130" height="80">
-      <ports>
-        <port id="6" name="iIn" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="7" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="4" name="iIn" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="5" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare=""/>
         <attributes declare="protected Job currentJob = null;&#10;protected double processingTime;&#10;protected double clock;"/>
-        <constructor declare="" body="this.processingTime = time;&#10;this.clock = 0;"/>
+        <constructor declare="double time" body="this.processingTime = time;&#10;this.clock = 0;"/>
         <initialize declare="" body="super.passivate();"/>
         <exit declare="" body=""/>
         <deltint declare="" body="this.processorImp.deltint(this);"/>
@@ -38,16 +18,16 @@
         <lambda declare="" body="this.processorImp.lambda(this);"/>
       </code>
     </atomic>
-    <atomic id="8" name="Transducer" description="Modelo transductor." codeLanguage="Java" x="370" y="260" width="130" height="80">
+    <atomic id="6" name="Transducer" description="Transducer atomic model." codeLanguage="Java" x="130" y="230" width="130" height="80">
       <ports>
-        <port id="9" name="iArrived" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="10" name="iSolved" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="11" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="7" name="iArrived" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="8" name="iSolved" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="9" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare="import java.util.LinkedList;&#10;import java.util.logging.Logger;"/>
         <attributes declare="protected static final Logger LOGGER = Logger.getLogger(Transducer.class.getName());&#10;protected LinkedList&lt;Job&gt; jobsArrived = new LinkedList&lt;&gt;();&#10;protected LinkedList&lt;Job&gt; jobsSolved = new LinkedList&lt;&gt;();&#10;protected double observationTime;&#10;protected double totalTa;&#10;protected double clock;"/>
-        <constructor declare="" body="totalTa = 0;&#10;clock = 0;&#10;this.observationTime = time;"/>
+        <constructor declare="double time" body="totalTa = 0;&#10;clock = 0;&#10;this.observationTime = time;"/>
         <initialize declare="" body="super.holdIn(&quot;active&quot;, observationTime);"/>
         <exit declare="" body=""/>
         <deltint declare="" body="this.transducerImp.deltint(this);"/>
@@ -55,11 +35,51 @@
         <lambda declare="" body="this.transducerImp.lambda(this);"/>
       </code>
     </atomic>
+    <atomic id="2" name="Generator" description="Generator atomic model." codeLanguage="Java" x="130" y="100" width="130" height="80">
+      <ports>
+        <port id="10" name="iStop" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="11" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare=""/>
+        <attributes declare="protected int jobCounter;&#10;protected double period;"/>
+        <constructor declare="double time" body="this.period = time;"/>
+        <initialize declare="" body="jobCounter = 1;&#10;this.holdIn(&quot;active&quot;, period);"/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="this.generatorImp.deltint(this);"/>
+        <deltext declare="double e" body="this.generatorImp.deltext(e, this);"/>
+        <lambda declare="" body="this.generatorImp.lambda(this);"/>
+      </code>
+    </atomic>
   </atomics>
-  <connections>
-    <connection id="12" source-port-id="4" target-port-id="6"/>
-    <connection id="14" source-port-id="4" target-port-id="9" points="360,108;360,220;320,220;320,280"/>
-    <connection id="15" source-port-id="7" target-port-id="10" points="690,122;690,360;310,360;310,308"/>
-    <connection id="16" source-port-id="11" target-port-id="3" points="540,283;540,195;70,195;70,108"/>
-  </connections>
+  <connections/>
+  <coupled>
+    <instances>
+      <instance id="2" name="generator" description="" atomic-ref="Generator" x="98" y="90" width="130" height="80">
+        <instance-ports>
+          <instance-port id="3" type="IN" name="iStop" index="0"/>
+          <instance-port id="4" type="OUT" name="oOut" index="0"/>
+        </instance-ports>
+      </instance>
+      <instance id="5" name="processor" description="" atomic-ref="Processor" x="410" y="108" width="130" height="80">
+        <instance-ports>
+          <instance-port id="6" type="IN" name="iIn" index="0"/>
+          <instance-port id="7" type="OUT" name="oOut" index="0"/>
+        </instance-ports>
+      </instance>
+      <instance id="8" name="transducer" description="" atomic-ref="Transducer" x="254" y="228" width="130" height="80">
+        <instance-ports>
+          <instance-port id="9" type="IN" name="iArrived" index="0"/>
+          <instance-port id="10" type="IN" name="iSolved" index="1"/>
+          <instance-port id="11" type="OUT" name="oOut" index="0"/>
+        </instance-ports>
+      </instance>
+    </instances>
+    <coupled-connections>
+      <coupled-connection id="12" source-port-id="4" target-port-id="6"/>
+      <coupled-connection id="20" source-port-id="7" target-port-id="10" points="580,131;580,340;190,340;190,276"/>
+      <coupled-connection id="21" source-port-id="11" target-port-id="3" points="424,251;424,200;50,200;50,113"/>
+      <coupled-connection id="29" source-port-id="4" target-port-id="9" points="268,113;268,182;190,182;190,251"/>
+    </coupled-connections>
+  </coupled>
 </devsforge>

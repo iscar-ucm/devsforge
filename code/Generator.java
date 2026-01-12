@@ -1,9 +1,9 @@
-/*
- Modelo generador.
-*/
 import xdevs.core.modeling.Atomic;
 import xdevs.core.modeling.Port;
 
+/**
+ * Generator atomic model.
+ */
 public class Generator extends Atomic {
 	protected GeneratorImp generatorImp = new GeneratorImp();
 	protected Port<Job> iStop = new Port<>("iStop");

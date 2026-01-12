@@ -1,6 +1,6 @@
 public class ProcessorImp {
 
-    public ProcessorImp() {
+    public ProcessorImp() {      
     }
 
     public void deltint(Processor processor) {

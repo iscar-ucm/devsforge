@@ -1,17 +1,13 @@
-# Modelo generador.
-
 from xdevs.models import Atomic, Port
 from generator_imp import GeneratorImp
 from job import Job
 from xdevs import PHASE_ACTIVE
 
 class Generator(Atomic):
+    """Generator atomic model."""
 
     def __init__(self, name: str, time: float):
         super().__init__(name)
-
-        if time < 1:
-                raise ValueError('time must be greater than 0')
 
         self.i_stop: Port[bool] = Port(bool, "i_stop")
         self.o_out: Port[Job] = Port(Job, "o_out")
@@ -21,6 +17,8 @@ class Generator(Atomic):
 
         self.generator_imp = GeneratorImp()
 
+        if time < 1:
+            raise ValueError('time must be greater than 0')
         self.gen_t: float = time
         self.job_counter: int = 1
 

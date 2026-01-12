@@ -233,6 +233,14 @@ footer {
     margin-right: 5px;
 }
 
+/* Contenido del toolbox (para Atomic y Coupled) */
+.toolbox-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
 #toolbar_diagram img {
     width: 40px;
     height: 40px;
@@ -245,13 +253,116 @@ footer {
     border: 1px solid #000;
 }
 
+/* Canvas container */
+#canvas_container {
+    position: relative;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* Toggle buttons para Atomic/Coupled */
+.diagram-mode-toggle {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    z-index: 1000;
+    display: flex;
+    background: rgba(248, 249, 250, 0.95);
+    border-radius: 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+    border: 1px solid #ced4da;
+}
+
+.mode-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 500;
+    color: #6c757d;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.mode-btn:first-child {
+    border-right: 1px solid #ced4da;
+}
+
+.mode-btn:hover:not(.active) {
+    background: rgba(108, 117, 125, 0.1);
+    color: #495057;
+}
+
+.mode-btn.active {
+    background: linear-gradient(135deg, #495057 0%, #343a40 100%);
+    color: white;
+}
+
+.mode-btn.active .mode-icon {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+}
+
+.mode-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    background: #dee2e6;
+    border-radius: 3px;
+    font-weight: bold;
+    font-size: 10px;
+    color: #495057;
+    transition: all 0.2s ease;
+}
+
+.mode-label {
+    font-size: 11px;
+    letter-spacing: 0.2px;
+}
+
 /* Canvas ocupa el resto */
+.canvas-diagram {
+    position: relative;
+    flex-grow: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    background: url('../img/grid.gif') repeat;
+    overflow: auto;
+    display: none;
+}
+
+.canvas-diagram.active {
+    display: block;
+}
+
+/* Mantener compatibilidad con ID existente */
 #canvas_diagram {
     position: relative;
     flex-grow: 1;
     width: 100%;
     min-width: 0; /* Permite que flex funcione correctamente con scroll */
     min-height: 0; /* Permite que flex funcione correctamente con scroll */
+    background: url('../img/grid.gif') repeat;
+    overflow: auto;
+}
+
+#canvas_coupled_diagram {
+    position: relative;
+    flex-grow: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
     background: url('../img/grid.gif') repeat;
     overflow: auto;
 }
@@ -397,6 +508,20 @@ footer {
     cursor: not-allowed;
 }
 
+#instance-form .form-control[readonly],
+#instance-port-form .form-control[readonly],
+#instance-port-form textarea[readonly] {
+    background: #e9ecef;
+    color: #495057;
+    cursor: not-allowed;
+}
+
+#instance-ports-list {
+    background: #e9ecef;
+    color: #495057;
+    cursor: not-allowed;
+}
+
 /* Estilos para el editor de código */
 .code-declare {
     min-height: 24px;
@@ -468,18 +593,21 @@ footer {
 
 /* Asegurar que CodeMirror use todo el espacio disponible */
 #codeViewModal .code-viewer .CodeMirror,
-#codeViewSimulationModal .code-viewer .CodeMirror {
+#codeViewSimulationModal .code-viewer .CodeMirror,
+#editImpModal .code-viewer .CodeMirror {
     height: 100% !important;
     flex: 1;
 }
 
 #codeViewModal .code-viewer .CodeMirror-scroll,
-#codeViewSimulationModal .code-viewer .CodeMirror-scroll {
+#codeViewSimulationModal .code-viewer .CodeMirror-scroll,
+#editImpModal .code-viewer .CodeMirror-scroll {
     min-height: 0;
 }
 
-/* Estilo específico para modal de simulación */
-#codeViewSimulationModal .modal-body {
+/* Estilo específico para modal de simulación e implementación */
+#codeViewSimulationModal .modal-body,
+#editImpModal .modal-body {
     padding: 1rem;
     display: flex;
     flex-direction: column;
@@ -487,7 +615,8 @@ footer {
     overflow: hidden;
 }
 
-#codeViewSimulationModal .code-viewer {
+#codeViewSimulationModal .code-viewer,
+#editImpModal .code-viewer {
     height: auto;
     min-height: 0;
     flex: 1;
@@ -589,37 +718,6 @@ footer {
     color: #6c757d !important;
     pointer-events: none;
     opacity: 1;
-}
-
-/* Asegurar que el editor de implementación se muestre correctamente */
-#imp-editor {
-    position: relative;
-    width: 100%;
-    height: 400px;
-}
-
-#imp-editor .CodeMirror {
-    height: 100%;
-    width: 100%;
-    position: absolute;
-    top: 0;
-    left: 0;
-    font-family: 'Courier New', monospace;
-    font-size: 14px;
-    line-height: 1.5;
-}
-
-/* Asegurar que los números de línea sean visibles */
-#imp-editor .CodeMirror-gutters {
-    background-color: #f8f9fa;
-    border-right: 1px solid #ddd;
-    position: absolute;
-    left: 0;
-}
-
-/* Asegurar que el contenido no se superponga con los números de línea */
-#imp-editor .CodeMirror-lines {
-    padding: 4px 0;
 }
 
 /* Estilos para las barras de scroll - mejorar visibilidad */

@@ -1,17 +1,13 @@
-# Modelo transductor.
-
 from xdevs.models import Atomic, Port
 from transducer_imp import TransducerImp
 from xdevs import PHASE_ACTIVE
 from job import Job
 
 class Transducer(Atomic):
+    """Transducer atomic model."""
 
     def __init__(self, name: str, time: float):
         super().__init__(name)
-
-        if time < 1:
-                raise ValueError('time must be greater than 0')
 
         self.i_arrived: Port[Job] = Port(Job, "i_arrived")
         self.i_solved: Port[Job] = Port(Job, "i_solved")
@@ -23,6 +19,8 @@ class Transducer(Atomic):
 
         self.transducer_imp = TransducerImp()
 
+        if time < 1:
+            raise ValueError('time must be greater than 0')
         self.jobs_arrived: list[Job] = []
         self.jobs_solved: list[Job] = []
         self.total_ta: float = 0

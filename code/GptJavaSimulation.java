@@ -3,28 +3,35 @@ import xdevs.core.modeling.Coupled;
 import xdevs.core.simulation.Coordinator;
 import xdevs.core.util.DevsLogger;
 
+/**
+ * Simulation Java GPT
+ */
 public class GptJavaSimulation extends Coupled {
 
-    public GptJavaSimulation(String name, double generatorTime, double processorTime, double transducerTime) {
-    super(name);
+    public GptJavaSimulation(String name) {
+        super(name);
 
-        Generator generator = new Generator("generator", generatorTime);
-        Processor processor = new Processor("processor", processorTime);
-        Transducer transducer = new Transducer("transducer", transducerTime);
+        // Important! Complete parameters for each of the following constructors:
+        // Generator(String name, double time)
+        Generator generator = new Generator("generator", 1);
+        // Processor(String name, double time)
+        Processor processor = new Processor("processor", 3);
+        // Transducer(String name, double time)
+        Transducer transducer = new Transducer("transducer", 100);
 
         super.addComponent(generator);
         super.addComponent(processor);
         super.addComponent(transducer);
 
         super.addCoupling(generator.oOut, processor.iIn);
-        super.addCoupling(generator.oOut, transducer.iArrived);
         super.addCoupling(processor.oOut, transducer.iSolved);
         super.addCoupling(transducer.oOut, generator.iStop);
+        super.addCoupling(generator.oOut, transducer.iArrived);
     }
 
     public static void main(String args[]) {
         DevsLogger.setup(Level.FINE);
-        GptJavaSimulation gptjavasimulation = new GptJavaSimulation("gptjavasimulation", 1, 3, 100);
+        GptJavaSimulation gptjavasimulation = new GptJavaSimulation("gptjavasimulation");
         Coordinator coordinator = new Coordinator(gptjavasimulation);
         coordinator.initialize();
         coordinator.simulate(Long.MAX_VALUE);

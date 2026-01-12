@@ -1,16 +1,12 @@
-# Modelo procesador.
-
 from xdevs.models import Atomic, Port
 from processor_imp import ProcessorImp
 from job import Job
 
 class Processor(Atomic):
+    """Processor atomic model."""
 
     def __init__(self, name: str, time: float):
         super().__init__(name)
-
-        if time < 1:
-                raise ValueError('time must be greater than 0')
 
         self.i_in: Port[Job] = Port(Job, "i_in")
         self.o_out: Port[Job] = Port(Job, "o_out")
@@ -20,6 +16,8 @@ class Processor(Atomic):
 
         self.processor_imp = ProcessorImp()
 
+        if time < 1:
+            raise ValueError('time must be greater than 0')
         self.current_job: Job | None = None
         self.proc_t: float = time
 

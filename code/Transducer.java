@@ -1,11 +1,11 @@
-/*
- Modelo transductor.
-*/
 import xdevs.core.modeling.Atomic;
 import xdevs.core.modeling.Port;
 import java.util.LinkedList;
 import java.util.logging.Logger;
 
+/**
+ * Transducer atomic model.
+ */
 public class Transducer extends Atomic {
 	protected TransducerImp transducerImp = new TransducerImp();
 	protected Port<Job> iArrived = new Port<>("iArrived");

@@ -1,5 +1,6 @@
 import { Atomic } from "./Atomic.js";
 import { Port } from "./Port.js";
+import { AtomicInstance } from "./AtomicInstance.js";
 
 export class Diagram {
     #container = null;
@@ -8,8 +9,15 @@ export class Diagram {
     #parent = null;
     #title = 'Title';
     #description = 'Description';
+    #connectable = true;
     #atomicMap = new Map();
+    #instanceMap = new Map(); // Mapa de AtomicInstance para modo Coupled
     #codeEditors = {};
+    #onAtomicAddedCallbacks = [];
+    #onAtomicRemovedCallbacks = [];
+    #onAtomicRenamedCallbacks = [];
+    #onInstanceAddedCallbacks = [];
+    #onInstanceRemovedCallbacks = [];
 
     constructor(container, attrDiagram = {}) {
         if (!mxClient.isBrowserSupported()) {
@@ -23,6 +31,7 @@ export class Diagram {
             this.#parent = this.#graph.getDefaultParent();
             this.#title = attrDiagram.title || this.#title;
             this.#description = attrDiagram.description || this.#description;
+            this.#connectable = attrDiagram.connectable !== undefined ? attrDiagram.connectable : true;
             this.#init();
         }
     }
@@ -31,7 +40,7 @@ export class Diagram {
         new mxRubberband(this.#graph);
         this.#graph.setDropEnabled(true);
         this.#graph.setPanning(true);
-        this.#graph.setConnectable(true);
+        this.#graph.setConnectable(this.#connectable);
         this.#configureStyles();
         this.#graph.isCellEditable = function(cell) {
             return !(cell.atomicObject instanceof Atomic || cell.portObject instanceof Port);
@@ -41,6 +50,7 @@ export class Diagram {
         this.#setupContextMenu();
         this.#configureConnectionConstraints();
         this.#configureScroll();
+        this.#configurePortCursor();
         this.#graph.getSelectionModel().addListener(mxEvent.CHANGE, this.#handleSelectionChange.bind(this));
         this.#graph.setConstrainChildren(true);
         this.#graph.setAllowDanglingEdges(false);
@@ -48,7 +58,7 @@ export class Diagram {
 
     #handleSelectionChange() {
         const cells = this.#graph.getSelectionCells();
-        const defaultContent = document.getElementById('structure-default-content');
+        const defaultContent = document.getElementById('atomic-default-content');
         const atomicPropertiesForm = document.getElementById('atomic-properties-form');
         const portPropertiesForm = document.getElementById('port-properties-form');
         const codeDefaultContent = document.getElementById('code-default-content');
@@ -63,8 +73,17 @@ export class Diagram {
         if (cell.atomicObject instanceof Atomic) {
             this.#showAtomicView(cell.atomicObject);
         }
+        else if (cell.atomicInstanceObject instanceof AtomicInstance) {
+            this.#showInstanceView(cell.atomicInstanceObject);
+        }
         else if (cell.portObject instanceof Port) {
-            this.#showPortView(cell.portObject);
+            // Verificar si el puerto pertenece a una instancia
+            const parentCell = cell.getParent();
+            if (parentCell && parentCell.atomicInstanceObject instanceof AtomicInstance) {
+                this.#showInstancePortView(cell.portObject, parentCell.atomicInstanceObject);
+            } else {
+                this.#showPortView(cell.portObject);
+            }
         }
         else {
             this.#showDefaultView();
@@ -72,45 +91,84 @@ export class Diagram {
     }
 
     #showDefaultView() {
-        document.getElementById('structure-default-content').style.display = 'block';
+        document.getElementById('atomic-default-content').style.display = 'block';
         document.getElementById('atomic-properties-form').style.display = 'none';
         document.getElementById('port-properties-form').style.display = 'none';
         document.getElementById('code-default-content').style.display = 'block';
         document.getElementById('atomic-code-form').style.display = 'none';
+        // Instance tab elements
+        const instanceDefault = document.getElementById('instance-default-content');
+        const instanceForm = document.getElementById('instance-properties-form');
+        const instancePortForm = document.getElementById('instance-port-properties-form');
+        if (instanceDefault) instanceDefault.style.display = 'block';
+        if (instanceForm) instanceForm.style.display = 'none';
+        if (instancePortForm) instancePortForm.style.display = 'none';
     }
 
     #showAtomicView(atomic) {
         // Mostrar/ocultar formularios
-        document.getElementById('structure-default-content').style.display = 'none';
+        document.getElementById('atomic-default-content').style.display = 'none';
         document.getElementById('atomic-properties-form').style.display = 'block';
         document.getElementById('port-properties-form').style.display = 'none';
         document.getElementById('code-default-content').style.display = 'none';
         document.getElementById('atomic-code-form').style.display = 'block';
 
         // Configurar campos del formulario
-        document.getElementById('atomic-name').value = atomic.getName();
-        document.getElementById('atomic-description').value = atomic.getDescription();
+        const atomicNameInput = document.getElementById('atomic-name');
+        const atomicDescInput = document.getElementById('atomic-description');
+        
+        atomicNameInput.value = atomic.getName();
+        atomicDescInput.value = atomic.getDescription();
+        atomicNameInput.classList.remove('is-invalid'); // Limpiar validación previa
         document.getElementById('code-class-title').textContent = 'Class ' + atomic.getName();
         document.getElementById('code-language').value = atomic.getCodeLanguage();
 
         // Configurar botones del formulario atomic
         document.getElementById('atomic-save').onclick = () => {
+            const newName = atomicNameInput.value.trim();
+            
+            // Validar que el nombre no esté vacío
+            if (!newName) {
+                atomicNameInput.classList.add('is-invalid');
+                atomicNameInput.focus();
+                return;
+            }
+            atomicNameInput.classList.remove('is-invalid');
+            
             const oldName = atomic.getName();
-            const newName = document.getElementById('atomic-name').value;
             
             atomic.setName(newName);
-            atomic.setDescription(document.getElementById('atomic-description').value);
+            atomic.setDescription(atomicDescInput.value);
             document.getElementById('code-class-title').textContent = 'Class ' + atomic.getName();
             
             // Si el nombre ha cambiado, actualizar los editores de código de los métodos específicos
             if (oldName !== newName) {
                 this.#updateSpecificMethodEditors(atomic);
+                // Notificar que se renombró el atómico
+                this.#notifyAtomicRenamed(oldName, newName, atomic);
             }
+            
+            // Mostrar mensaje de éxito
+            this.#showSuccessMessage('Atomic properties saved successfully.');
         };
 
+        // Configurar Reset con modal de confirmación
         document.getElementById('atomic-reset').onclick = () => {
-            document.getElementById('atomic-name').value = atomic.getName();
-            document.getElementById('atomic-description').value = atomic.getDescription();
+            // Mostrar modal de confirmación
+            const confirmModal = new bootstrap.Modal(document.getElementById('confirmAtomicResetModal'));
+            
+            // Configurar el botón de confirmar reset
+            document.getElementById('confirm-atomic-reset-btn').onclick = () => {
+                atomicNameInput.value = atomic.getName();
+                atomicDescInput.value = atomic.getDescription();
+                atomicNameInput.classList.remove('is-invalid');
+                confirmModal.hide();
+                
+                // Mostrar mensaje de éxito
+                this.#showSuccessMessage('Atomic properties have been reset to their previous saved state.');
+            };
+            
+            confirmModal.show();
         };
         
         // Configurar selector de lenguaje
@@ -134,30 +192,268 @@ export class Diagram {
 
     #showPortView(port) {
         // Mostrar/ocultar formularios
-        document.getElementById('structure-default-content').style.display = 'none';
+        document.getElementById('atomic-default-content').style.display = 'none';
         document.getElementById('atomic-properties-form').style.display = 'none';
         document.getElementById('port-properties-form').style.display = 'block';
         document.getElementById('code-default-content').style.display = 'block';
         document.getElementById('atomic-code-form').style.display = 'none';
 
+        // Obtener el nombre del Atomic padre
+        const parentCell = port.getVertex().getParent();
+        const atomicName = (parentCell && parentCell.atomicObject instanceof Atomic) 
+            ? parentCell.atomicObject.getName() 
+            : '';
+
         // Configurar campos del formulario
+        const portNameInput = document.getElementById('port-name');
+        const portDataTypeInput = document.getElementById('port-data-type');
+        const portDescInput = document.getElementById('port-description');
+        
+        document.getElementById('port-atomic-name').value = atomicName;
         document.getElementById('port-type').value = port.getPortType();
-        document.getElementById('port-name').value = port.getName();
-        document.getElementById('port-data-type').value = port.getDataType();
-        document.getElementById('port-description').value = port.getDescription();
+        portNameInput.value = port.getName();
+        portDataTypeInput.value = port.getDataType();
+        portDescInput.value = port.getDescription();
+        
+        // Limpiar validaciones previas
+        portNameInput.classList.remove('is-invalid');
+        portDataTypeInput.classList.remove('is-invalid');
 
         // Configurar botones del formulario port
         document.getElementById('port-save').onclick = () => {
-            port.setName(document.getElementById('port-name').value);
-            port.setDataType(document.getElementById('port-data-type').value);
-            port.setDescription(document.getElementById('port-description').value);
+            const newName = portNameInput.value.trim();
+            const newDataType = portDataTypeInput.value.trim();
+            
+            // Validar campos obligatorios
+            let isValid = true;
+            
+            if (!newName) {
+                portNameInput.classList.add('is-invalid');
+                isValid = false;
+            } else {
+                portNameInput.classList.remove('is-invalid');
+            }
+            
+            if (!newDataType) {
+                portDataTypeInput.classList.add('is-invalid');
+                isValid = false;
+            } else {
+                portDataTypeInput.classList.remove('is-invalid');
+            }
+            
+            if (!isValid) {
+                // Focus en el primer campo inválido
+                if (!newName) portNameInput.focus();
+                else if (!newDataType) portDataTypeInput.focus();
+                return;
+            }
+            
+            port.setName(newName);
+            port.setDataType(newDataType);
+            port.setDescription(portDescInput.value);
+            
+            // Notificar al Atomic padre que el puerto cambió
+            const parentCell = port.getVertex().getParent();
+            if (parentCell && parentCell.atomicObject instanceof Atomic) {
+                parentCell.atomicObject.notifyPortChanged(port);
+            }
+            
+            // Mostrar mensaje de éxito
+            this.#showSuccessMessage('Port properties saved successfully.');
         };
 
+        // Configurar Reset con modal de confirmación
         document.getElementById('port-reset').onclick = () => {
-            document.getElementById('port-name').value = port.getName();
-            document.getElementById('port-data-type').value = port.getDataType();
-            document.getElementById('port-description').value = port.getDescription();
+            const confirmModal = new bootstrap.Modal(document.getElementById('confirmPortResetModal'));
+            
+            document.getElementById('confirm-port-reset-btn').onclick = () => {
+                portNameInput.value = port.getName();
+                portDataTypeInput.value = port.getDataType();
+                portDescInput.value = port.getDescription();
+                portNameInput.classList.remove('is-invalid');
+                portDataTypeInput.classList.remove('is-invalid');
+                confirmModal.hide();
+                
+                this.#showSuccessMessage('Port properties have been reset to their previous saved state.');
+            };
+            
+            confirmModal.show();
         };
+    }
+
+    /**
+     * Muestra la vista de propiedades de una AtomicInstance
+     * @param {AtomicInstance} instance - La instancia a mostrar
+     * @private
+     */
+    #showInstanceView(instance) {
+        // Ocultar formularios de Atomic
+        document.getElementById('atomic-default-content').style.display = 'none';
+        document.getElementById('atomic-properties-form').style.display = 'none';
+        document.getElementById('port-properties-form').style.display = 'none';
+        document.getElementById('code-default-content').style.display = 'block';
+        document.getElementById('atomic-code-form').style.display = 'none';
+
+        // Mostrar formulario de Instance
+        const instanceDefault = document.getElementById('instance-default-content');
+        const instanceForm = document.getElementById('instance-properties-form');
+        const instancePortForm = document.getElementById('instance-port-properties-form');
+        
+        if (instanceDefault) instanceDefault.style.display = 'none';
+        if (instanceForm) instanceForm.style.display = 'block';
+        if (instancePortForm) instancePortForm.style.display = 'none';
+
+        // Configurar campos del formulario
+        const instanceNameInput = document.getElementById('instance-name');
+        const instanceDescInput = document.getElementById('instance-description');
+        
+        instanceNameInput.value = instance.getName();
+        document.getElementById('instance-model').value = instance.getAtomicModel().getName();
+        instanceDescInput.value = instance.getDescription();
+        
+        // Limpiar validaciones previas
+        instanceNameInput.classList.remove('is-invalid');
+
+        // Mostrar lista de puertos
+        this.#renderInstancePortsList(instance);
+
+        // Configurar botones
+        document.getElementById('instance-save').onclick = () => {
+            const newName = instanceNameInput.value.trim();
+            
+            // Validar campo obligatorio
+            if (!newName) {
+                instanceNameInput.classList.add('is-invalid');
+                instanceNameInput.focus();
+                return;
+            }
+            instanceNameInput.classList.remove('is-invalid');
+            
+            instance.setName(newName);
+            instance.setDescription(instanceDescInput.value);
+            
+            // Mostrar mensaje de éxito
+            this.#showSuccessMessage('Instance properties saved successfully.');
+        };
+
+        // Configurar Reset con modal de confirmación
+        document.getElementById('instance-reset').onclick = () => {
+            const confirmModal = new bootstrap.Modal(document.getElementById('confirmInstanceResetModal'));
+            
+            document.getElementById('confirm-instance-reset-btn').onclick = () => {
+                instanceNameInput.value = instance.getName();
+                instanceDescInput.value = instance.getDescription();
+                instanceNameInput.classList.remove('is-invalid');
+                confirmModal.hide();
+                
+                this.#showSuccessMessage('Instance properties have been reset to their previous saved state.');
+            };
+            
+            confirmModal.show();
+        };
+
+        document.getElementById('instance-sync').onclick = () => {
+            instance.syncWithModel();
+            this.#renderInstancePortsList(instance);
+        };
+
+        // Activar la pestaña Instance
+        const instanceTab = document.getElementById('instance-tab');
+        if (instanceTab) {
+            const tab = new bootstrap.Tab(instanceTab);
+            tab.show();
+        }
+    }
+
+    /**
+     * Renderiza la lista de puertos de una instancia
+     * @param {AtomicInstance} instance
+     * @private
+     */
+    #renderInstancePortsList(instance) {
+        const container = document.getElementById('instance-ports-list');
+        if (!container) return;
+
+        container.innerHTML = '';
+
+        const inPorts = instance.getInPorts();
+        const outPorts = instance.getOutPorts();
+
+        // IN Ports
+        if (inPorts.length > 0) {
+            const inLabel = document.createElement('div');
+            inLabel.className = 'text-muted small fw-bold';
+            inLabel.textContent = 'IN Ports:';
+            container.appendChild(inLabel);
+
+            inPorts.forEach(port => {
+                const portItem = document.createElement('div');
+                portItem.className = 'small ps-2';
+                portItem.innerHTML = `<span class="text-primary">→</span> ${port.getName()} <span class="text-muted">(${port.getDataType() || 'any'})</span>`;
+                container.appendChild(portItem);
+            });
+        }
+
+        // OUT Ports
+        if (outPorts.length > 0) {
+            const outLabel = document.createElement('div');
+            outLabel.className = 'text-muted small fw-bold mt-1';
+            outLabel.textContent = 'OUT Ports:';
+            container.appendChild(outLabel);
+
+            outPorts.forEach(port => {
+                const portItem = document.createElement('div');
+                portItem.className = 'small ps-2';
+                portItem.innerHTML = `<span class="text-success">←</span> ${port.getName()} <span class="text-muted">(${port.getDataType() || 'any'})</span>`;
+                container.appendChild(portItem);
+            });
+        }
+
+        // Si no hay puertos
+        if (inPorts.length === 0 && outPorts.length === 0) {
+            container.innerHTML = '<span class="text-muted small">No ports defined</span>';
+        }
+    }
+
+    /**
+     * Muestra la vista de propiedades de un puerto de instancia (solo lectura)
+     * @param {Port} port - El puerto a mostrar
+     * @param {AtomicInstance} instance - La instancia padre
+     * @private
+     */
+    #showInstancePortView(port, instance) {
+        // Ocultar formularios de Atomic
+        document.getElementById('atomic-default-content').style.display = 'none';
+        document.getElementById('atomic-properties-form').style.display = 'none';
+        document.getElementById('port-properties-form').style.display = 'none';
+        document.getElementById('code-default-content').style.display = 'block';
+        document.getElementById('atomic-code-form').style.display = 'none';
+
+        // Mostrar formulario de puerto de Instance
+        const instanceDefault = document.getElementById('instance-default-content');
+        const instanceForm = document.getElementById('instance-properties-form');
+        const instancePortForm = document.getElementById('instance-port-properties-form');
+        
+        if (instanceDefault) instanceDefault.style.display = 'none';
+        if (instanceForm) instanceForm.style.display = 'none';
+        if (instancePortForm) instancePortForm.style.display = 'block';
+
+        // Configurar campos del formulario (solo lectura)
+        // Mostrar "Atomic Model -> Instance Name"
+        const atomicModelName = instance.getAtomicModel().getName();
+        const instanceName = instance.getName();
+        document.getElementById('instance-port-atomic-instance').value = `${atomicModelName} -> ${instanceName}`;
+        document.getElementById('instance-port-type').value = port.getPortType();
+        document.getElementById('instance-port-name').value = port.getName();
+        document.getElementById('instance-port-data-type').value = port.getDataType();
+        document.getElementById('instance-port-description').value = port.getDescription();
+
+        // Activar la pestaña Instance
+        const instanceTab = document.getElementById('instance-tab');
+        if (instanceTab) {
+            const tab = new bootstrap.Tab(instanceTab);
+            tab.show();
+        }
     }
 
     #initCodeEditors(atomic) {
@@ -180,24 +476,24 @@ export class Diagram {
                         if (language === 'Python') {
                             if (part === 'deltint') {
                                 codeContent = `# deltint implementation for Python
-self.${atomic.getName().toLowerCase()}_imp.deltint(self)`;
+self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.deltint(self)`;
                             } else if (part === 'deltext') {
                                 codeContent = `# deltext implementation for Python
-self.${atomic.getName().toLowerCase()}_imp.deltext(e, self)`;
+self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.deltext(e, self)`;
                             } else if (part === 'lambda') {
                                 codeContent = `# lambdaf implementation for Python
-self.${atomic.getName().toLowerCase()}_imp.lambdaf(self)`;
+self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.lambdaf(self)`;
                             }
                         } else {
                             if (part === 'deltint') {
                                 codeContent = `// deltint implementation for Java
-this.${atomic.getName().toLowerCase()}Imp.deltint(this);`;
+this.${this.#toLowerCamelCase(atomic.getName())}Imp.deltint(this);`;
                             } else if (part === 'deltext') {
                                 codeContent = `// deltext implementation for Java
-this.${atomic.getName().toLowerCase()}Imp.deltext(e, this);`;
+this.${this.#toLowerCamelCase(atomic.getName())}Imp.deltext(e, this);`;
                             } else if (part === 'lambda') {
                                 codeContent = `// lambda implementation for Java
-this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
+this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                             }
                         }
                         
@@ -224,24 +520,24 @@ this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
                 if (language === 'Python') {
                     if (method === 'deltint') {
                         codeContent = `# deltint implementation for Python
-self.${atomic.getName().toLowerCase()}_imp.deltint(self)`;
+self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.deltint(self)`;
                     } else if (method === 'deltext') {
                         codeContent = `# deltext implementation for Python
-self.${atomic.getName().toLowerCase()}_imp.deltext(e, self)`;
+self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.deltext(e, self)`;
                     } else if (method === 'lambda') {
                         codeContent = `# lambdaf implementation for Python
-self.${atomic.getName().toLowerCase()}_imp.lambdaf(self)`;
+self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.lambdaf(self)`;
                     }
                 } else {
                     if (method === 'deltint') {
                         codeContent = `// deltint implementation for Java
-this.${atomic.getName().toLowerCase()}Imp.deltint(this);`;
+this.${this.#toLowerCamelCase(atomic.getName())}Imp.deltint(this);`;
                     } else if (method === 'deltext') {
                         codeContent = `// deltext implementation for Java
-this.${atomic.getName().toLowerCase()}Imp.deltext(e, this);`;
+this.${this.#toLowerCamelCase(atomic.getName())}Imp.deltext(e, this);`;
                     } else if (method === 'lambda') {
                         codeContent = `// lambda implementation for Java
-this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
+this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                     }
                 }
                 
@@ -351,21 +647,21 @@ this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
                 // Actualizar deltint para Python
                 if (this.#codeEditors['deltint-body']) {
                     const pythonDeltint = `# deltint implementation for Python
-self.${atomic.getName().toLowerCase()}_imp.deltint(self)`;
+self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.deltint(self)`;
                     this.#codeEditors['deltint-body'].setValue(pythonDeltint);
                 }
                 
                 // Actualizar deltext para Python
                 if (this.#codeEditors['deltext-body']) {
                     const pythonDeltext = `# deltext implementation for Python
-self.${atomic.getName().toLowerCase()}_imp.deltext(e, self)`;
+self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.deltext(e, self)`;
                     this.#codeEditors['deltext-body'].setValue(pythonDeltext);
                 }
                 
                 // Actualizar lambda para Python
                 if (this.#codeEditors['lambda-body']) {
                     const pythonLambda = `# lambdaf implementation for Python
-self.${atomic.getName().toLowerCase()}_imp.lambdaf(self)`;
+self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.lambdaf(self)`;
                     this.#codeEditors['lambda-body'].setValue(pythonLambda);
                 }
             }
@@ -390,21 +686,21 @@ self.${atomic.getName().toLowerCase()}_imp.lambdaf(self)`;
                 // Actualizar deltint para Java
                 if (this.#codeEditors['deltint-body']) {
                     const javaDeltint = `// deltint implementation for Java
-this.${atomic.getName().toLowerCase()}Imp.deltint(this);`;
+this.${this.#toLowerCamelCase(atomic.getName())}Imp.deltint(this);`;
                     this.#codeEditors['deltint-body'].setValue(javaDeltint);
                 }
                 
                 // Actualizar deltext para Java
                 if (this.#codeEditors['deltext-body']) {
                     const javaDeltext = `// deltext implementation for Java
-this.${atomic.getName().toLowerCase()}Imp.deltext(e, this);`;
+this.${this.#toLowerCamelCase(atomic.getName())}Imp.deltext(e, this);`;
                     this.#codeEditors['deltext-body'].setValue(javaDeltext);
                 }
                 
                 // Actualizar lambda para Java
                 if (this.#codeEditors['lambda-body']) {
                     const javaLambda = `// lambda implementation for Java
-this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
+this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                     this.#codeEditors['lambda-body'].setValue(javaLambda);
                 }
             }
@@ -558,6 +854,12 @@ this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
     }
 
     #configureConnectionConstraints() {
+        // Si las conexiones están deshabilitadas, no configurar nada
+        if (!this.#connectable) {
+            this.#graph.setPortsEnabled(false);
+            return;
+        }
+        
         const graph = this.#graph;
         graph.connectionHandler.isValidTarget = function(cell) {
             return cell && cell.portObject instanceof Port;
@@ -582,7 +884,6 @@ this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
             }
         };
         new mxEdgeHandler(graph);
-        graph.setConnectable(true);
         graph.multiplicities.push(new mxMultiplicity(
             true, Port.IN, null, null, null, null, null
         ));
@@ -617,10 +918,35 @@ this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
         });
     }
 
+    /**
+     * Configura el cursor del mouse para mostrar "pointer" al pasar sobre puertos
+     * @private
+     */
+    #configurePortCursor() {
+        const graph = this.#graph;
+        const container = this.#container;
+        
+        // Agregar listener de mouse para cambiar el cursor
+        graph.addMouseListener({
+            mouseDown: function(sender, me) {},
+            mouseMove: function(sender, me) {
+                const cell = me.getCell();
+                if (cell && cell.portObject instanceof Port) {
+                    container.style.cursor = 'pointer';
+                } else {
+                    container.style.cursor = 'default';
+                }
+            },
+            mouseUp: function(sender, me) {}
+        });
+    }
+
     #setupContextMenu() {
         const self = this;
         this.#graph.popupMenuHandler.factoryMethod = function(menu, cell, evt) {
             if (!cell) return false;
+
+            // Menú para Atomic (modo Atomic)
             if (cell.atomicObject instanceof Atomic) {
                 menu.addSeparator();
                 menu.addItem('Add In Port', null, function() {
@@ -639,9 +965,27 @@ this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
                 menu.addSeparator();
                 return true;
             }
+
+            // Menú para AtomicInstance (modo Coupled)
+            if (cell.atomicInstanceObject instanceof AtomicInstance) {
+                menu.addSeparator();
+                menu.addItem('Delete Instance', null, function() {
+                    self.removeAtomicInstance(cell.atomicInstanceObject);
+                });
+                menu.addSeparator();
+                menu.addItem('Sync with Model', null, function() {
+                    cell.atomicInstanceObject.syncWithModel();
+                });
+                menu.addSeparator();
+                return true;
+            }
+
+            // Menú para puertos
             if (cell.portObject instanceof Port) {
                 const portObj = cell.portObject;
                 const parentCell = cell.getParent();
+
+                // Puertos de Atomic (pueden ser eliminados)
                 if (parentCell && parentCell.atomicObject instanceof Atomic) {
                     const atomic = parentCell.atomicObject;
                     const portType = portObj.getPortType();
@@ -656,7 +1000,21 @@ this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
                     menu.addSeparator();
                     return true;
                 }
+
+                // Puertos de AtomicInstance (solo lectura - no se pueden eliminar)
+                if (parentCell && parentCell.atomicInstanceObject instanceof AtomicInstance) {
+                    // No mostrar opción de eliminar, solo info
+                    menu.addSeparator();
+                    menu.addItem('Port Info (read-only)', null, function() {
+                        // Seleccionar el puerto para mostrar sus propiedades
+                        self.#graph.setSelectionCell(cell);
+                    });
+                    menu.addSeparator();
+                    return true;
+                }
             }
+
+            // Menú para conexiones (aristas)
             if (cell.isEdge()) {
                 menu.addSeparator();
                 menu.addItem('Delete Connection', null, function() {
@@ -687,6 +1045,8 @@ this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
             }
             graph.removeCells([vertex]);
             this.#atomicMap.delete(vertex.id);
+            // Notificar a los listeners que se eliminó un atómico
+            this.#notifyAtomicRemoved(atomic);
         } finally {
             model.endUpdate();
         }
@@ -696,11 +1056,267 @@ this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
     registerAtomic(atomic) {
         if (atomic && atomic.getVertex()) {
             this.#atomicMap.set(atomic.getVertex().id, atomic);
+            // Notificar a los listeners que se agregó un atómico
+            this.#notifyAtomicAdded(atomic);
         }
     }
 
     getAtomicById(id) {
         return this.#atomicMap.get(id);
+    }
+
+    /**
+     * Obtiene todos los modelos atómicos del diagrama
+     * @returns {Array<Atomic>} Array con todos los objetos Atomic
+     */
+    getAllAtomics() {
+        return Array.from(this.#atomicMap.values());
+    }
+
+    /**
+     * Registra un callback para cuando se agrega un atómico
+     * @param {Function} callback - Función a ejecutar (recibe el atomic agregado)
+     * @returns {Function} Función para desregistrar el callback
+     */
+    onAtomicAdded(callback) {
+        if (typeof callback === 'function') {
+            this.#onAtomicAddedCallbacks.push(callback);
+            return () => {
+                const index = this.#onAtomicAddedCallbacks.indexOf(callback);
+                if (index > -1) {
+                    this.#onAtomicAddedCallbacks.splice(index, 1);
+                }
+            };
+        }
+        return () => {};
+    }
+
+    /**
+     * Registra un callback para cuando se elimina un atómico
+     * @param {Function} callback - Función a ejecutar (recibe el atomic eliminado)
+     * @returns {Function} Función para desregistrar el callback
+     */
+    onAtomicRemoved(callback) {
+        if (typeof callback === 'function') {
+            this.#onAtomicRemovedCallbacks.push(callback);
+            return () => {
+                const index = this.#onAtomicRemovedCallbacks.indexOf(callback);
+                if (index > -1) {
+                    this.#onAtomicRemovedCallbacks.splice(index, 1);
+                }
+            };
+        }
+        return () => {};
+    }
+
+    /**
+     * Notifica a los callbacks que se agregó un atómico
+     * @private
+     */
+    #notifyAtomicAdded(atomic) {
+        this.#onAtomicAddedCallbacks.forEach(callback => {
+            try {
+                callback(atomic);
+            } catch (error) {
+                console.error('Error in atomic added callback:', error);
+            }
+        });
+    }
+
+    /**
+     * Notifica a los callbacks que se eliminó un atómico
+     * @private
+     */
+    #notifyAtomicRemoved(atomic) {
+        this.#onAtomicRemovedCallbacks.forEach(callback => {
+            try {
+                callback(atomic);
+            } catch (error) {
+                console.error('Error in atomic removed callback:', error);
+            }
+        });
+    }
+
+    /**
+     * Notifica a los callbacks que se renombró un atómico
+     * @private
+     */
+    #notifyAtomicRenamed(oldName, newName, atomic) {
+        this.#onAtomicRenamedCallbacks.forEach(callback => {
+            try {
+                callback(oldName, newName, atomic);
+            } catch (error) {
+                console.error('Error in atomic renamed callback:', error);
+            }
+        });
+    }
+
+    /**
+     * Registra un callback para cuando se renombra un atómico
+     * @param {Function} callback - Función a ejecutar (recibe oldName, newName, atomic)
+     * @returns {Function} Función para desregistrar el callback
+     */
+    onAtomicRenamed(callback) {
+        if (typeof callback === 'function') {
+            this.#onAtomicRenamedCallbacks.push(callback);
+            return () => {
+                const index = this.#onAtomicRenamedCallbacks.indexOf(callback);
+                if (index > -1) {
+                    this.#onAtomicRenamedCallbacks.splice(index, 1);
+                }
+            };
+        }
+        return () => {};
+    }
+
+    // ==================== Métodos para AtomicInstance (modo Coupled) ====================
+
+    /**
+     * Registra una instancia de AtomicInstance en el diagrama
+     * @param {AtomicInstance} instance - La instancia a registrar
+     */
+    registerAtomicInstance(instance) {
+        if (instance && instance.getVertex()) {
+            this.#instanceMap.set(instance.getVertex().getId(), instance);
+            // Notificar a los listeners que se agregó una instancia
+            this.#notifyInstanceAdded(instance);
+        }
+    }
+
+    /**
+     * Obtiene una AtomicInstance por su ID
+     * @param {string} id - ID del vértice
+     * @returns {AtomicInstance|undefined}
+     */
+    getInstanceById(id) {
+        return this.#instanceMap.get(id);
+    }
+
+    /**
+     * Obtiene todas las instancias del diagrama
+     * @returns {Array<AtomicInstance>}
+     */
+    getAllInstances() {
+        return Array.from(this.#instanceMap.values());
+    }
+
+    /**
+     * Elimina una AtomicInstance del diagrama
+     * @param {AtomicInstance} instance - La instancia a eliminar
+     * @returns {boolean} True si se eliminó exitosamente
+     */
+    removeAtomicInstance(instance) {
+        if (!instance) return false;
+
+        const vertex = instance.getVertex();
+        if (!vertex) return false;
+
+        const model = this.#graph.getModel();
+
+        try {
+            model.beginUpdate();
+
+            // Eliminar la instancia (esto también elimina puertos y conexiones)
+            instance.remove();
+            this.#instanceMap.delete(vertex.getId());
+
+            // Notificar a los listeners
+            this.#notifyInstanceRemoved(instance);
+
+        } finally {
+            model.endUpdate();
+        }
+
+        return true;
+    }
+
+    /**
+     * Obtiene todas las instancias de un modelo Atomic específico
+     * @param {Atomic} atomicModel - El modelo Atomic
+     * @returns {Array<AtomicInstance>}
+     */
+    getInstancesByAtomicModel(atomicModel) {
+        return this.getAllInstances().filter(
+            instance => instance.getAtomicModel() === atomicModel
+        );
+    }
+
+    /**
+     * Registra un callback para cuando se agrega una instancia
+     * @param {Function} callback - Función a ejecutar
+     * @returns {Function} Función para desregistrar
+     */
+    onInstanceAdded(callback) {
+        if (typeof callback === 'function') {
+            this.#onInstanceAddedCallbacks.push(callback);
+            return () => {
+                const index = this.#onInstanceAddedCallbacks.indexOf(callback);
+                if (index > -1) {
+                    this.#onInstanceAddedCallbacks.splice(index, 1);
+                }
+            };
+        }
+        return () => {};
+    }
+
+    /**
+     * Registra un callback para cuando se elimina una instancia
+     * @param {Function} callback - Función a ejecutar
+     * @returns {Function} Función para desregistrar
+     */
+    onInstanceRemoved(callback) {
+        if (typeof callback === 'function') {
+            this.#onInstanceRemovedCallbacks.push(callback);
+            return () => {
+                const index = this.#onInstanceRemovedCallbacks.indexOf(callback);
+                if (index > -1) {
+                    this.#onInstanceRemovedCallbacks.splice(index, 1);
+                }
+            };
+        }
+        return () => {};
+    }
+
+    /**
+     * Notifica que se agregó una instancia
+     * @private
+     */
+    #notifyInstanceAdded(instance) {
+        this.#onInstanceAddedCallbacks.forEach(callback => {
+            try {
+                callback(instance);
+            } catch (error) {
+                console.error('Error in instance added callback:', error);
+            }
+        });
+    }
+
+    /**
+     * Notifica que se eliminó una instancia
+     * @private
+     */
+    #notifyInstanceRemoved(instance) {
+        this.#onInstanceRemovedCallbacks.forEach(callback => {
+            try {
+                callback(instance);
+            } catch (error) {
+                console.error('Error in instance removed callback:', error);
+            }
+        });
+    }
+
+    /**
+     * Obtiene la AtomicInstance seleccionada actualmente
+     * @returns {AtomicInstance|null}
+     */
+    getSelectedInstance() {
+        const cells = this.#graph.getSelectionCells();
+        if (!cells || cells.length === 0) return null;
+        const cell = cells[0];
+        if (cell.atomicInstanceObject instanceof AtomicInstance) {
+            return cell.atomicInstanceObject;
+        }
+        return null;
     }
 
     getContainer() {
@@ -770,6 +1386,19 @@ this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
         return className.replace(/([A-Z])/g, '_$1').toLowerCase().replace(/^_/, '');
     }
 
+    // Helper method for Java attribute names (lowerCamelCase)
+    #toLowerCamelCase(className) {
+        // Convert first letter to lowercase, preserve rest (BloomModel -> bloomModel)
+        return className.charAt(0).toLowerCase() + className.slice(1);
+    }
+
+    // Método para mostrar mensaje de éxito
+    #showSuccessMessage(message) {
+        const successModal = new bootstrap.Modal(document.getElementById('successModal'));
+        document.getElementById('success-message').textContent = message;
+        successModal.show();
+    }
+
     // Método para limpiar el diagrama
     clear() {
         const graph = this.#graph;
@@ -783,6 +1412,9 @@ this.${atomic.getName().toLowerCase()}Imp.lambda(this);`;
             
             // Limpiar el mapa de atómicos
             this.#atomicMap.clear();
+            
+            // Limpiar el mapa de instancias (modo Coupled)
+            this.#instanceMap.clear();
             
             // Limpiar los editores de código
             for (let editorId in this.#codeEditors) {

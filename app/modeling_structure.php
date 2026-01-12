@@ -2,9 +2,31 @@
     <div class="flex-grow-1 position-relative">
         <div id="toolbar_diagram">
             <div style="width:100%;text-align:center;font-weight:bold;font-size:10px;margin-bottom:3px;text-decoration:underline;">Toolbox</div>
+            <!-- Atomic Toolbox (visible por defecto) -->
+            <div id="atomic_toolbox" class="toolbox-content"></div>
+            <!-- Coupled Toolbox (oculto por defecto) -->
+            <div id="coupled_toolbox" class="toolbox-content" style="display: none;"></div>
         </div>
-        <div id="canvas_diagram">
-            <div id="file-name-display" class="file-name-display">File name: Undefined</div>
+        <div id="canvas_container">
+            <!-- Toggle Buttons Atomic/Coupled -->
+            <div id="diagram-mode-toggle" class="diagram-mode-toggle">
+                <button id="btn-atomic" class="mode-btn active" data-mode="atomic">
+                    <span class="mode-icon">A</span>
+                    <span class="mode-label">Atomic</span>
+                </button>
+                <button id="btn-coupled" class="mode-btn" data-mode="coupled">
+                    <span class="mode-icon">C</span>
+                    <span class="mode-label">Coupled</span>
+                </button>
+            </div>
+            <!-- Atomic Diagram (visible por defecto) -->
+            <div id="canvas_diagram" class="canvas-diagram active">
+                <div id="file-name-display" class="file-name-display">File name: Undefined</div>
+            </div>
+            <!-- Coupled Diagram (oculto por defecto) -->
+            <div id="canvas_coupled_diagram" class="canvas-diagram" style="display: none;">
+                <div id="coupled-file-name-display" class="file-name-display">File name: Undefined</div>
+            </div>
         </div>        
     </div>
     
@@ -15,9 +37,15 @@
         
         <ul class="nav nav-tabs label-form" id="myTab" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="structure-tab" data-bs-toggle="tab" data-bs-target="#structure-tab-pane" 
-                        type="button" role="tab" aria-controls="structure-tab-pane" aria-selected="true">
-                    Structure
+                <button class="nav-link active" id="atomic-tab" data-bs-toggle="tab" data-bs-target="#atomic-tab-pane" 
+                        type="button" role="tab" aria-controls="atomic-tab-pane" aria-selected="true">
+                    Atomic
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="instance-tab" data-bs-toggle="tab" data-bs-target="#instance-tab-pane" 
+                        type="button" role="tab" aria-controls="instance-tab-pane" aria-selected="false">
+                    Instance
                 </button>
             </li>
             <li class="nav-item" role="presentation">
@@ -34,15 +62,16 @@
             </li>
         </ul>
         <div class="tab-content label-form" id="myTabContent">
-            <div class="tab-pane fade show active p-2" id="structure-tab-pane" role="tabpanel" aria-labelledby="structure-tab" tabindex="0">
-                <div id="structure-default-content">
-                    <p class="label-form">Structure content will be displayed here</p>
+            <div class="tab-pane fade show active p-2" id="atomic-tab-pane" role="tabpanel" aria-labelledby="atomic-tab" tabindex="0">
+                <div id="atomic-default-content">
+                    <p class="label-form">Atomic content will be displayed here</p>
                 </div>
                 <div id="atomic-properties-form" style="display: none;">
                     <form id="atomic-form" class="row g-2">
                         <div class="col-md-12">
-                            <label for="atomic-name" class="form-label label-form">Atomic Name:</label>
-                            <input type="text" class="form-control form-control-sm value-form" id="atomic-name">
+                            <label for="atomic-name" class="form-label label-form">Atomic Name: <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm value-form" id="atomic-name" required>
+                            <div class="invalid-feedback">Atomic Name is required.</div>
                         </div>
                         <div class="col-md-12">
                             <label for="atomic-description" class="form-label label-form">Description:</label>
@@ -57,16 +86,22 @@
                 <div id="port-properties-form" style="display: none;">
                     <form id="port-form" class="row g-2">
                         <div class="col-md-12">
+                            <label for="port-atomic-name" class="form-label label-form">Atomic:</label>
+                            <input type="text" class="form-control form-control-sm value-form" id="port-atomic-name" readonly>
+                        </div>
+                        <div class="col-md-12">
                             <label for="port-type" class="form-label label-form">Port Type:</label>
                             <input type="text" class="form-control form-control-sm value-form" id="port-type" readonly>
                         </div>
                         <div class="col-md-12">
-                            <label for="port-name" class="form-label label-form">Port Name:</label>
-                            <input type="text" class="form-control form-control-sm value-form" id="port-name">
+                            <label for="port-name" class="form-label label-form">Port Name: <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm value-form" id="port-name" required>
+                            <div class="invalid-feedback">Port Name is required.</div>
                         </div>
                         <div class="col-md-12">
-                            <label for="port-data-type" class="form-label label-form">Port Data Type:</label>
-                            <input type="text" class="form-control form-control-sm value-form" id="port-data-type">
+                            <label for="port-data-type" class="form-label label-form">Port Data Type: <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm value-form" id="port-data-type" required>
+                            <div class="invalid-feedback">Port Data Type is required.</div>
                         </div>
                         <div class="col-md-12">
                             <label for="port-description" class="form-label label-form">Description:</label>
@@ -75,6 +110,70 @@
                         <div class="col-12 mt-2">
                             <button type="button" id="port-save" class="btn btn-sm btn-primary">Save</button>
                             <button type="button" id="port-reset" class="btn btn-sm btn-secondary">Reset</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <!-- Instance Tab Pane (para modo Coupled) -->
+            <div class="tab-pane fade p-2" id="instance-tab-pane" role="tabpanel" aria-labelledby="instance-tab" tabindex="0">
+                <div id="instance-default-content">
+                    <p class="label-form">Instance content will be displayed here</p>
+                    <p class="label-form text-muted small">Switch to Coupled mode and select an instance to view its properties</p>
+                </div>
+                <div id="instance-properties-form" style="display: none;">
+                    <form id="instance-form" class="row g-2">
+                        <div class="col-md-12">
+                            <label for="instance-model" class="form-label label-form">Atomic Model:</label>
+                            <input type="text" class="form-control form-control-sm value-form" id="instance-model" readonly>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="instance-name" class="form-label label-form">Instance Name: <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm value-form" id="instance-name" required>
+                            <div class="invalid-feedback">Instance Name is required.</div>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="instance-description" class="form-label label-form">Description:</label>
+                            <textarea class="form-control form-control-sm value-form" id="instance-description" rows="3"></textarea>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label label-form">Ports:</label>
+                            <div id="instance-ports-list" class="border p-2 rounded" style="max-height: 100px; overflow-y: auto;">
+                                <!-- Puertos de la instancia (sólo lectura) -->
+                            </div>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <button type="button" id="instance-save" class="btn btn-sm btn-primary">Save</button>
+                            <button type="button" id="instance-reset" class="btn btn-sm btn-secondary">Reset</button>
+                            <button type="button" id="instance-sync" class="btn btn-sm btn-outline-secondary" title="Sync ports with Atomic model">
+                                <i class="fas fa-sync-alt"></i> Sync
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                <div id="instance-port-properties-form" style="display: none;">
+                    <form id="instance-port-form" class="row g-2">
+                        <div class="col-md-12">
+                            <label for="instance-port-atomic-instance" class="form-label label-form">Atomic Instance:</label>
+                            <input type="text" class="form-control form-control-sm value-form" id="instance-port-atomic-instance" readonly>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="instance-port-type" class="form-label label-form">Port Type:</label>
+                            <input type="text" class="form-control form-control-sm value-form" id="instance-port-type" readonly>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="instance-port-name" class="form-label label-form">Port Name:</label>
+                            <input type="text" class="form-control form-control-sm value-form" id="instance-port-name" readonly>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="instance-port-data-type" class="form-label label-form">Port Data Type:</label>
+                            <input type="text" class="form-control form-control-sm value-form" id="instance-port-data-type" readonly>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="instance-port-description" class="form-label label-form">Description:</label>
+                            <textarea class="form-control form-control-sm value-form" id="instance-port-description" rows="2" readonly></textarea>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <p class="text-muted small mb-0"><i class="fas fa-info-circle"></i> Port properties are inherited from the Atomic model and cannot be edited here.</p>
                         </div>
                     </form>
                 </div>
@@ -294,15 +393,16 @@
                         </div>
                         <div class="card-body">
                             <div class="mb-3">
-                                <label for="classNameInput" class="form-label">Class Name <span class="text-danger">*</span></label>
+                                <label for="classNameInput" class="form-label">Coupled Name <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control" id="classNameInput" required>
                                 <div class="invalid-feedback">
-                                    Class name is required and cannot contain spaces.
+                                    Coupled name is required and cannot contain spaces.
                                 </div>
                             </div>
 
-                            <div id="atomicModelsContainer">
-                                <!-- Dynamic atomic models will be inserted here -->
+                            <div class="mb-3">
+                                <label for="descriptionInput" class="form-label">Description</label>
+                                <textarea class="form-control" id="descriptionInput" rows="3" placeholder="Enter a description for this simulation (optional)"></textarea>
                             </div>
 
                             <div class="mb-3">
@@ -319,9 +419,8 @@
                     </div>
 
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-primary" id="saveSimulationBtn">Save</button>
-                        <button type="button" class="btn btn-secondary" id="resetSimulationBtn">Reset</button>
-                        <button type="button" class="btn btn-info" id="viewCodeBtn">View Code</button>
+                        <button type="button" class="btn btn-primary" id="generateSimulationBtn">Generate new simulation file</button>
+                        <button type="button" class="btn btn-secondary" id="editSimulationBtn">Edit current simulation file</button>
                         <button type="button" class="btn btn-success" id="runSimulationBtn">Run Simulation</button>
                     </div>
                 </div>
@@ -368,22 +467,21 @@
 
     <!-- Modal para editar archivo de implementación -->
     <div class="modal fade" id="editImpModal" tabindex="-1" aria-labelledby="editImpModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content" style="height: 80vh; max-height: 80vh;">
                 <div class="modal-header">
                     <h5 class="modal-title" id="editImpModalLabel">Edit Implementation File</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
-                    <div id="imp-editor" class="code-editor"></div>
-                    <div id="save-message" class="text-success" style="display: none;">
-                        The changes have been saved.
-                    </div>
+                <div class="modal-body d-flex flex-column">
+                    <div id="imp-editor" class="code-viewer flex-grow-1"></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" id="copyCodeImpBtn">Copy Code</button>
+                    <button type="button" class="btn btn-success" id="save-imp-btn">
+                        <i class="fas fa-save"></i> Save
+                    </button>
+                    <button type="button" class="btn btn-primary" id="copyCodeImpBtn">Copy Code</button>
                     <button type="button" class="btn btn-secondary" id="close-imp-btn">Close</button>
-                    <button type="button" class="btn btn-primary" id="save-imp-btn">Save</button>
                 </div>
             </div>
         </div>
@@ -507,7 +605,80 @@
                 </div>
             </div>
         </div>
-    </div>    
+    </div>
+
+    <!-- Modal para confirmar Reset de Atomic -->
+    <div class="modal fade" id="confirmAtomicResetModal" tabindex="-1" aria-labelledby="confirmAtomicResetModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmAtomicResetModalLabel">Confirm Reset</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to reset the Atomic properties to their previous saved state? This will affect:</p>
+                    <ul>
+                        <li>Atomic Name</li>
+                        <li>Description</li>
+                    </ul>
+                    <p>This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirm-atomic-reset-btn">Reset</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para confirmar Reset de Port -->
+    <div class="modal fade" id="confirmPortResetModal" tabindex="-1" aria-labelledby="confirmPortResetModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmPortResetModalLabel">Confirm Reset</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to reset the Port properties to their previous saved state? This will affect:</p>
+                    <ul>
+                        <li>Port Name</li>
+                        <li>Port Data Type</li>
+                        <li>Description</li>
+                    </ul>
+                    <p>This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirm-port-reset-btn">Reset</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para confirmar Reset de Instance -->
+    <div class="modal fade" id="confirmInstanceResetModal" tabindex="-1" aria-labelledby="confirmInstanceResetModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmInstanceResetModalLabel">Confirm Reset</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to reset the Instance properties to their previous saved state? This will affect:</p>
+                    <ul>
+                        <li>Instance Name</li>
+                        <li>Description</li>
+                    </ul>
+                    <p>This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirm-instance-reset-btn">Reset</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-------------------------------------- Modals para FILE SIMULATION -------------------------------------->
     <!-- File Name Modal -->
@@ -603,6 +774,9 @@
                     <div id="codeViewSimulationContent" class="code-viewer flex-grow-1"></div>
                 </div>
                 <div class="modal-footer">
+                    <button type="button" class="btn btn-success" id="saveCodeSimulationBtn" style="display: none;">
+                        <i class="fas fa-save"></i> Save
+                    </button>
                     <button type="button" class="btn btn-primary" id="copyCodeBtn">Copy Code</button>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 </div>

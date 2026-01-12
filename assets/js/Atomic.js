@@ -84,6 +84,12 @@ export class Atomic {
 
     #codeGenerated = '';
 
+    // Callbacks para eventos de puertos (para AtomicInstance)
+    #onPortAddedCallbacks = [];
+    #onPortRemovedCallbacks = [];
+    #onPortChangedCallbacks = [];
+    #onSizeChangedCallbacks = [];
+
     // Constructor
     constructor(graph, parent, id, name, x, y, width, height, style, relative) {
         this.#graph = graph || this.#graph;
@@ -171,6 +177,9 @@ export class Atomic {
             // After adjusting size, update all port positions
             this.#reorganizePorts(this.#inPorts);
             this.#reorganizePorts(this.#outPorts);
+
+            // Notificar a las instancias que se agregó un puerto
+            this.#notifyPortAdded(newPort, Port.IN);
             
         } finally {
             model.endUpdate();
@@ -210,6 +219,9 @@ export class Atomic {
             // After adjusting size, update all port positions
             this.#reorganizePorts(this.#inPorts);
             this.#reorganizePorts(this.#outPorts);
+
+            // Notificar a las instancias que se agregó un puerto
+            this.#notifyPortAdded(newPort, Port.OUT);
             
         } finally {
             model.endUpdate();
@@ -226,6 +238,9 @@ export class Atomic {
         const model = this.#graph.getModel();
         try {
             model.beginUpdate();
+
+            // Guardar referencia antes de eliminar para notificar
+            const portToNotify = port;
             
             // Remove the port
             port.remove();
@@ -237,6 +252,9 @@ export class Atomic {
             // Reorganize remaining ports
             this.#reorganizePorts(this.#inPorts);
             this.#reorganizePorts(this.#outPorts);
+
+            // Notificar a las instancias que se eliminó un puerto
+            this.#notifyPortRemoved(portToNotify, Port.IN);
             
         } finally {
             model.endUpdate();
@@ -253,6 +271,9 @@ export class Atomic {
         const model = this.#graph.getModel();
         try {
             model.beginUpdate();
+
+            // Guardar referencia antes de eliminar para notificar
+            const portToNotify = port;
             
             // Remove the port
             port.remove();
@@ -264,6 +285,9 @@ export class Atomic {
             // Reorganize remaining ports
             this.#reorganizePorts(this.#inPorts);
             this.#reorganizePorts(this.#outPorts);
+
+            // Notificar a las instancias que se eliminó un puerto
+            this.#notifyPortRemoved(portToNotify, Port.OUT);
             
         } finally {
             model.endUpdate();
@@ -303,6 +327,9 @@ export class Atomic {
                 newGeometry.alternateBounds = new mxRectangle(0, 0, newGeometry.width, newHeight);
                 
                 model.setGeometry(this.#vertex, newGeometry);
+
+                // Notificar cambio de tamaño a las instancias
+                this.#notifySizeChanged();
                 
             } finally {
                 model.endUpdate();
@@ -351,18 +378,19 @@ export class Atomic {
 
     // Método privado para actualizar los cuerpos de los métodos según el lenguaje actual
     #updateMethodBodies() {
-        const modelNameLower = this.#name.toLowerCase();
+        const modelSnakeCase = this.#convertClassNameToSnakeCase(this.#name);
         
         if (this.#codeLanguage === 'Python') {
             // Sintaxis Python
-            this.#code['deltint'].body = `self.${modelNameLower}_imp.deltint(self)`;
-            this.#code['deltext'].body = `self.${modelNameLower}_imp.deltext(e, self)`;
-            this.#code['lambda'].body = `self.${modelNameLower}_imp.lambdaf(self)`;
+            this.#code['deltint'].body = `self.${modelSnakeCase}_imp.deltint(self)`;
+            this.#code['deltext'].body = `self.${modelSnakeCase}_imp.deltext(e, self)`;
+            this.#code['lambda'].body = `self.${modelSnakeCase}_imp.lambdaf(self)`;
         } else {
             // Sintaxis Java
-            this.#code['deltint'].body = `this.${modelNameLower}Imp.deltint(this);`;
-            this.#code['deltext'].body = `this.${modelNameLower}Imp.deltext(e, this);`;
-            this.#code['lambda'].body = `this.${modelNameLower}Imp.lambda(this);`;
+            const modelLowerCamel = this.#toLowerCamelCase(this.#name);
+            this.#code['deltint'].body = `this.${modelLowerCamel}Imp.deltint(this);`;
+            this.#code['deltext'].body = `this.${modelLowerCamel}Imp.deltext(e, this);`;
+            this.#code['lambda'].body = `this.${modelLowerCamel}Imp.lambda(this);`;
         }
     }
 
@@ -515,15 +543,20 @@ export class Atomic {
     #generateJavaCode() {
         let code = '';
 
-        // Agregar comentarios
-        if(this.#description) {
-            code += `/*\n ${this.#description}\n*/`;
+        // Generar comentario Javadoc para agregar antes de la clase
+        let javadocComment = '';
+        if(this.#description && this.#description.trim() !== '') {
+            javadocComment = `/**\n`;
+            const descLines = this.#description.split('\n');
+            descLines.forEach(line => {
+                javadocComment += ` * ${line}\n`;
+            });
+            javadocComment += ` */\n`;
         } else {    
-            code += `/*\n Class ${this.#name}\n*/`;
+            javadocComment = `/**\n * Class ${this.#name}\n */\n`;
         }
 
         // Agregar librerías predeterminadas
-        code += `\n`;
         code += `import xdevs.core.modeling.Atomic;\n`;
         code += `import xdevs.core.modeling.Port;\n`;
         
@@ -532,12 +565,13 @@ export class Atomic {
             code += this.#code.libraries.declare + `\n`;
         }
 
-        // Agregar declaración de la clase
+        // Agregar Javadoc antes de la declaración de la clase
         code += `\n`;
+        code += javadocComment;
         code += `public class ${this.#name} extends Atomic {\n`;
 
         // Agregar atributo de implementación
-        code += `\tprotected ${this.#name}Imp ${(this.#name).toLowerCase()}Imp = new ${this.#name}Imp();\n`;
+        code += `\tprotected ${this.#name}Imp ${this.#toLowerCamelCase(this.#name)}Imp = new ${this.#name}Imp();\n`;
         
         // Agregar lista de puertos IN
         if (this.#inPorts.length > 0) {
@@ -568,9 +602,9 @@ export class Atomic {
         
         // Agregar constructor
         code += `\n`;
-        code += `\tpublic ${this.#name}(String name, double time`;
+        code += `\tpublic ${this.#name}(String name`;
         if (this.#code.constructor.declare) {
-            code += `,${this.#code.constructor.declare})`;
+            code += `, ${this.#code.constructor.declare})`;
         }else{
             code += ')';
         }
@@ -641,19 +675,28 @@ export class Atomic {
     
     #generatePythonCode() {
         let code = '';
-        const modelNameLower = this.#name.toLowerCase();
+        const modelSnakeCase = this.#convertClassNameToSnakeCase(this.#name);
         
-        // Agregar comentarios
-        if(this.#description) {
-            code += `# ${this.#description}\n`;
+        // Generar docstring para agregar después de la declaración de clase
+        let classDocstring = '';
+        if(this.#description && this.#description.trim() !== '') {
+            const descLines = this.#description.split('\n');
+            if (descLines.length === 1) {
+                classDocstring = `    """${descLines[0]}"""\n`;
+            } else {
+                classDocstring = `    """\n`;
+                descLines.forEach(line => {
+                    classDocstring += `    ${line}\n`;
+                });
+                classDocstring += `    """\n`;
+            }
         } else {    
-            code += `# Class ${this.#name}\n`;
+            classDocstring = `    """Class ${this.#name}"""\n`;
         }
 
         // Agregar librerías predeterminadas
-        code += `\n`;
         code += `from xdevs.models import Atomic, Port\n`;
-        code += `from ${modelNameLower}_imp import ${modelNameLower.charAt(0).toUpperCase() + modelNameLower.slice(1)}Imp\n`;
+        code += `from ${modelSnakeCase}_imp import ${this.#name}Imp\n`;
         
         // Agregar librerías personalizadas
         if (this.#code.libraries.declare) {
@@ -663,6 +706,9 @@ export class Atomic {
         // Agregar declaración de la clase
         code += `\n`;
         code += `class ${this.#name}(Atomic):\n`;
+        
+        // Agregar docstring de la clase
+        code += classDocstring;
         
         // Agregar atributos adicionales
         if (this.#code.attributes.declare) {
@@ -679,7 +725,7 @@ export class Atomic {
         
         // Agregar constructor
         code += `\n`;
-        code += `    def __init__(self, name: str, time: float`;
+        code += `    def __init__(self, name: str`;
 
         // Agregar parámetros del método (asumiendo que ya están en formato Python)
         if (this.#code.constructor.declare && this.#code.constructor.declare.trim() !== '') {
@@ -689,9 +735,6 @@ export class Atomic {
 
         // Agregar cuerpo del constructor por defecto
         code += `        super().__init__(name)\n`;
-        code += `\n`;
-        code += `        if time < 1:\n`;
-        code += `                raise ValueError('time must be greater than 0')\n`;
         code += `\n`;
 
         // Agregar puertos IN y OUT
@@ -718,7 +761,7 @@ export class Atomic {
         }
         
         // Agregar atributo de implementación
-        code += `        self.${modelNameLower}_imp = ${modelNameLower.charAt(0).toUpperCase() + modelNameLower.slice(1)}Imp()\n`;
+        code += `        self.${modelSnakeCase}_imp = ${this.#name}Imp()\n`;
         
         // Agregar cuerpo del constructor
         code += `\n`;
@@ -752,11 +795,11 @@ export class Atomic {
                 // Agregar cuerpo del método
                 if (method.body) {
                     if (part === 'deltint') {
-                        code += `        self.${modelNameLower}_imp.deltint(self)\n`;
+                        code += `        self.${modelSnakeCase}_imp.deltint(self)\n`;
                     } else if (part === 'deltext') {
-                        code += `        self.${modelNameLower}_imp.deltext(e, self)\n`;
+                        code += `        self.${modelSnakeCase}_imp.deltext(e, self)\n`;
                     } else if (part === 'lambda') {
-                        code += `        self.${modelNameLower}_imp.lambdaf(self)\n`;
+                        code += `        self.${modelSnakeCase}_imp.lambdaf(self)\n`;
                     } else {
                         // Si hay contenido en el cuerpo
                         if (method.body.trim()) {
@@ -790,5 +833,120 @@ export class Atomic {
     reorganizePorts() {
         this.#reorganizePorts(this.#inPorts);
         this.#reorganizePorts(this.#outPorts);
+    }
+
+    // ==================== Eventos de Puertos para AtomicInstance ====================
+
+    /**
+     * Registra un callback que se ejecuta cuando se agrega un puerto
+     * @param {Function} callback - Función (port, portType) => void
+     * @returns {Function} Función para desuscribirse
+     */
+    onPortAdded(callback) {
+        this.#onPortAddedCallbacks.push(callback);
+        return () => {
+            const index = this.#onPortAddedCallbacks.indexOf(callback);
+            if (index > -1) {
+                this.#onPortAddedCallbacks.splice(index, 1);
+            }
+        };
+    }
+
+    /**
+     * Registra un callback que se ejecuta cuando se elimina un puerto
+     * @param {Function} callback - Función (port, portType) => void
+     * @returns {Function} Función para desuscribirse
+     */
+    onPortRemoved(callback) {
+        this.#onPortRemovedCallbacks.push(callback);
+        return () => {
+            const index = this.#onPortRemovedCallbacks.indexOf(callback);
+            if (index > -1) {
+                this.#onPortRemovedCallbacks.splice(index, 1);
+            }
+        };
+    }
+
+    /**
+     * Registra un callback que se ejecuta cuando cambia un puerto
+     * @param {Function} callback - Función (port) => void
+     * @returns {Function} Función para desuscribirse
+     */
+    onPortChanged(callback) {
+        this.#onPortChangedCallbacks.push(callback);
+        return () => {
+            const index = this.#onPortChangedCallbacks.indexOf(callback);
+            if (index > -1) {
+                this.#onPortChangedCallbacks.splice(index, 1);
+            }
+        };
+    }
+
+    /**
+     * Registra un callback que se ejecuta cuando cambia el tamaño
+     * @param {Function} callback - Función (width, height) => void
+     * @returns {Function} Función para desuscribirse
+     */
+    onSizeChanged(callback) {
+        this.#onSizeChangedCallbacks.push(callback);
+        return () => {
+            const index = this.#onSizeChangedCallbacks.indexOf(callback);
+            if (index > -1) {
+                this.#onSizeChangedCallbacks.splice(index, 1);
+            }
+        };
+    }
+
+    /**
+     * Notifica que se agregó un puerto (llamar desde addInPort/addOutPort)
+     * @private
+     */
+    #notifyPortAdded(port, portType) {
+        this.#onPortAddedCallbacks.forEach(callback => callback(port, portType));
+    }
+
+    /**
+     * Notifica que se eliminó un puerto (llamar desde removeInPort/removeOutPort)
+     * @private
+     */
+    #notifyPortRemoved(port, portType) {
+        this.#onPortRemovedCallbacks.forEach(callback => callback(port, portType));
+    }
+
+    /**
+     * Convierte PascalCase/camelCase a snake_case para nombres de archivos Python
+     * @param {string} className - Nombre de la clase en PascalCase
+     * @returns {string} Nombre en snake_case
+     * @private
+     */
+    #convertClassNameToSnakeCase(className) {
+        return className.replace(/([A-Z])/g, '_$1').toLowerCase().replace(/^_/, '');
+    }
+
+    /**
+     * Convierte PascalCase a lowerCamelCase para nombres de atributos Java
+     * @param {string} className - Nombre de la clase en PascalCase
+     * @returns {string} Nombre en lowerCamelCase
+     * @private
+     */
+    #toLowerCamelCase(className) {
+        return className.charAt(0).toLowerCase() + className.slice(1);
+    }
+
+    /**
+     * Notifica que cambió un puerto
+     * @param {Port} port - Puerto que cambió
+     */
+    notifyPortChanged(port) {
+        this.#onPortChangedCallbacks.forEach(callback => callback(port));
+    }
+
+    /**
+     * Notifica que cambió el tamaño
+     * @private
+     */
+    #notifySizeChanged() {
+        const geometry = this.#vertex.getGeometry();
+        this.#onSizeChangedCallbacks.forEach(callback => callback(geometry.width, geometry.height));
     }
 }

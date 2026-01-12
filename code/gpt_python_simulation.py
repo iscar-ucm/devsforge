@@ -9,12 +9,18 @@ from transducer import Transducer
 logger = get_logger(__name__, logging.DEBUG)
 
 class GptPythonSimulation(Coupled):
-    def __init__(self, name: str, generator_time: float, processor_time: float, transducer_time: float):
+    """Simulation Python GPT"""
+
+    def __init__(self, name: str):
         super().__init__(name)
 
-        generator = Generator("generator", generator_time)
-        processor = Processor("processor", processor_time)
-        transducer = Transducer("transducer", transducer_time)
+        # Important! Complete parameters for each of the following constructors:
+        # Generator(name: str, float: time:)
+        generator = Generator("generator", 1)
+        # Processor(name: str, float: time:)
+        processor = Processor("processor", 3)
+        # Transducer(name: str, float: time:)
+        transducer = Transducer("transducer", 100)
 
         self.add_component(generator)
         self.add_component(processor)
@@ -25,8 +31,9 @@ class GptPythonSimulation(Coupled):
         self.add_coupling(processor.o_out, transducer.i_solved)
         self.add_coupling(transducer.o_out, generator.i_stop)
 
+
 if __name__ == '__main__':
-    gptpythonsimulation = GptPythonSimulation("gptpythonsimulation", 1, 3, 100)
+    gptpythonsimulation = GptPythonSimulation("gptpythonsimulation")
     coord = Coordinator(gptpythonsimulation)
     coord.initialize()
     coord.simulate()
