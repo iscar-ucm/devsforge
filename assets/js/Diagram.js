@@ -18,6 +18,9 @@ export class Diagram {
     #onAtomicRenamedCallbacks = [];
     #onInstanceAddedCallbacks = [];
     #onInstanceRemovedCallbacks = [];
+    #tooltipElement = null; // Elemento DOM del tooltip de error
+    #selectedEdgeWithTooltip = null; // Arista seleccionada actualmente
+    #tooltipShownForCurrentEdge = false; // Si el tooltip ya fue mostrado para la selección actual
 
     constructor(container, attrDiagram = {}) {
         if (!mxClient.isBrowserSupported()) {
@@ -32,6 +35,8 @@ export class Diagram {
             this.#title = attrDiagram.title || this.#title;
             this.#description = attrDiagram.description || this.#description;
             this.#connectable = attrDiagram.connectable !== undefined ? attrDiagram.connectable : true;
+            // Agregar referencia a este Diagram en el graph para que AtomicInstance pueda acceder
+            this.#graph.diagram = this;
             this.#init();
         }
     }
@@ -63,6 +68,40 @@ export class Diagram {
         const portPropertiesForm = document.getElementById('port-properties-form');
         const codeDefaultContent = document.getElementById('code-default-content');
         const atomicCodeForm = document.getElementById('atomic-code-form');
+
+        // Detectar cambio de selección de arista para resetear tooltip
+        if (cells && cells.length > 0) {
+            const cell = cells[0];
+            if (cell.isEdge && cell.isEdge()) {
+                // Si es una arista diferente a la anterior, resetear estado
+                if (this.#selectedEdgeWithTooltip !== cell) {
+                    this.#selectedEdgeWithTooltip = cell;
+                    this.#tooltipShownForCurrentEdge = false;
+                    // Ocultar tooltip si estaba visible
+                    if (this.#tooltipElement) {
+                        this.#tooltipElement.style.display = 'none';
+                    }
+                }
+            } else {
+                // No es arista, resetear estado completamente
+                if (this.#selectedEdgeWithTooltip !== null) {
+                    this.#selectedEdgeWithTooltip = null;
+                    this.#tooltipShownForCurrentEdge = false;
+                    if (this.#tooltipElement) {
+                        this.#tooltipElement.style.display = 'none';
+                    }
+                }
+            }
+        } else {
+            // No hay selección, resetear estado
+            if (this.#selectedEdgeWithTooltip !== null) {
+                this.#selectedEdgeWithTooltip = null;
+                this.#tooltipShownForCurrentEdge = false;
+                if (this.#tooltipElement) {
+                    this.#tooltipElement.style.display = 'none';
+                }
+            }
+        }
 
         if (!cells || cells.length === 0) {
             this.#showDefaultView();
@@ -258,6 +297,9 @@ export class Diagram {
                 parentCell.atomicObject.notifyPortChanged(port);
             }
             
+            // Revalidar las aristas conectadas a este puerto
+            this.#revalidatePortEdges(port);
+            
             // Mostrar mensaje de éxito
             this.#showSuccessMessage('Port properties saved successfully.');
         };
@@ -447,6 +489,67 @@ export class Diagram {
         document.getElementById('instance-port-name').value = port.getName();
         document.getElementById('instance-port-data-type').value = port.getDataType();
         document.getElementById('instance-port-description').value = port.getDescription();
+
+        // Verificar si hay errores de tipo de dato en las conexiones de este puerto
+        const edges = this.#graph.getEdges(port.getVertex());
+        const errorAlert = document.getElementById('instance-port-datatype-error-alert');
+        const errorMessage = document.getElementById('instance-port-error-message');
+        
+        let hasError = false;
+        let errorDetails = [];
+        
+        if (edges && edges.length > 0) {
+            edges.forEach(edge => {
+                if (!this.#validateEdgeDataTypes(edge)) {
+                    hasError = true;
+                    
+                    // Obtener información de la conexión con error
+                    const source = edge.source;
+                    const target = edge.target;
+                    
+                    if (source && target && source.portObject && target.portObject) {
+                        const sourcePort = source.portObject;
+                        const targetPort = target.portObject;
+                        const sourceParent = source.getParent();
+                        const targetParent = target.getParent();
+                        
+                        let otherPort = null;
+                        let otherInstance = null;
+                        
+                        // Determinar cual es el otro puerto (no el actual)
+                        if (sourcePort === port) {
+                            otherPort = targetPort;
+                            otherInstance = targetParent.atomicInstanceObject || targetParent.atomicObject;
+                        } else {
+                            otherPort = sourcePort;
+                            otherInstance = sourceParent.atomicInstanceObject || sourceParent.atomicObject;
+                        }
+                        
+                        if (otherPort && otherInstance) {
+                            const otherName = otherInstance.getName ? otherInstance.getName() : 'Unknown';
+                            errorDetails.push(
+                                `Connected to <strong>${otherPort.getPortType()} port "${otherPort.getName()}"</strong> ` +
+                                `in <strong>${otherName}</strong> with type <strong>"${otherPort.getDataType()}"</strong>`
+                            );
+                        }
+                    }
+                }
+            });
+        }
+        
+        if (hasError && errorDetails.length > 0) {
+            const currentType = port.getDataType();
+            const portTypeName = port.getPortType() === Port.IN ? 'Input' : 'Output';
+            
+            errorMessage.innerHTML = 
+                `This ${portTypeName} port has type <strong>"${currentType}"</strong> but is connected to:<br>` +
+                errorDetails.map(detail => `• ${detail}`).join('<br>') +
+                `<br><br><em>Please correct the port data types in the atomic models to match.</em>`;
+            
+            errorAlert.style.display = 'block';
+        } else {
+            errorAlert.style.display = 'none';
+        }
 
         // Activar la pestaña Instance
         const instanceTab = document.getElementById('instance-tab');
@@ -861,6 +964,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         }
         
         const graph = this.#graph;
+        const self = this; // Referencia a 'this' para usar en callbacks
         graph.connectionHandler.isValidTarget = function(cell) {
             return cell && cell.portObject instanceof Port;
         };
@@ -911,8 +1015,8 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             for (let i = 0; i < cells.length; i++) {
                 const cell = cells[i];
                 if (cell.isEdge()) {
-                    const style = graph.getCellStyle(cell);
-                    style[mxConstants.STYLE_SHADOW] = true;
+                    // Validar tipos de datos de puertos y actualizar estilo de la arista
+                    self.#validateAndUpdateEdgeStyle(cell);
                 }
             }
         });
@@ -920,25 +1024,243 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
 
     /**
      * Configura el cursor del mouse para mostrar "pointer" al pasar sobre puertos
+     * y tooltips para aristas con errores de tipo de dato
      * @private
      */
     #configurePortCursor() {
         const graph = this.#graph;
         const container = this.#container;
+        const self = this;
         
-        // Agregar listener de mouse para cambiar el cursor
+        // Crear elemento tooltip para aristas con error
+        let tooltip = document.createElement('div');
+        tooltip.id = 'edge-error-tooltip';
+        tooltip.style.cssText = `
+            position: absolute;
+            background-color: #dc3545;
+            color: white;
+            padding: 8px 12px;
+            padding-right: 30px;
+            border-radius: 4px;
+            font-size: 12px;
+            z-index: 10000;
+            pointer-events: auto;
+            display: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            max-width: 300px;
+        `;
+        
+        // Crear botón de cierre
+        let closeButton = document.createElement('span');
+        closeButton.innerHTML = '&times;';
+        closeButton.style.cssText = `
+            position: absolute;
+            top: 4px;
+            right: 8px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+            color: white;
+            opacity: 0.8;
+        `;
+        closeButton.onmouseover = function() {
+            this.style.opacity = '1';
+        };
+        closeButton.onmouseout = function() {
+            this.style.opacity = '0.8';
+        };
+        closeButton.onclick = function() {
+            tooltip.style.display = 'none';
+        };
+        tooltip.appendChild(closeButton);
+        
+        // Contenedor para el mensaje
+        let messageContainer = document.createElement('div');
+        messageContainer.id = 'edge-error-message';
+        tooltip.appendChild(messageContainer);
+        
+        document.body.appendChild(tooltip);
+        this.#tooltipElement = tooltip;
+        
+        // Agregar listener de mouse para cambiar el cursor y mostrar tooltips al hacer click
         graph.addMouseListener({
-            mouseDown: function(sender, me) {},
+            mouseDown: function(sender, me) {
+                const cell = me.getCell();
+                
+                // Si se hace click en una arista seleccionada con error
+                if (cell && cell.isEdge && cell.isEdge()) {
+                    const errorInfo = self.#getEdgeDataTypeError(cell);
+                    
+                    if (errorInfo) {
+                        // Verificar si es la celda actualmente seleccionada y si no se ha mostrado el tooltip
+                        if (self.#selectedEdgeWithTooltip === cell && !self.#tooltipShownForCurrentEdge) {
+                            // Primera vez que se hace click en esta arista seleccionada
+                            messageContainer.innerHTML = `<strong>⚠ Port Data Type Mismatch</strong><br>${errorInfo}`;
+                            tooltip.style.display = 'block';
+                            
+                            // Obtener posición del click
+                            const rect = container.getBoundingClientRect();
+                            tooltip.style.left = (me.getEvent().clientX + 10) + 'px';
+                            tooltip.style.top = (me.getEvent().clientY + 10) + 'px';
+                            
+                            // Marcar que el tooltip ya fue mostrado
+                            self.#tooltipShownForCurrentEdge = true;
+                        }
+                    }
+                }
+            },
             mouseMove: function(sender, me) {
                 const cell = me.getCell();
                 if (cell && cell.portObject instanceof Port) {
                     container.style.cursor = 'pointer';
+                } else if (cell && cell.isEdge && cell.isEdge()) {
+                    // Verificar si la arista tiene error de tipo de dato
+                    const errorInfo = self.#getEdgeDataTypeError(cell);
+                    if (errorInfo) {
+                        container.style.cursor = 'help';
+                    } else {
+                        container.style.cursor = 'default';
+                    }
                 } else {
                     container.style.cursor = 'default';
                 }
             },
             mouseUp: function(sender, me) {}
         });
+    }
+
+    /**
+     * Valida si los tipos de datos de los puertos conectados por una arista coinciden
+     * @param {mxCell} edge - La arista a validar
+     * @returns {boolean} true si los tipos coinciden o si no se puede validar, false si no coinciden
+     * @private
+     */
+    #validateEdgeDataTypes(edge) {
+        if (!edge || !edge.isEdge()) return true;
+        
+        const source = edge.source;
+        const target = edge.target;
+        
+        if (!source || !target) return true;
+        if (!source.portObject || !target.portObject) return true;
+        
+        const sourceDataType = source.portObject.getDataType();
+        const targetDataType = target.portObject.getDataType();
+        
+        // Si ambos tipos están definidos, deben coincidir
+        if (sourceDataType && targetDataType) {
+            return sourceDataType === targetDataType;
+        }
+        
+        // Si alguno no está definido, consideramos que es válido (por compatibilidad)
+        return true;
+    }
+
+    /**
+     * Obtiene información del error de tipo de dato de una arista
+     * @param {mxCell} edge - La arista a verificar
+     * @returns {string|null} Mensaje de error o null si no hay error
+     * @private
+     */
+    #getEdgeDataTypeError(edge) {
+        if (!edge || !edge.isEdge()) return null;
+        
+        const source = edge.source;
+        const target = edge.target;
+        
+        if (!source || !target) return null;
+        if (!source.portObject || !target.portObject) return null;
+        
+        const sourceDataType = source.portObject.getDataType();
+        const targetDataType = target.portObject.getDataType();
+        
+        if (sourceDataType && targetDataType && sourceDataType !== targetDataType) {
+            // Determinar cual es OUT y cual es IN para el mensaje
+            const sourcePort = source.portObject;
+            const targetPort = target.portObject;
+            const sourceParent = source.getParent();
+            const targetParent = target.getParent();
+            
+            let outPortInfo = '';
+            let inPortInfo = '';
+            
+            if (sourcePort.getPortType() === Port.OUT) {
+                const sourceName = sourceParent.atomicInstanceObject 
+                    ? `${sourceParent.atomicInstanceObject.getName()}`
+                    : (sourceParent.atomicObject ? sourceParent.atomicObject.getName() : 'Unknown');
+                outPortInfo = `OUT Port "${sourcePort.getName()}" (${sourceName}): ${sourceDataType}`;
+            } else {
+                const sourceName = sourceParent.atomicInstanceObject 
+                    ? `${sourceParent.atomicInstanceObject.getName()}`
+                    : (sourceParent.atomicObject ? sourceParent.atomicObject.getName() : 'Unknown');
+                inPortInfo = `IN Port "${sourcePort.getName()}" (${sourceName}): ${sourceDataType}`;
+            }
+            
+            if (targetPort.getPortType() === Port.OUT) {
+                const targetName = targetParent.atomicInstanceObject 
+                    ? `${targetParent.atomicInstanceObject.getName()}`
+                    : (targetParent.atomicObject ? targetParent.atomicObject.getName() : 'Unknown');
+                outPortInfo = `OUT Port "${targetPort.getName()}" (${targetName}): ${targetDataType}`;
+            } else {
+                const targetName = targetParent.atomicInstanceObject 
+                    ? `${targetParent.atomicInstanceObject.getName()}`
+                    : (targetParent.atomicObject ? targetParent.atomicObject.getName() : 'Unknown');
+                inPortInfo = `IN Port "${targetPort.getName()}" (${targetName}): ${targetDataType}`;
+            }
+            
+            return `${outPortInfo}<br>${inPortInfo}<br><em>Please correct the port data types in the atomic models.</em>`;
+        }
+        
+        return null;
+    }
+
+    /**
+     * Actualiza el estilo de una arista según si hay error de tipo de dato
+     * @param {mxCell} edge - La arista a actualizar
+     * @private
+     */
+    #validateAndUpdateEdgeStyle(edge) {
+        if (!edge || !edge.isEdge()) return;
+        
+        const hasError = !this.#validateEdgeDataTypes(edge);
+        const model = this.#graph.getModel();
+        
+        model.beginUpdate();
+        try {
+            if (hasError) {
+                // Cambiar color a rojo oscuro
+                this.#graph.setCellStyles(mxConstants.STYLE_STROKECOLOR, '#CC0000', [edge]);
+                this.#graph.setCellStyles(mxConstants.STYLE_STROKEWIDTH, '3', [edge]);
+                // Marcar la arista como con error
+                edge.setAttribute('dataTypeError', 'true');
+            } else {
+                // Restaurar color por defecto (negro)
+                this.#graph.setCellStyles(mxConstants.STYLE_STROKECOLOR, '#333333', [edge]);
+                this.#graph.setCellStyles(mxConstants.STYLE_STROKEWIDTH, '2', [edge]);
+                // Quitar marca de error
+                edge.setAttribute('dataTypeError', 'false');
+            }
+        } finally {
+            model.endUpdate();
+        }
+    }
+
+    /**
+     * Revalida todas las aristas conectadas a un puerto
+     * Se llama cuando se actualiza el tipo de dato de un puerto
+     * @param {Port} port - El puerto cuyo tipo de dato cambió
+     * @private
+     */
+    #revalidatePortEdges(port) {
+        if (!port || !port.getVertex()) return;
+        
+        const edges = this.#graph.getEdges(port.getVertex());
+        if (edges && edges.length > 0) {
+            edges.forEach(edge => {
+                this.#validateAndUpdateEdgeStyle(edge);
+            });
+        }
     }
 
     #setupContextMenu() {
@@ -1071,6 +1393,35 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
      */
     getAllAtomics() {
         return Array.from(this.#atomicMap.values());
+    }
+
+    /**
+     * Revalida las aristas conectadas a un puerto (método público)
+     * Se llama cuando se actualiza el tipo de dato de un puerto desde instancias
+     * @param {Port} port - El puerto cuyo tipo de dato cambió
+     */
+    revalidatePortEdges(port) {
+        this.#revalidatePortEdges(port);
+    }
+
+    /**
+     * Revalida todas las aristas del grafo acoplado
+     * Se llama después de cargar un modelo XML para asegurar que los estilos reflejen el estado actual
+     */
+    revalidateAllEdges() {
+        const model = this.#graph.getModel();
+        const root = model.getRoot();
+        
+        // Recorrer todas las celdas para encontrar aristas
+        for (let i = 0; i < model.getChildCount(root); i++) {
+            const layer = model.getChildAt(root, i);
+            for (let j = 0; j < model.getChildCount(layer); j++) {
+                const cell = model.getChildAt(layer, j);
+                if (model.isEdge(cell)) {
+                    this.#validateAndUpdateEdgeStyle(cell);
+                }
+            }
+        }
     }
 
     /**

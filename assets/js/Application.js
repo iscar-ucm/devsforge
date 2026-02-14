@@ -66,8 +66,6 @@ export class Application {
      * @private
      */
     #handleModeChange(newMode, previousMode) {
-        console.log(`Mode changed from ${previousMode} to ${newMode}`);
-        
         // Actualizar referencia al diagrama activo
         if (newMode === DiagramManager.MODE_ATOMIC) {
             this.#diagram = this.#diagramManager.getAtomicDiagram();

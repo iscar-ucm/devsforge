@@ -559,6 +559,23 @@ export class FileSimulation {
                             connEl.setAttribute("source-port-id", edge.source.id);
                             connEl.setAttribute("target-port-id", edge.target.id);
                             
+                            // Guardar estado de validación de tipo de datos
+                            const hasDataTypeError = edge.getAttribute('dataTypeError') === 'true';
+                            connEl.setAttribute("dataTypeError", hasDataTypeError ? "true" : "false");
+                            
+                            // Guardar estilo de la arista (color y grosor)
+                            const style = coupledGraph.getCellStyle(edge);
+                            if (style) {
+                                const strokeColor = style[mxConstants.STYLE_STROKECOLOR];
+                                const strokeWidth = style[mxConstants.STYLE_STROKEWIDTH];
+                                if (strokeColor) {
+                                    connEl.setAttribute("strokeColor", strokeColor);
+                                }
+                                if (strokeWidth) {
+                                    connEl.setAttribute("strokeWidth", strokeWidth);
+                                }
+                            }
+                            
                             if (edge.geometry) {
                                 const geometry = edge.geometry.clone();
                                 if (geometry.points && geometry.points.length > 0) {
@@ -927,6 +944,23 @@ export class FileSimulation {
                                             });
                                             edge.setGeometry(geometry);
                                         }
+                                        
+                                        // Restaurar atributo de error de tipo de datos
+                                        const dataTypeError = connEl.getAttribute('dataTypeError');
+                                        if (dataTypeError) {
+                                            edge.setAttribute('dataTypeError', dataTypeError);
+                                        }
+                                        
+                                        // Restaurar estilo de la arista (color y grosor)
+                                        const strokeColor = connEl.getAttribute('strokeColor');
+                                        const strokeWidth = connEl.getAttribute('strokeWidth');
+                                        
+                                        if (strokeColor) {
+                                            coupledGraph.setCellStyles(mxConstants.STYLE_STROKECOLOR, strokeColor, [edge]);
+                                        }
+                                        if (strokeWidth) {
+                                            coupledGraph.setCellStyles(mxConstants.STYLE_STROKEWIDTH, strokeWidth, [edge]);
+                                        }
                                     }
                                 } catch (connError) {
                                     console.error('Error creating coupled connection:', connError);
@@ -936,6 +970,14 @@ export class FileSimulation {
                         } finally {
                             coupledModel.endUpdate();
                             coupledGraph.refresh();
+                            
+                            // Después de cargar, revalidar todas las conexiones para actualizar el estado
+                            // en caso de que los tipos de datos hayan cambiado en los modelos Atomic
+                            if (coupledDiagram && coupledDiagram.revalidateAllEdges) {
+                                setTimeout(() => {
+                                    coupledDiagram.revalidateAllEdges();
+                                }, 100);
+                            }
                         }
                     }
                 }

@@ -1,14 +1,15 @@
 import java.util.logging.Level;
 import xdevs.core.modeling.Coupled;
 import xdevs.core.simulation.Coordinator;
+import xdevs.core.simulation.parallel.CoordinatorParallel;
 import xdevs.core.util.DevsLogger;
 
 /**
  * Simulation Java GPT
  */
-public class GptJavaSimulation extends Coupled {
+public class GptJavaSimulationParallel extends Coupled {
 
-    public GptJavaSimulation(String name) {
+    public GptJavaSimulationParallel(String name) {
         super(name);
 
         // Important! Complete parameters for each of the following constructors:
@@ -31,8 +32,8 @@ public class GptJavaSimulation extends Coupled {
 
     public static void main(String args[]) {
         DevsLogger.setup(Level.FINE);
-        GptJavaSimulation gptjavasimulation = new GptJavaSimulation("gptjavasimulation");
-        Coordinator coordinator = new Coordinator(gptjavasimulation);
+        GptJavaSimulationParallel gptJavaSimulationParallel = new GptJavaSimulationParallel("gptJavaSimulationParallel");
+        CoordinatorParallel coordinator = new CoordinatorParallel(gptJavaSimulationParallel);
         coordinator.initialize();
         coordinator.simulate(Long.MAX_VALUE);
         coordinator.exit();

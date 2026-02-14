@@ -172,6 +172,12 @@
                             <label for="instance-port-description" class="form-label label-form">Description:</label>
                             <textarea class="form-control form-control-sm value-form" id="instance-port-description" rows="2" readonly></textarea>
                         </div>
+                        <div class="col-12 mt-2" id="instance-port-datatype-error-alert" style="display: none;">
+                            <div class="alert alert-danger alert-sm mb-0 py-2">
+                                <i class="fas fa-exclamation-triangle"></i> <strong>Port Data Type Mismatch!</strong>
+                                <p class="mb-0 mt-1 small" id="instance-port-error-message"></p>
+                            </div>
+                        </div>
                         <div class="col-12 mt-2">
                             <p class="text-muted small mb-0"><i class="fas fa-info-circle"></i> Port properties are inherited from the Atomic model and cannot be edited here.</p>
                         </div>

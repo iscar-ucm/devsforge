@@ -324,6 +324,11 @@ export class AtomicInstance {
             port.setName(atomicPort.getName());
             port.setDataType(atomicPort.getDataType());
             port.setDescription(atomicPort.getDescription());
+            
+            // Revalidar las aristas conectadas a este puerto de instancia
+            if (this.#graph.diagram && this.#graph.diagram.revalidatePortEdges) {
+                this.#graph.diagram.revalidatePortEdges(port);
+            }
         }
     }
 

@@ -8,7 +8,7 @@ from transducer import Transducer
 
 logger = get_logger(__name__, logging.DEBUG)
 
-class GptPythonSimulation(Coupled):
+class GptPythonSimulationSequential(Coupled):
     """Simulation Python GPT"""
 
     def __init__(self, name: str):
@@ -33,7 +33,7 @@ class GptPythonSimulation(Coupled):
 
 
 if __name__ == '__main__':
-    gptpythonsimulation = GptPythonSimulation("gptpythonsimulation")
-    coord = Coordinator(gptpythonsimulation)
+    gpt_python_simulation_sequential = GptPythonSimulationSequential("gpt_python_simulation_sequential")
+    coord = Coordinator(gpt_python_simulation_sequential)
     coord.initialize()
     coord.simulate()

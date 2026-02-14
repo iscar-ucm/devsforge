@@ -1,11 +1,11 @@
 <devsforge>
-  <metadata filename="GPT_Java.xml" date="2026-01-06T00:18:29.304Z"/>
+  <metadata filename="GPT_Java.xml" date="2026-02-14T13:13:36.153Z"/>
   <simulation codeLanguage="Java" className="GptJavaSimulation" description="Simulation Java GPT" typeSimulation="Sequential"/>
   <atomics>
-    <atomic id="3" name="Processor" description="Processor atomic model." codeLanguage="Java" x="410" y="150" width="130" height="80">
+    <atomic id="3" name="Processor" description="Processor atomic model." codeLanguage="Java" x="410" y="90" width="130" height="80">
       <ports>
-        <port id="4" name="iIn" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="5" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="12" name="iIn" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="13" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare=""/>
@@ -18,11 +18,11 @@
         <lambda declare="" body="this.processorImp.lambda(this);"/>
       </code>
     </atomic>
-    <atomic id="6" name="Transducer" description="Transducer atomic model." codeLanguage="Java" x="130" y="230" width="130" height="80">
+    <atomic id="6" name="Transducer" description="Transducer atomic model." codeLanguage="Java" x="240" y="90" width="130" height="80">
       <ports>
-        <port id="7" name="iArrived" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="8" name="iSolved" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="9" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="14" name="iArrived" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="15" name="iSolved" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="16" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare="import java.util.LinkedList;&#10;import java.util.logging.Logger;"/>
@@ -35,10 +35,10 @@
         <lambda declare="" body="this.transducerImp.lambda(this);"/>
       </code>
     </atomic>
-    <atomic id="2" name="Generator" description="Generator atomic model." codeLanguage="Java" x="130" y="100" width="130" height="80">
+    <atomic id="2" name="Generator" description="Generator atomic model." codeLanguage="Java" x="50" y="90" width="130" height="80">
       <ports>
-        <port id="10" name="iStop" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="11" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="17" name="iStop" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="18" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare=""/>
@@ -55,31 +55,31 @@
   <connections/>
   <coupled>
     <instances>
-      <instance id="2" name="generator" description="" atomic-ref="Generator" x="98" y="90" width="130" height="80">
+      <instance id="2" name="generator" description="Creates jobs at specific intervals." atomic-ref="Generator" x="38" y="40" width="130" height="80">
         <instance-ports>
-          <instance-port id="3" type="IN" name="iStop" index="0"/>
-          <instance-port id="4" type="OUT" name="oOut" index="0"/>
+          <instance-port id="36" type="IN" name="iStop" index="0"/>
+          <instance-port id="37" type="OUT" name="oOut" index="0"/>
         </instance-ports>
       </instance>
-      <instance id="5" name="processor" description="" atomic-ref="Processor" x="410" y="108" width="130" height="80">
+      <instance id="5" name="processor" description="" atomic-ref="Processor" x="310" y="40" width="130" height="80">
         <instance-ports>
-          <instance-port id="6" type="IN" name="iIn" index="0"/>
-          <instance-port id="7" type="OUT" name="oOut" index="0"/>
+          <instance-port id="38" type="IN" name="iIn" index="0"/>
+          <instance-port id="39" type="OUT" name="oOut" index="0"/>
         </instance-ports>
       </instance>
-      <instance id="8" name="transducer" description="" atomic-ref="Transducer" x="254" y="228" width="130" height="80">
+      <instance id="8" name="transducer" description="Observes the system" atomic-ref="Transducer" x="240" y="170" width="130" height="80">
         <instance-ports>
-          <instance-port id="9" type="IN" name="iArrived" index="0"/>
-          <instance-port id="10" type="IN" name="iSolved" index="1"/>
-          <instance-port id="11" type="OUT" name="oOut" index="0"/>
+          <instance-port id="40" type="IN" name="iArrived" index="0"/>
+          <instance-port id="41" type="IN" name="iSolved" index="1"/>
+          <instance-port id="42" type="OUT" name="oOut" index="0"/>
         </instance-ports>
       </instance>
     </instances>
     <coupled-connections>
-      <coupled-connection id="12" source-port-id="4" target-port-id="6"/>
-      <coupled-connection id="20" source-port-id="7" target-port-id="10" points="580,131;580,340;190,340;190,276"/>
-      <coupled-connection id="21" source-port-id="11" target-port-id="3" points="424,251;424,200;50,200;50,113"/>
-      <coupled-connection id="29" source-port-id="4" target-port-id="9" points="268,113;268,182;190,182;190,251"/>
+      <coupled-connection id="12" source-port-id="37" target-port-id="38" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="20" source-port-id="39" target-port-id="41" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="480,61;480,268;220,268;220,218"/>
+      <coupled-connection id="21" source-port-id="42" target-port-id="36" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="420,193;420,150;10,150;10,63"/>
+      <coupled-connection id="29" source-port-id="37" target-port-id="40" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="220,63;220,193"/>
     </coupled-connections>
   </coupled>
 </devsforge>
