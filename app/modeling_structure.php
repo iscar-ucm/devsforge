@@ -21,11 +21,17 @@
             </div>
             <!-- Atomic Diagram (visible por defecto) -->
             <div id="canvas_diagram" class="canvas-diagram active">
-                <div id="file-name-display" class="file-name-display">File name: Undefined</div>
+                <div id="file-name-display" class="file-name-display">
+                    <span class="file-name-text">File name: Undefined</span>
+                    <button class="file-name-close" title="Close">&times;</button>
+                </div>
             </div>
             <!-- Coupled Diagram (oculto por defecto) -->
             <div id="canvas_coupled_diagram" class="canvas-diagram" style="display: none;">
-                <div id="coupled-file-name-display" class="file-name-display">File name: Undefined</div>
+                <div id="coupled-file-name-display" class="file-name-display">
+                    <span class="file-name-text">File name: Undefined</span>
+                    <button class="file-name-close" title="Close">&times;</button>
+                </div>
             </div>
         </div>        
     </div>
@@ -37,8 +43,14 @@
         
         <ul class="nav nav-tabs label-form" id="myTab" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="atomic-tab" data-bs-toggle="tab" data-bs-target="#atomic-tab-pane" 
-                        type="button" role="tab" aria-controls="atomic-tab-pane" aria-selected="true">
+                <button class="nav-link active" id="project-tab" data-bs-toggle="tab" data-bs-target="#project-tab-pane" 
+                        type="button" role="tab" aria-controls="project-tab-pane" aria-selected="true">
+                    Project
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="atomic-tab" data-bs-toggle="tab" data-bs-target="#atomic-tab-pane" 
+                        type="button" role="tab" aria-controls="atomic-tab-pane" aria-selected="false">
                     Atomic
                 </button>
             </li>
@@ -62,7 +74,28 @@
             </li>
         </ul>
         <div class="tab-content label-form" id="myTabContent">
-            <div class="tab-pane fade show active p-2" id="atomic-tab-pane" role="tabpanel" aria-labelledby="atomic-tab" tabindex="0">
+            <div class="tab-pane fade show active p-2" id="project-tab-pane" role="tabpanel" aria-labelledby="project-tab" tabindex="0">
+                <form id="project-form" class="row g-2">
+                    <div class="col-md-12">
+                        <label for="project-file-name" class="form-label label-form">File Name:</label>
+                        <input type="text" class="form-control form-control-sm value-form" id="project-file-name" readonly>
+                    </div>
+                    <div class="col-md-12">
+                        <label for="project-code-folder" class="form-label label-form">Code Folder:</label>
+                        <input type="text" class="form-control form-control-sm value-form" id="project-code-folder" placeholder="Leave empty for default (code/)">
+                        <div class="form-text" style="font-size: 0.75rem;">Relative path from ./code/ directory. Example: "my_project" will create ./code/my_project/</div>
+                    </div>
+                    <div class="col-md-12">
+                        <label for="project-description" class="form-label label-form">Project Description:</label>
+                        <textarea class="form-control form-control-sm value-form" id="project-description" rows="4"></textarea>
+                    </div>
+                    <div class="col-12 mt-2">
+                        <button type="button" id="project-save" class="btn btn-sm btn-primary">Save</button>
+                        <button type="button" id="project-reset" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+                </form>
+            </div>
+            <div class="tab-pane fade p-2" id="atomic-tab-pane" role="tabpanel" aria-labelledby="atomic-tab" tabindex="0">
                 <div id="atomic-default-content">
                     <p class="label-form">Atomic content will be displayed here</p>
                 </div>
@@ -196,6 +229,7 @@
                             <select id="code-language" class="form-select form-select-sm" style="width: auto;">
                                 <option value="Java">Java</option>
                                 <option value="Python">Python</option>
+                                <option value="Rust">Rust</option>
                             </select>
                         </div>
                     </div>
@@ -256,7 +290,7 @@
                             </div>
                         </div>
                         <!-- Method initialize Section -->
-                        <div class="col-12 mb-2">
+                        <div id="initialize-card" class="col-12 mb-2">
                             <div class="card">
                                 <div class="card-header bg-light d-flex justify-content-between align-items-center collapsible-header" data-bs-toggle="collapse" data-bs-target="#initialize-content" aria-expanded="false">
                                     <h6 class="m-0">Method initialize</h6>
@@ -277,7 +311,7 @@
                             </div>
                         </div>
                         <!-- Method exit Section -->
-                        <div class="col-12 mb-2">
+                        <div id="exit-card" class="col-12 mb-2">
                             <div class="card">
                                 <div class="card-header bg-light d-flex justify-content-between align-items-center collapsible-header" data-bs-toggle="collapse" data-bs-target="#exit-content" aria-expanded="false">
                                     <h6 class="m-0">Method exit</h6>
@@ -389,6 +423,7 @@
                             <select class="form-select form-select-sm" id="codeLanguageSelect" style="width: auto;">
                                 <option value="Java" selected>JAVA</option>
                                 <option value="Python">Python</option>
+                                <option value="Rust">Rust</option>
                             </select>
                         </div>
                     </div>

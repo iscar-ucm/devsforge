@@ -1,11 +1,12 @@
 <devsforge>
-  <metadata filename="GPT_Python.xml" date="2026-02-14T13:13:52.552Z"/>
-  <simulation codeLanguage="Python" className="GptPythonSimulation" description="Simulation Python GPT" typeSimulation="Sequential"/>
+  <metadata filename="GPT_Python.xml" date="2026-02-17T23:07:15.842Z"/>
+  <project codeFolder="GPT_Python" description="DEVS-GPT in Python"/>
+  <simulation codeLanguage="Python" className="GptPythonSimulationSequential" description="Simulation Python GPT" typeSimulation="Sequential"/>
   <atomics>
     <atomic id="12" name="Generator" description="Generator atomic model." codeLanguage="Python" x="178" y="84" width="130" height="80">
       <ports>
-        <port id="19" name="i_stop" type="IN" description="" dataType="bool" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="20" name="o_out" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="27" name="i_stop" type="IN" description="" dataType="bool" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="28" name="o_out" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare="from job import Job&#10;from xdevs import PHASE_ACTIVE"/>
@@ -20,9 +21,9 @@
     </atomic>
     <atomic id="15" name="Transducer" description="Transducer atomic model." codeLanguage="Python" x="180" y="230" width="130" height="80">
       <ports>
-        <port id="21" name="i_arrived" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="22" name="i_solved" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="23" name="o_out" type="OUT" description="" dataType="bool" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="29" name="i_arrived" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="30" name="i_solved" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="31" name="o_out" type="OUT" description="" dataType="bool" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare="from xdevs import PHASE_ACTIVE&#10;from job import Job"/>
@@ -37,8 +38,8 @@
     </atomic>
     <atomic id="24" name="Processor" description="Processor atomic model." codeLanguage="Python" x="440" y="149" width="130" height="80">
       <ports>
-        <port id="25" name="i_in" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="26" name="o_out" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="32" name="i_in" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="33" name="o_out" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare="from job import Job"/>
@@ -57,29 +58,29 @@
     <instances>
       <instance id="29" name="generator" description="" atomic-ref="Generator" x="150" y="80" width="130" height="80">
         <instance-ports>
-          <instance-port id="43" type="IN" name="i_stop" index="0"/>
-          <instance-port id="44" type="OUT" name="o_out" index="0"/>
+          <instance-port id="50" type="IN" name="i_stop" index="0"/>
+          <instance-port id="51" type="OUT" name="o_out" index="0"/>
         </instance-ports>
       </instance>
       <instance id="33" name="processor" description="" atomic-ref="Processor" x="520" y="80" width="130" height="80">
         <instance-ports>
-          <instance-port id="45" type="IN" name="i_in" index="0"/>
-          <instance-port id="46" type="OUT" name="o_out" index="0"/>
+          <instance-port id="52" type="IN" name="i_in" index="0"/>
+          <instance-port id="53" type="OUT" name="o_out" index="0"/>
         </instance-ports>
       </instance>
-      <instance id="36" name="transducer" description="" atomic-ref="Transducer" x="380" y="240" width="130" height="80">
+      <instance id="40" name="transducer" description="" atomic-ref="Transducer" x="380" y="240" width="130" height="80">
         <instance-ports>
-          <instance-port id="47" type="IN" name="i_arrived" index="0"/>
-          <instance-port id="48" type="IN" name="i_solved" index="1"/>
-          <instance-port id="49" type="OUT" name="o_out" index="0"/>
+          <instance-port id="54" type="IN" name="i_arrived" index="0"/>
+          <instance-port id="55" type="IN" name="i_solved" index="1"/>
+          <instance-port id="56" type="OUT" name="o_out" index="0"/>
         </instance-ports>
       </instance>
     </instances>
     <coupled-connections>
-      <coupled-connection id="40" source-port-id="44" target-port-id="45" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
-      <coupled-connection id="41" source-port-id="44" target-port-id="47" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
-      <coupled-connection id="42" source-port-id="46" target-port-id="48" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="690,103;690,360;310,360;310,288"/>
-      <coupled-connection id="50" source-port-id="49" target-port-id="43" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="580,263;580,200;70,200;70,103"/>
+      <coupled-connection id="44" source-port-id="51" target-port-id="52" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="45" source-port-id="51" target-port-id="54" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="46" source-port-id="53" target-port-id="55" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="690,103;690,360;310,360;310,288"/>
+      <coupled-connection id="57" source-port-id="56" target-port-id="50" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="580,263;580,200;70,200;70,103"/>
     </coupled-connections>
   </coupled>
 </devsforge>

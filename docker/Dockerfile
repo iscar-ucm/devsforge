@@ -19,6 +19,9 @@ RUN apt-get update && apt-get install -y \
     curl \
     wget \
     unzip \
+    build-essential \
+    pkg-config \
+    libssl-dev \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -29,6 +32,18 @@ RUN ln -fs /usr/share/zoneinfo/America/Lima /etc/localtime && \
 # Instalar xdevs.py desde el repositorio
 RUN pip3 install --upgrade pip setuptools wheel && \
     pip3 install git+https://github.com/iscar-ucm/xdevs.py.git
+
+# Instalar Rust y Cargo
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+
+# Configurar PATH para Rust (cargo, rustc)
+ENV PATH="/root/.cargo/bin:${PATH}"
+
+# Instalar xdevs.rs desde el repositorio de GitHub
+# Se clona para que esté disponible como dependencia en proyectos Rust
+RUN git clone https://github.com/iscar-ucm/xdevs.rs.git /opt/xdevs.rs && \
+    cd /opt/xdevs.rs && \
+    cargo build --release
 
 # Habilitar mod_rewrite de Apache
 RUN a2enmod rewrite
@@ -78,8 +93,18 @@ RUN cp -r /var/www/html/devsforge/code /var/www/html/devsforge/code-backup && \
 # Configurar la carpeta code como VOLUME para compartir con la máquina base
 VOLUME ["/var/www/html/devsforge/code"]
 
-# Dar permisos de ejecución para Java y Python al usuario www-data
+# Dar permisos de ejecución para Java, Python y Rust al usuario www-data
 RUN usermod -a -G root www-data
+
+# Configurar Rust para www-data (copiar cargo desde root)
+RUN mkdir -p /var/www/.cargo && \
+    cp -r /root/.cargo/* /var/www/.cargo/ && \
+    chown -R www-data:www-data /var/www/.cargo && \
+    ln -s /root/.rustup /var/www/.rustup
+
+# Configurar PATH de Rust para www-data
+ENV CARGO_HOME="/var/www/.cargo"
+ENV RUSTUP_HOME="/var/www/.rustup"
 
 # Exponer el puerto 80
 EXPOSE 80

@@ -25,6 +25,33 @@ export class RunSimulation {
         this.#setupEventListeners();
     }
 
+    // Helper methods for language-specific handling
+    #getFileExtension(language) {
+        if (language === 'Python') return '.py';
+        if (language === 'Rust') return '.rs';
+        return '.java';
+    }
+
+    #getEditorMode(language) {
+        if (language === 'Python') return 'python';
+        if (language === 'Rust') return 'rust';
+        return 'text/x-java';
+    }
+
+    #getSimulationFileName(className, language, typeSimulation = 'Sequential') {
+        if (language === 'Python') {
+            return this.#convertClassNameToSnakeCase(className);
+        }
+        if (language === 'Rust') {
+            return this.#convertClassNameToSnakeCase(className);
+        }
+        // Java
+        if (typeSimulation === 'Parallel') {
+            return `${className}Parallel`;
+        }
+        return `${className}Sequential`;
+    }
+
     #initializeRunPanel() {
         // El HTML ya está en modeling_structure.php, solo necesitamos inicializar
         this.#updateSimulationTypeOptions('Java'); // Inicializar con Java por defecto
@@ -52,6 +79,12 @@ export class RunSimulation {
             option.textContent = 'Sequential';
             typeSimulationSelect.appendChild(option);
             simulationTypeHelp.textContent = 'Only Sequential simulation type is available for Python.';
+        } else if (codeLanguage === 'Rust') {
+            const option = document.createElement('option');
+            option.value = 'Sequential';
+            option.textContent = 'Sequential';
+            typeSimulationSelect.appendChild(option);
+            simulationTypeHelp.textContent = 'Only Sequential simulation type is available for Rust.';
         }
 
         // Actualizar el valor en currentData
@@ -278,9 +311,12 @@ export class RunSimulation {
         this.#currentCode = this.#generateCode();
 
         // Get file name
-        const fileName = this.#currentData.codeLanguage === 'Java' 
-            ? `${this.#currentData.className}.java`
-            : `${this.#convertClassNameToSnakeCase(this.#currentData.className)}.py`;
+        const baseName = this.#getSimulationFileName(
+            this.#currentData.className,
+            this.#currentData.codeLanguage,
+            this.#currentData.typeSimulation
+        );
+        const fileName = baseName + this.#getFileExtension(this.#currentData.codeLanguage);
 
         const exists = await this.#checkFileExists(fileName);
         
@@ -302,9 +338,12 @@ export class RunSimulation {
             return;
         }
 
-        const fileName = this.#currentData.codeLanguage === 'Java' 
-            ? `${this.#currentData.className}.java`
-            : `${this.#convertClassNameToSnakeCase(this.#currentData.className)}.py`;
+        const baseName = this.#getSimulationFileName(
+            this.#currentData.className,
+            this.#currentData.codeLanguage,
+            this.#currentData.typeSimulation
+        );
+        const fileName = baseName + this.#getFileExtension(this.#currentData.codeLanguage);
 
         const exists = await this.#checkFileExists(fileName);
         
@@ -315,12 +354,19 @@ export class RunSimulation {
 
         // Read and show the file content in editable modal
         try {
-            const formData = new FormData();
-            formData.append('filename', fileName);
+            // Obtener la carpeta del proyecto
+            const subfolder = this.#diagram.getProjectCodeFolder();
+            
+            // For Rust, read from src/ subdirectory
+            let fileToRead = fileName;
+            if (this.#currentData.codeLanguage === 'Rust') {
+                fileToRead = `src/${fileName}`;
+            }
             
             const response = await fetch('structure_read_file', {
                 method: 'POST',
-                body: formData
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `filename=${encodeURIComponent(fileToRead)}&subfolder=${encodeURIComponent(subfolder)}`
             });
             const data = await response.json();
             
@@ -366,7 +412,7 @@ export class RunSimulation {
         }
 
         // Determine mode based on language
-        const mode = this.#currentData.codeLanguage === 'Java' ? 'text/x-java' : 'python';
+        const mode = this.#getEditorMode(this.#currentData.codeLanguage);
 
         // Create CodeMirror editor directly (same approach as #showCodeModal)
         this.#codeEditor = CodeMirror(content, {
@@ -424,11 +470,20 @@ export class RunSimulation {
         
         const content = this.#codeEditor.getValue();
         
+        // Obtener la carpeta del proyecto
+        const subfolder = this.#diagram.getProjectCodeFolder();
+        
+        // For Rust, save to src/ subdirectory
+        let fileToSave = fileName;
+        if (this.#currentData.codeLanguage === 'Rust') {
+            fileToSave = `src/${fileName}`;
+        }
+        
         try {
             const response = await fetch('structure_save_file', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `filename=${encodeURIComponent(fileName)}&content=${encodeURIComponent(content)}`
+                body: `filename=${encodeURIComponent(fileToSave)}&content=${encodeURIComponent(content)}&subfolder=${encodeURIComponent(subfolder)}`
             });
             
             const data = await response.json();
@@ -457,8 +512,10 @@ export class RunSimulation {
     #generateCode() {
         if (this.#currentData.codeLanguage === 'Java') {
             return this.#generateJavaCode();
-        } else {
+        } else if (this.#currentData.codeLanguage === 'Python') {
             return this.#generatePythonCode();
+        } else if (this.#currentData.codeLanguage === 'Rust') {
+            return this.#generateRustCode();
         }
     }
 
@@ -679,6 +736,174 @@ if __name__ == '__main__':
     coord = Coordinator(${this.#convertClassNameToSnakeCase(this.#currentData.className)})
     coord.initialize()
     coord.simulate()`;
+    }
+
+    #generateRustCode() {
+        // Get instances and couplings from Coupled diagram
+        const instances = this.#getInstancesFromCoupledDiagram();
+        const couplings = this.#getCouplingsFromCoupledDiagram();
+        
+        // Generate description comment if exists
+        let descriptionComment = '';
+        if (this.#currentData.description && this.#currentData.description.trim() !== '') {
+            const descLines = this.#currentData.description.split('\n');
+            descriptionComment = '/*\n';
+            descLines.forEach(line => {
+                descriptionComment += ` * ${line}\n`;
+            });
+            descriptionComment += ' */\n\n';
+        }
+        
+        // Generate imports
+        let imports = `use xdevs::{
+    impl_coupled,
+    modeling::Coupled,
+    simulation::RootCoordinator,
+};
+
+`;
+
+        // Generate pub mod declarations for each unique atomic model
+        let pubMods = '';
+        const uniqueModels = new Set();
+        
+        if (instances.length > 0) {
+            instances.forEach(inst => {
+                uniqueModels.add(inst.atomicModelName);
+            });
+        } else {
+            const atomicModels = this.#getAtomicModelsFromDiagram();
+            atomicModels.forEach(model => {
+                uniqueModels.add(model.name);
+            });
+        }
+        
+        Array.from(uniqueModels).forEach(modelName => {
+            const snake_name = this.#convertClassNameToSnakeCase(modelName);
+            pubMods += `pub mod ${snake_name};\n`;
+            pubMods += `pub mod ${snake_name}_imp;\n`;
+        });
+        
+        // Generate pub use statements
+        let pubUses = '\n';
+        Array.from(uniqueModels).forEach(modelName => {
+            const snake_name = this.#convertClassNameToSnakeCase(modelName);
+            pubUses += `pub use ${snake_name}::${modelName};\n`;
+        });
+        pubUses += '\n';
+        
+        // Generate struct definition
+        const structName = this.#currentData.className;
+        let structDef = `pub struct ${structName} {
+    coupled: Coupled,
+}
+
+`;
+
+        // Generate impl block with constructor
+        let implBlock = `impl ${structName} {\n`;
+        implBlock += `    pub fn new(name: &str`;
+        
+        // Add constructor parameters (placeholder, user needs to complete)
+        // Get unique constructor parameters from instances
+        const constructorParams = new Set();
+        if (instances.length > 0) {
+            instances.forEach(inst => {
+                if (inst.constructorParams && inst.constructorParams.trim() !== '') {
+                    // Parse Java-style parameters and convert to Rust
+                    const params = inst.constructorParams.split(',').map(p => p.trim());
+                    params.forEach(param => {
+                        constructorParams.add(param);
+                    });
+                }
+            });
+        }
+        
+        // For now, add generic parameters as comment
+        if (constructorParams.size > 0) {
+            implBlock += ` /* TODO: Add required parameters */`;
+        }
+        
+        implBlock += `) -> Self {\n`;
+        implBlock += `        let mut coupled = Coupled::new(name);\n\n`;
+        
+        // Create component instances
+        if (instances.length > 0) {
+            implBlock += `        // Important! Complete parameters for each of the following constructors:\n`;
+            instances.forEach(inst => {
+                const snake_name = this.#convertClassNameToSnakeCase(inst.instanceName);
+                let constructorCall = `${inst.atomicModelName}::new("${snake_name}"`;
+                
+                // Add placeholder for constructor parameters
+                if (inst.constructorParams && inst.constructorParams.trim() !== '') {
+                    constructorCall += ` /* , ${inst.constructorParams} */`;
+                }
+                
+                constructorCall += `)`;
+                implBlock += `        let ${snake_name} = ${constructorCall};\n`;
+            });
+            
+            implBlock += `\n`;
+            
+            // Add components to coupled
+            instances.forEach(inst =>  {
+                const snake_name = this.#convertClassNameToSnakeCase(inst.instanceName);
+                implBlock += `        coupled.add_component(Box::new(${snake_name}));\n`;
+            });
+        } else {
+            // Fallback: use atomic models directly
+            const atomicModels = this.#getAtomicModelsFromDiagram();
+            
+            if (atomicModels.length > 0) {
+                implBlock += `        // Important! Complete parameters for each of the following constructors:\n`;
+            }
+            
+            atomicModels.forEach(model => {
+                const snake_name = this.#convertClassNameToSnakeCase(model.name);
+                implBlock += `        let ${snake_name} = ${model.name}::new("${snake_name}");\n`;
+            });
+            
+            implBlock += `\n`;
+            
+            atomicModels.forEach(model => {
+                const snake_name = this.#convertClassNameToSnakeCase(model.name);
+                implBlock += `        coupled.add_component(Box::new(${snake_name}));\n`;
+            });
+        }
+        
+        // Add internal couplings
+        if (couplings.length > 0) {
+            implBlock += `\n`;
+            couplings.forEach(coupling => {
+                // Parse Java-style coupling: "source.port, target.port"
+                const parts = coupling.split(',').map(p => p.trim());
+                if (parts.length === 2) {
+                    const [sourcePart, targetPart] = parts;
+                    const [sourceInst, sourcePort] = sourcePart.split('.').map(p => p.trim());
+                    const [targetInst, targetPort] = targetPart.split('.').map(p => p.trim());
+                    
+                    implBlock += `        coupled.add_ic("${sourceInst}", "${sourcePort}", "${targetInst}", "${targetPort}");\n`;
+                }
+            });
+        }
+        
+        implBlock += `\n        Self { coupled }\n`;
+        implBlock += `    }\n`;
+        implBlock += `}\n\n`;
+        
+        // Generate impl_coupled! macro call
+        let macroCall = `impl_coupled!(${structName});\n\n`;
+        
+        // Generate main function (Sequential only, no Parallel support in xdevs.rs yet)
+        let mainFn = `fn main() {\n`;
+        mainFn += `    // TODO: Configure simulation parameters\n`;
+        mainFn += `    let ${this.#convertClassNameToSnakeCase(structName)} = ${structName}::new("${this.#convertClassNameToSnakeCase(structName)}");\n`;
+        mainFn += `    let coupled: Coupled = ${this.#convertClassNameToSnakeCase(structName)}.into();\n`;
+        mainFn += `    let mut simulator = RootCoordinator::new(coupled);\n`;
+        mainFn += `    simulator.simulate(f64::INFINITY)\n`;
+        mainFn += `}\n`;
+        
+        return `${descriptionComment}${imports}${pubMods}${pubUses}${structDef}${implBlock}${macroCall}${mainFn}`;
     }
 
     // Helper method to convert Java parameters to Python type hints
@@ -978,16 +1203,29 @@ if __name__ == '__main__':
     }
 
     #saveCodeToFile() {
-        const fileName = this.#currentData.codeLanguage === 'Java' 
-            ? `${this.#currentData.className}.java`
-            : `${this.#convertClassNameToSnakeCase(this.#currentData.className)}.py`;
+        const baseName = this.#getSimulationFileName(
+            this.#currentData.className,
+            this.#currentData.codeLanguage,
+            this.#currentData.typeSimulation
+        );
+        const fileName = baseName + this.#getFileExtension(this.#currentData.codeLanguage);
 
+        // Obtener la carpeta del proyecto
+        const subfolder = this.#diagram.getProjectCodeFolder();
 
+        // For Rust, we need to save the main file in src/ subdirectory
+        let fileToSave = fileName;
+        let folderToUse = subfolder;
+        
+        if (this.#currentData.codeLanguage === 'Rust') {
+            // Save main file in src/ subdirectory
+            fileToSave = `src/${fileName}`;
+        }
 
         fetch('structure_save_file', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `filename=${encodeURIComponent(fileName)}&content=${encodeURIComponent(this.#currentCode)}`
+            body: `filename=${encodeURIComponent(fileToSave)}&content=${encodeURIComponent(this.#currentCode)}&subfolder=${encodeURIComponent(folderToUse)}`
         })
         .then(response => {
             if (!response.ok) {
@@ -997,16 +1235,59 @@ if __name__ == '__main__':
         })
         .then(data => {
             if (data.success) {
-                this.#showCodeModal(this.#currentCode, fileName);
-                this.#showModal('Success', data.message || 'File saved successfully');
+                // If Rust, also generate and save Cargo.toml
+                if (this.#currentData.codeLanguage === 'Rust') {
+                    return this.#saveCargoToml(subfolder, baseName);
+                }
+                return Promise.resolve(data);
             } else {
-                this.#showModal('Error', 'Failed to save file: ' + (data.error || 'Unknown error'));
+                throw new Error(data.error || 'Unknown error');
             }
+        })
+        .then(data => {
+            this.#showCodeModal(this.#currentCode, fileName);
+            this.#showModal('Success', data.message || 'File saved successfully');
         })
         .catch(error => {
             console.error('Error saving file:', error);
             this.#showModal('Error', 'Error saving file: ' + error.message);
         });
+    }
+
+    #generateCargoToml(projectName, mainFileName) {
+        return `[package]
+name = "${projectName}"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "${projectName}"
+path = "src/${mainFileName}"
+
+[dependencies]
+xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
+`;
+    }
+
+    async #saveCargoToml(subfolder, baseName) {
+        const cargoContent = this.#generateCargoToml(baseName, `${baseName}.rs`);
+        
+        const response = await fetch('structure_save_file', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `filename=${encodeURIComponent('Cargo.toml')}&content=${encodeURIComponent(cargoContent)}&subfolder=${encodeURIComponent(subfolder)}`
+        });
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        if (!data.success) {
+            throw new Error(data.error || 'Failed to save Cargo.toml');
+        }
+        
+        return data;
     }
 
     async #runSimulation() {
@@ -1026,16 +1307,20 @@ if __name__ == '__main__':
         
         // Check if we have a saved model file (XML) or if the corresponding code file exists
         const fileNameDisplay = document.getElementById('file-name-display');
-        const currentFileName = fileNameDisplay ? fileNameDisplay.textContent : '';
+        const textSpan = fileNameDisplay ? fileNameDisplay.querySelector('.file-name-text') : null;
+        const currentFileName = textSpan ? textSpan.textContent : '';
         const hasXMLFile = currentFileName && 
                           currentFileName !== 'File name: Undefined' && 
                           currentFileName !== 'File name: ';
         
         // If no XML file is shown, check if we can determine and verify the code file
         if (!hasXMLFile) {
-            const codeFileName = this.#currentData.codeLanguage === 'Java' 
-                ? `${this.#currentData.className}.java`
-                : `${this.#convertClassNameToSnakeCase(this.#currentData.className)}.py`;
+            const baseName = this.#getSimulationFileName(
+                this.#currentData.className,
+                this.#currentData.codeLanguage,
+                this.#currentData.typeSimulation
+            );
+            const codeFileName = baseName + this.#getFileExtension(this.#currentData.codeLanguage);
             
             const codeFileExists = await this.#checkFileExists(codeFileName);
             if (!codeFileExists) {
@@ -1044,9 +1329,12 @@ if __name__ == '__main__':
             }
         }
 
-        const fileName = this.#currentData.codeLanguage === 'Java' 
-            ? `${this.#currentData.className}.java`
-            : `${this.#convertClassNameToSnakeCase(this.#currentData.className)}.py`;
+        const baseName = this.#getSimulationFileName(
+            this.#currentData.className,
+            this.#currentData.codeLanguage,
+            this.#currentData.typeSimulation
+        );
+        const fileName = baseName + this.#getFileExtension(this.#currentData.codeLanguage);
 
         // Verificar si tenemos código en memoria O si el archivo existe en el sistema
         if (!this.#currentCode) {
@@ -1080,8 +1368,19 @@ if __name__ == '__main__':
 
         // Run the simulation
         const formData = new FormData();
-        formData.append('fileName', fileName);
+        
+        // For Rust, the file is in src/ subdirectory
+        let fileNameToRun = fileName;
+        if (this.#currentData.codeLanguage === 'Rust') {
+            fileNameToRun = `src/${fileName}`;
+        }
+        
+        formData.append('fileName', fileNameToRun);
         formData.append('language', this.#currentData.codeLanguage.toLowerCase());
+        
+        // Obtener la carpeta del proyecto
+        const subfolder = this.#diagram.getProjectCodeFolder();
+        formData.append('subfolder', subfolder);
 
         fetch('run_simulation', {
             method: 'POST',
@@ -1134,8 +1433,8 @@ if __name__ == '__main__':
             content.removeChild(content.firstChild);
         }
         
-        // Determinar el modo según la extensión del archivo
-        const mode = fileName.endsWith('.java') ? 'text/x-java' : 'python';
+        // Determinar el modo según el lenguaje
+        const mode = this.#getEditorMode(this.#currentData.codeLanguage);
         
         // Crear editor CodeMirror directamente en el div
         this.#codeEditor = CodeMirror(content, {
@@ -1401,10 +1700,19 @@ if __name__ == '__main__':
     // Function to check if file exists
     async #checkFileExists(fileName) {
         try {
+            // Obtener la carpeta del proyecto
+            const subfolder = this.#diagram.getProjectCodeFolder();
+            
+            // For Rust, check in src/ subdirectory
+            let fileToCheck = fileName;
+            if (this.#currentData.codeLanguage === 'Rust') {
+                fileToCheck = `src/${fileName}`;
+            }
+            
             const response = await fetch('structure_check_file', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `filename=${encodeURIComponent(fileName)}`
+                body: `filename=${encodeURIComponent(fileToCheck)}&subfolder=${encodeURIComponent(subfolder)}`
             });
             const data = await response.json();
             return data.exists;
@@ -1417,10 +1725,19 @@ if __name__ == '__main__':
     // Function to read file content
     async #readFile(fileName) {
         try {
+            // Obtener la carpeta del proyecto
+            const subfolder = this.#diagram.getProjectCodeFolder();
+            
+            // For Rust, read from src/ subdirectory
+            let fileToRead = fileName;
+            if (this.#currentData.codeLanguage === 'Rust') {
+                fileToRead = `src/${fileName}`;
+            }
+            
             const response = await fetch('structure_read_file', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `filename=${encodeURIComponent(fileName)}`
+                body: `filename=${encodeURIComponent(fileToRead)}&subfolder=${encodeURIComponent(subfolder)}`
             });
             const data = await response.json();
             

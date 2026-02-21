@@ -366,6 +366,17 @@ export class FileSimulation {
             metadata.setAttribute("date", new Date().toISOString());
             root.appendChild(metadata);
 
+            // Project data
+            const projectData = doc.createElement("project");
+            try {
+                const project = this.#diagram.getProjectData();
+                projectData.setAttribute("codeFolder", project.codeFolder || "");
+                projectData.setAttribute("description", project.description || "");
+            } catch (error) {
+                console.warn('FileSimulation: Could not save project data:', error);
+            }
+            root.appendChild(projectData);
+
             // Simulation data from RunSimulation
             const simulationData = doc.createElement("simulation");
             try {
@@ -638,6 +649,16 @@ export class FileSimulation {
             const graph = this.#diagram.getGraph();
             const parent = this.#diagram.getParent();
             const model = graph.getModel();
+            
+            // Leer datos del proyecto antes de comenzar
+            let projectDataToLoad = null;
+            const projectElement = doc.querySelector("project");
+            if (projectElement) {
+                projectDataToLoad = {
+                    codeFolder: projectElement.getAttribute("codeFolder") || "",
+                    description: projectElement.getAttribute("description") || ""
+                };
+            }
 
             try {
                 model.beginUpdate();
@@ -986,6 +1007,11 @@ export class FileSimulation {
                 model.endUpdate();
                 graph.refresh();
                 
+                // Cargar datos del proyecto después de que el DOM esté completamente actualizado
+                if (projectDataToLoad) {
+                    this.#diagram.setProjectData(projectDataToLoad);
+                }
+                
                 // Disparar evento para notificar que se cargó un archivo XML
 
                 const event = new CustomEvent('xmlFileLoaded', { 
@@ -1029,14 +1055,23 @@ export class FileSimulation {
             // Actualizar display del modo Atomic
             const displayElement = document.getElementById('file-name-display');
             if (displayElement) {
-                displayElement.textContent = `File name: ${fileName}`;
+                const textSpan = displayElement.querySelector('.file-name-text');
+                if (textSpan) {
+                    textSpan.textContent = `File name: ${fileName}`;
+                }
             }
             
             // Actualizar display del modo Coupled
             const coupledDisplayElement = document.getElementById('coupled-file-name-display');
             if (coupledDisplayElement) {
-                coupledDisplayElement.textContent = `File name: ${fileName}`;
+                const textSpan = coupledDisplayElement.querySelector('.file-name-text');
+                if (textSpan) {
+                    textSpan.textContent = `File name: ${fileName}`;
+                }
             }
+            
+            // Actualizar campo del proyecto
+            this.#diagram.updateProjectFileName();
         };
     }
 

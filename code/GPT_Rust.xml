@@ -1,0 +1,86 @@
+<devsforge>
+  <metadata filename="GPT_Rust.xml" date="2026-02-20T01:25:27.591Z"/>
+  <project codeFolder="GPT_Rust" description="DEVS-GPT in Rust"/>
+  <simulation codeLanguage="Rust" className="GptRustSimulationSequential" description="Simulation Rust GPT" typeSimulation="Sequential"/>
+  <atomics>
+    <atomic id="2" name="Generator" description="" codeLanguage="Rust" x="20" y="69.99999771118163" width="130" height="80">
+      <ports>
+        <port id="3" name="i_stop" type="IN" description="" dataType="bool" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="4" name="o_req" type="OUT" description="" dataType="usize" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare=""/>
+        <attributes declare="pub sigma: f64,&#10;pub period: f64,&#10;pub count: usize,"/>
+        <constructor declare="period: f64" body="sigma: 0.,&#10;period,&#10;count: 0,"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="// deltint implementation for Rust&#10;generator_imp::delta_int(self);"/>
+        <deltext declare="e: f64" body="// deltext implementation for Rust&#10;generator_imp::delta_ext(self, e);"/>
+        <lambda declare="" body="// lambda implementation for Rust&#10;generator_imp::lambda(self);"/>
+      </code>
+    </atomic>
+    <atomic id="5" name="Processor" description="" codeLanguage="Rust" x="210" y="69.99999542236328" width="130" height="80">
+      <ports>
+        <port id="6" name="i_req" type="IN" description="" dataType="usize" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="7" name="o_res" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::job::Job;"/>
+        <attributes declare="pub sigma: f64,&#10;pub time: f64,&#10;pub job: Option&lt;usize&gt;,"/>
+        <constructor declare="time: f64" body="sigma: f64::INFINITY,&#10;time,&#10;job: None,"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="// deltint implementation for Rust&#10;processor_imp::delta_int(self);"/>
+        <deltext declare="e: f64" body="// deltext implementation for Rust&#10;processor_imp::delta_ext(self, e);"/>
+        <lambda declare="" body="// lambda implementation for Rust&#10;processor_imp::lambda(self);"/>
+      </code>
+    </atomic>
+    <atomic id="8" name="Transducer" description="" codeLanguage="Rust" x="420" y="69.99999542236328" width="130" height="80">
+      <ports>
+        <port id="9" name="i_req" type="IN" description="" dataType="usize" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="10" name="i_res" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="11" name="o_stop" type="OUT" description="" dataType="bool" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::job::Job;"/>
+        <attributes declare="pub sigma: f64,"/>
+        <constructor declare="time: f64" body="sigma: time,"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="// deltint implementation for Rust&#10;transducer_imp::delta_int(self);"/>
+        <deltext declare="e: f64" body="// deltext implementation for Rust&#10;transducer_imp::delta_ext(self, e);"/>
+        <lambda declare="" body="// lambda implementation for Rust&#10;transducer_imp::lambda(self);"/>
+      </code>
+    </atomic>
+  </atomics>
+  <connections/>
+  <coupled>
+    <instances>
+      <instance id="2" name="generator" description="" atomic-ref="Generator" x="40" y="59.999995422363284" width="130" height="80">
+        <instance-ports>
+          <instance-port id="3" type="IN" name="i_stop" index="0"/>
+          <instance-port id="4" type="OUT" name="o_req" index="0"/>
+        </instance-ports>
+      </instance>
+      <instance id="5" name="processor" description="" atomic-ref="Processor" x="350" y="59.999995422363284" width="130" height="80">
+        <instance-ports>
+          <instance-port id="6" type="IN" name="i_req" index="0"/>
+          <instance-port id="7" type="OUT" name="o_res" index="0"/>
+        </instance-ports>
+      </instance>
+      <instance id="8" name="transducer" description="" atomic-ref="Transducer" x="230" y="219.99999542236327" width="130" height="80">
+        <instance-ports>
+          <instance-port id="9" type="IN" name="i_req" index="0"/>
+          <instance-port id="10" type="IN" name="i_res" index="1"/>
+          <instance-port id="11" type="OUT" name="o_stop" index="0"/>
+        </instance-ports>
+      </instance>
+    </instances>
+    <coupled-connections>
+      <coupled-connection id="12" source-port-id="4" target-port-id="6" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="13" source-port-id="4" target-port-id="9" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="210,83;210,243"/>
+      <coupled-connection id="14" source-port-id="7" target-port-id="10" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="520,83;520,320;210,320;210,268"/>
+      <coupled-connection id="15" source-port-id="11" target-port-id="3" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="400,243;400,180;10,180;10,83"/>
+    </coupled-connections>
+  </coupled>
+</devsforge>

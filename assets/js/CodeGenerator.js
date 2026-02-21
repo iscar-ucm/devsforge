@@ -19,6 +19,27 @@ export class CodeGenerator {
         this.#setupEventListeners();
     }
 
+    // Helper methods for language-specific handling
+    #getFileExtension(language) {
+        if (language === 'Python') return '.py';
+        if (language === 'Rust') return '.rs';
+        return '.java';
+    }
+
+    #getEditorMode(language) {
+        if (language === 'Python') return 'python';
+        if (language === 'Rust') return 'rust';
+        return 'text/x-java';
+    }
+
+    #getFileName(atomicName, language, isImplementation = false) {
+        if (language === 'Python' || language === 'Rust') {
+            const snakeName = this.#convertClassNameToSnakeCase(atomicName);
+            return isImplementation ? `${snakeName}_imp` : snakeName;
+        }
+        return isImplementation ? `${atomicName}Imp` : atomicName;
+    }
+
     #initializeModals() {
         this.#newFileModal = new bootstrap.Modal(document.getElementById('newFileModal'));
         this.#overwriteFileModal = new bootstrap.Modal(document.getElementById('overwriteFileModal'));
@@ -100,10 +121,9 @@ export class CodeGenerator {
                 
                 if (!exists) {
                     const language = atomic.getCodeLanguage();
-                    const fileExtension = language === 'Python' ? '.py' : '.java';
-                    const fileName = language === 'Python' ? 
-                        `${this.#convertClassNameToSnakeCase(atomic.getName())}_imp${fileExtension}` : 
-                        `${atomic.getName()}Imp${fileExtension}`;
+                    const fileExtension = this.#getFileExtension(language);
+                    const baseFileName = this.#getFileName(atomic.getName(), language, true);
+                    const fileName = `${baseFileName}${fileExtension}`;
                     this.#showErrorMessage(`The implementation file ${fileName} does not exist, you must generate it first.`);
                     return;
                 }
@@ -215,15 +235,22 @@ export class CodeGenerator {
         try {
             const atomic = this.#diagram.getSelectedAtomic();
             const language = atomic.getCodeLanguage();
-            const fileExtension = language === 'Python' ? '.py' : '.java';
-            const fileName = language === 'Python' ? 
-                `${this.#convertClassNameToSnakeCase(modelName)}${fileExtension}` : 
-                `${modelName}${fileExtension}`;
+            const fileExtension = this.#getFileExtension(language);
+            const baseFileName = this.#getFileName(modelName, language, false);
+            let fileName = `${baseFileName}${fileExtension}`;
+            
+            // For Rust, check files in src/ subdirectory
+            if (language === 'Rust') {
+                fileName = `src/${fileName}`;
+            }
+            
+            // Obtener la carpeta del proyecto
+            const subfolder = this.#diagram.getProjectCodeFolder();
                 
             const response = await fetch('structure_check_file', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `filename=${fileName}`
+                body: `filename=${fileName}&subfolder=${encodeURIComponent(subfolder)}`
             });
             const data = await response.json();
             return data.exists;
@@ -237,15 +264,22 @@ export class CodeGenerator {
         try {
             const atomic = this.#diagram.getSelectedAtomic();
             const language = atomic.getCodeLanguage();
-            const fileExtension = language === 'Python' ? '.py' : '.java';
-            const fileName = language === 'Python' ? 
-                `${this.#convertClassNameToSnakeCase(modelName)}_imp${fileExtension}` : 
-                `${modelName}Imp${fileExtension}`;
+            const fileExtension = this.#getFileExtension(language);
+            const baseFileName = this.#getFileName(modelName, language, true);
+            let fileName = `${baseFileName}${fileExtension}`;
+            
+            // For Rust, check files in src/ subdirectory
+            if (language === 'Rust') {
+                fileName = `src/${fileName}`;
+            }
+            
+            // Obtener la carpeta del proyecto
+            const subfolder = this.#diagram.getProjectCodeFolder();
                 
             const response = await fetch('structure_check_file', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `filename=${fileName}`
+                body: `filename=${fileName}&subfolder=${encodeURIComponent(subfolder)}`
             });
             const data = await response.json();
             return data.exists;
@@ -259,15 +293,22 @@ export class CodeGenerator {
         try {
             const atomic = this.#diagram.getSelectedAtomic();
             const language = atomic.getCodeLanguage();
-            const fileExtension = language === 'Python' ? '.py' : '.java';
-            const filename = isImp ? 
-                (language === 'Python' ? `${this.#convertClassNameToSnakeCase(modelName)}_imp${fileExtension}` : `${modelName}Imp${fileExtension}`) : 
-                (language === 'Python' ? `${this.#convertClassNameToSnakeCase(modelName)}${fileExtension}` : `${modelName}${fileExtension}`);
+            const fileExtension = this.#getFileExtension(language);
+            const baseFileName = this.#getFileName(modelName, language, isImp);
+            let filename = `${baseFileName}${fileExtension}`;
+            
+            // For Rust, save files in src/ subdirectory
+            if (language === 'Rust') {
+                filename = `src/${filename}`;
+            }
+            
+            // Obtener la carpeta del proyecto
+            const subfolder = this.#diagram.getProjectCodeFolder();
             
             const response = await fetch('structure_save_file', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `filename=${encodeURIComponent(filename)}&content=${encodeURIComponent(content)}`
+                body: `filename=${encodeURIComponent(filename)}&content=${encodeURIComponent(content)}&subfolder=${encodeURIComponent(subfolder)}`
             });
             
             if (!response.ok) {
@@ -291,15 +332,22 @@ export class CodeGenerator {
         try {
             const atomic = this.#diagram.getSelectedAtomic();
             const language = atomic.getCodeLanguage();
-            const fileExtension = language === 'Python' ? '.py' : '.java';
-            const filename = language === 'Python' ? 
-                `${this.#convertClassNameToSnakeCase(modelName)}_imp${fileExtension}` : 
-                `${modelName}Imp${fileExtension}`;
+            const fileExtension = this.#getFileExtension(language);
+            const baseFileName = this.#getFileName(modelName, language, true);
+            let filename = `${baseFileName}${fileExtension}`;
+            
+            // For Rust, read files from src/ subdirectory
+            if (language === 'Rust') {
+                filename = `src/${filename}`;
+            }
+            
+            // Obtener la carpeta del proyecto
+            const subfolder = this.#diagram.getProjectCodeFolder();
             
             const response = await fetch('structure_read_file', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `filename=${encodeURIComponent(filename)}`
+                body: `filename=${encodeURIComponent(filename)}&subfolder=${encodeURIComponent(subfolder)}`
             });
             
             if (!response.ok) {
@@ -349,7 +397,7 @@ export class CodeGenerator {
         // Determinar el modo basado en el lenguaje
         const atomic = this.#diagram.getSelectedAtomic();
         const language = atomic ? atomic.getCodeLanguage() : 'Java';
-        const mode = language === 'Python' ? 'python' : 'text/x-java';
+        const mode = this.#getEditorMode(language);
 
         // Crear el editor con las mismas opciones que en RunSimulation
         this.#impEditor = CodeMirror(editorElement, {
@@ -379,10 +427,9 @@ export class CodeGenerator {
         const selectedAtomic = this.#diagram.getSelectedAtomic();
         if (selectedAtomic) {
             const lang = selectedAtomic.getCodeLanguage();
-            const fileExtension = lang === 'Python' ? '.py' : '.java';
-            const fileName = lang === 'Python' ? 
-                `${this.#convertClassNameToSnakeCase(selectedAtomic.getName())}_imp${fileExtension}` : 
-                `${selectedAtomic.getName()}Imp${fileExtension}`;
+            const fileExtension = this.#getFileExtension(lang);
+            const baseFileName = this.#getFileName(selectedAtomic.getName(), lang, true);
+            const fileName = `${baseFileName}${fileExtension}`;
             document.getElementById('editImpModalLabel').textContent = `Edit: ${fileName}`;
         }
 
@@ -444,10 +491,9 @@ export class CodeGenerator {
     // Dialog Management
     #showNewFileDialog(atomic) {
         const language = atomic.getCodeLanguage();
-        const fileExtension = language === 'Python' ? '.py' : '.java';
-        const fileName = language === 'Python' ? 
-            `${this.#convertClassNameToSnakeCase(atomic.getName())}${fileExtension}` : 
-            `${atomic.getName()}${fileExtension}`;
+        const fileExtension = this.#getFileExtension(language);
+        const baseFileName = this.#getFileName(atomic.getName(), language, false);
+        const fileName = `${baseFileName}${fileExtension}`;
         
         document.getElementById('new-file-message').textContent = 
             `The ${language} file ${fileName} does not exist, Are you sure you want to save the changes to the ${fileName} file?`;
@@ -457,10 +503,9 @@ export class CodeGenerator {
 
     #showOverwriteDialog(atomic) {
         const language = atomic.getCodeLanguage();
-        const fileExtension = language === 'Python' ? '.py' : '.java';
-        const fileName = language === 'Python' ? 
-            `${this.#convertClassNameToSnakeCase(atomic.getName())}${fileExtension}` : 
-            `${atomic.getName()}${fileExtension}`;
+        const fileExtension = this.#getFileExtension(language);
+        const baseFileName = this.#getFileName(atomic.getName(), language, false);
+        const fileName = `${baseFileName}${fileExtension}`;
             
         document.getElementById('overwrite-file-message').textContent = 
             `The ${language} file ${fileName} already exists. Are you sure you want to save your changes and overwrite the ${fileName} file?`;
@@ -470,10 +515,9 @@ export class CodeGenerator {
 
     #showImpOverwriteDialog(atomic) {
         const language = atomic.getCodeLanguage();
-        const fileExtension = language === 'Python' ? '.py' : '.java';
-        const fileName = language === 'Python' ? 
-            `${this.#convertClassNameToSnakeCase(atomic.getName())}_imp${fileExtension}` : 
-            `${atomic.getName()}Imp${fileExtension}`;
+        const fileExtension = this.#getFileExtension(language);
+        const baseFileName = this.#getFileName(atomic.getName(), language, true);
+        const fileName = `${baseFileName}${fileExtension}`;
             
         document.getElementById('overwrite-message').textContent = 
             `The ${fileName} implementation file already exists, do you want to overwrite it with a new one?`;
@@ -539,10 +583,9 @@ export class CodeGenerator {
 
         // Guardar el archivo
         const language = atomic.getCodeLanguage();
-        const fileExtension = language === 'Python' ? '.py' : '.java';
-        const fileName = language === 'Python' ? 
-            `${this.#convertClassNameToSnakeCase(atomic.getName())}${fileExtension}` : 
-            `${atomic.getName()}${fileExtension}`;
+        const fileExtension = this.#getFileExtension(language);
+        const baseFileName = this.#getFileName(atomic.getName(), language, false);
+        const fileName = `${baseFileName}${fileExtension}`;
             
         const saved = await this.#saveFile(atomic.getName(), code);
         if (saved) {
@@ -569,10 +612,9 @@ export class CodeGenerator {
         const saved = await this.#saveFile(atomic.getName(), content, true);
         
         if (saved) {
-            const fileExtension = language === 'Python' ? '.py' : '.java';
-            const fileName = language === 'Python' ? 
-                `${this.#convertClassNameToSnakeCase(atomic.getName())}_imp${fileExtension}` : 
-                `${atomic.getName()}Imp${fileExtension}`;
+            const fileExtension = this.#getFileExtension(language);
+            const baseFileName = this.#getFileName(atomic.getName(), language, true);
+            const fileName = `${baseFileName}${fileExtension}`;
             
             // Mostrar el código generado en modo solo lectura (sin botón Save)
             this.#showImpCodeModal(content, fileName, language);
@@ -607,7 +649,7 @@ export class CodeGenerator {
         }
 
         // Determinar el modo basado en el lenguaje
-        const mode = language === 'Python' ? 'python' : 'text/x-java';
+        const mode = this.#getEditorMode(language);
 
         // Crear el editor en modo solo lectura
         this.#impEditor = CodeMirror(editorElement, {
@@ -696,6 +738,26 @@ export class CodeGenerator {
     def lambdaf(self, ${paramName}):
         pass
 `;
+        } else if (language === 'Rust') {
+            const moduleName = this.#convertClassNameToSnakeCase(modelName);
+            const paramName = moduleName;
+            return `use crate::${moduleName}::${modelName};
+
+pub fn delta_int(${paramName}: &mut ${modelName}) {
+    // TODO: Implement delta_int function
+    // Example: ${paramName}.sigma = ${paramName}.period;
+}
+
+pub fn delta_ext(${paramName}: &mut ${modelName}, e: f64) {
+    // TODO: Implement delta_ext function
+    // Example: ${paramName}.sigma -= e;
+}
+
+pub fn lambda(${paramName}: &${modelName}) {
+    // TODO: Implement lambda function
+    // Example: unsafe { ${paramName}.output_port.add_value(value) };
+}
+`;
         } else {
             const paramName = modelName.charAt(0).toLowerCase() + modelName.slice(1);
             return `public class ${modelName}Imp {
@@ -722,10 +784,9 @@ export class CodeGenerator {
 
         const content = this.#impEditor.getValue();
         const language = atomic.getCodeLanguage();
-        const fileExtension = language === 'Python' ? '.py' : '.java';
-        const fileName = language === 'Python' ? 
-            `${this.#convertClassNameToSnakeCase(atomic.getName())}_imp${fileExtension}` : 
-            `${atomic.getName()}Imp${fileExtension}`;
+        const fileExtension = this.#getFileExtension(language);
+        const baseFileName = this.#getFileName(atomic.getName(), language, true);
+        const fileName = `${baseFileName}${fileExtension}`;
         
         const saved = await this.#saveFile(atomic.getName(), content, true);
         

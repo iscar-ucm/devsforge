@@ -35,6 +35,7 @@ export class DiagramManager {
         this.#initToolbars(config);
         this.#initToggleButtons();
         this.#initAtomicSynchronization();
+        this.#setupFileNameDisplays();
         this.#setMode(DiagramManager.MODE_ATOMIC);
     }
 
@@ -240,6 +241,8 @@ export class DiagramManager {
                 if (mode === this.#currentMode) {
                     container.style.display = 'block';
                     container.classList.add('active');
+                    // Mostrar file-name-display cuando se cambia al modo
+                    this.#showFileNameDisplay(mode);
                 } else {
                     container.style.display = 'none';
                     container.classList.remove('active');
@@ -431,6 +434,52 @@ export class DiagramManager {
             ? DiagramManager.MODE_COUPLED 
             : DiagramManager.MODE_ATOMIC;
         this.#setMode(newMode);
+    }
+
+    /**
+     * Configura los event listeners para los botones de cerrar de file-name-display
+     * @private
+     */
+    #setupFileNameDisplays() {
+        const atomicDisplay = document.getElementById('file-name-display');
+        const coupledDisplay = document.getElementById('coupled-file-name-display');
+
+        if (atomicDisplay) {
+            const closeBtn = atomicDisplay.querySelector('.file-name-close');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', () => {
+                    atomicDisplay.classList.add('hidden');
+                });
+            }
+        }
+
+        if (coupledDisplay) {
+            const closeBtn = coupledDisplay.querySelector('.file-name-close');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', () => {
+                    coupledDisplay.classList.add('hidden');
+                });
+            }
+        }
+    }
+
+    /**
+     * Muestra el file-name-display del modo correspondiente
+     * @param {string} mode - Modo actual
+     * @private
+     */
+    #showFileNameDisplay(mode) {
+        if (mode === DiagramManager.MODE_ATOMIC) {
+            const atomicDisplay = document.getElementById('file-name-display');
+            if (atomicDisplay) {
+                atomicDisplay.classList.remove('hidden');
+            }
+        } else if (mode === DiagramManager.MODE_COUPLED) {
+            const coupledDisplay = document.getElementById('coupled-file-name-display');
+            if (coupledDisplay) {
+                coupledDisplay.classList.remove('hidden');
+            }
+        }
     }
 
     /**

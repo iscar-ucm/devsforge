@@ -3,9 +3,10 @@ header('Content-Type: application/json');
 
 try {
     $filename = $_POST['filename'] ?? '';
+    $subfolder = $_POST['subfolder'] ?? ''; // Subcarpeta opcional del proyecto
     
     // Log para debugging
-    error_log("read_file.php - Filename: $filename");
+    error_log("read_file.php - Filename: $filename, Subfolder: $subfolder");
     
     if (empty($filename)) {
         echo json_encode(['success' => false, 'content' => null, 'error' => 'Filename is required']);
@@ -13,7 +14,7 @@ try {
     }
 
     // Validar extensiones de archivo permitidas
-    $allowedExtensions = ['xml', 'java', 'py'];
+    $allowedExtensions = ['xml', 'java', 'py', 'rs'];
     $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
     
     if (!in_array($extension, $allowedExtensions)) {
@@ -36,7 +37,20 @@ try {
         exit;
     }
 
-    $filepath = dirname(__DIR__) . DIRECTORY_SEPARATOR . CODE_ROUTE . $filename;
+    $baseDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . rtrim(CODE_ROUTE, '/\\');
+    
+    // Si hay subfolder, agregarlo al path
+    if (!empty($subfolder)) {
+        // Sanitizar subfolder para evitar directory traversal
+        $subfolder = str_replace(['..', '\\', '/'], '', $subfolder);
+        $dir = $baseDir . DIRECTORY_SEPARATOR . $subfolder;
+    } else {
+        $dir = $baseDir;
+    }
+
+    // Normalizar barras en el nombre del archivo para el sistema operativo actual
+    $filename = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $filename);
+    $filepath = $dir . DIRECTORY_SEPARATOR . $filename;
 
     if (file_exists($filepath)) {
         $content = file_get_contents($filepath);

@@ -38,6 +38,12 @@ $objRouteMan->addRoute('structure_save_file', [
     'content' => 'application/json'
 ]);
 
+$objRouteMan->addRoute('structure_create_folder', [
+    'file' => 'structure_create_folder.php',
+    'layout' => 'json.php',
+    'content' => 'application/json'
+]);
+
 $objRouteMan->addRoute('run_simulation', [
     'file' => 'run_simulation.php',
     'layout' => 'json.php',

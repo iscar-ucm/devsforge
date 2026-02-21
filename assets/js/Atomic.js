@@ -3,7 +3,7 @@ import { Port } from "./Port.js";
 export class Atomic {
     // Static Attributes
     static type = 'Atomic';
-    static codeLanguage = ['Java', 'Python'];
+    static codeLanguage = ['Java', 'Python', 'Rust'];
     static codeParts = [
         'libraries',
         'attributes',
@@ -517,6 +517,8 @@ export class Atomic {
             // Actualizar las declaraciones de los métodos según el lenguaje
             if (value === 'Python') {
                 this.#code['deltext'].declare = 'e';
+            } else if (value === 'Rust') {
+                this.#code['deltext'].declare = 'e: f64';
             } else {
                 this.#code['deltext'].declare = 'double e';
             }
@@ -535,6 +537,8 @@ export class Atomic {
             return this.#generateJavaCode();
         } else if (this.#codeLanguage === 'Python') {
             return this.#generatePythonCode();
+        } else if (this.#codeLanguage === 'Rust') {
+            return this.#generateRustCode();
         }
         // Por defecto, generar código Java
         return this.#generateJavaCode();
@@ -823,8 +827,176 @@ export class Atomic {
         return code;
     }
 
+    #generateRustCode() {
+        let code = '';
+        const modelSnakeCase = this.#convertClassNameToSnakeCase(this.#name);
+
+        // Generar comentario de descripción si existe
+        if (this.#description && this.#description.trim() !== '') {
+            code += `//! ${this.#name}\n`;
+            code += `//!\n`;
+            const descLines = this.#description.split('\n');
+            descLines.forEach(line => {
+                code += `//! ${line}\n`;
+            });
+            code += `\n`;
+        }
+
+        // Imports principales
+        code += `use xdevs::modeling::{Atomic, Component, InPort, OutPort};\n`;
+        code += `use crate::${modelSnakeCase}_imp;\n`;
+        
+        // Agregar librerías personalizadas
+        if (this.#code.libraries.declare) {
+            code += this.#code.libraries.declare + `\n`;
+        }
+        
+        code += `\n`;
+
+        // Declaración del struct
+        code += `pub struct ${this.#name} {\n`;
+        code += `    pub component: Component,\n`;
+        
+        // Agregar atributos adicionales
+        if (this.#code.attributes.declare) {
+            const lines = this.#code.attributes.declare.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') {
+                    // Si la línea ya comienza con 'pub', no agregarlo nuevamente
+                    const trimmedLine = line.trim();
+                    if (trimmedLine.startsWith('pub ')) {
+                        code += `    ${line}\n`;
+                    } else {
+                        code += `    pub ${line}\n`;
+                    }
+                } else {
+                    code += '\n';
+                }
+            }
+        }
+        
+        // Agregar puertos IN
+        for (const port of this.#inPorts) {
+            code += `    pub ${port.getName()}: InPort<${port.getDataType()}>,\n`;
+        }
+        
+        // Agregar puertos OUT
+        for (const port of this.#outPorts) {
+            code += `    pub ${port.getName()}: OutPort<${port.getDataType()}>,\n`;
+        }
+        
+        code += `}\n\n`;
+
+        // Implementación del constructor
+        code += `impl ${this.#name} {\n`;
+        code += `    pub fn new(name: &str`;
+        
+        // Agregar parámetros del constructor
+        if (this.#code.constructor.declare && this.#code.constructor.declare.trim() !== '') {
+            code += `, ${this.#code.constructor.declare.trim()}`;
+        }
+        
+        code += `) -> Self {\n`;
+        code += `        let mut component = Component::new(name);\n`;
+        
+        // Inicializar puertos IN
+        for (const port of this.#inPorts) {
+            code += `        let ${port.getName()} = component.add_in_port::<${port.getDataType()}>("${port.getName()}");\n`;
+        }
+        
+        // Inicializar puertos OUT
+        for (const port of this.#outPorts) {
+            code += `        let ${port.getName()} = component.add_out_port::<${port.getDataType()}>("${port.getName()}");\n`;
+        }
+        
+        code += `        Self {\n`;
+        
+        // Agregar cuerpo del constructor personalizado
+        if (this.#code.constructor.body) {
+            const lines = this.#code.constructor.body.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') {
+                    code += `            ${line}\n`;
+                }
+            }
+        }
+
+        // Agregar puertos al struct
+        for (const port of this.#inPorts) {
+            code += `            ${port.getName()},\n`;
+        }
+        for (const port of this.#outPorts) {
+            code += `            ${port.getName()},\n`;
+        }
+        
+        code += `            component,\n`;
+        code += `        }\n`;
+        code += `    }\n`;
+        code += `}\n\n`;
+
+        // Implementación del trait Atomic
+        code += `impl Atomic for ${this.#name} {\n`;
+        code += `    fn get_component(&self) -> &Component {\n`;
+        code += `        &self.component\n`;
+        code += `    }\n\n`;
+        
+        code += `    fn get_component_mut(&mut self) -> &mut Component {\n`;
+        code += `        &mut self.component\n`;
+        code += `    }\n\n`;
+        
+        // Método delta_int
+        code += `    fn delta_int(&mut self) {\n`;
+        if (this.#code.deltint.body && this.#code.deltint.body.trim() !== '') {
+            const lines = this.#code.deltint.body.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') {
+                    code += `        ${line}\n`;
+                }
+            }
+        } else {
+            code += `        ${modelSnakeCase}_imp::delta_int(self);\n`;
+        }
+        code += `    }\n\n`;
+        
+        // Método delta_ext
+        code += `    fn delta_ext(&mut self, e: f64) {\n`;
+        if (this.#code.deltext.body && this.#code.deltext.body.trim() !== '') {
+            const lines = this.#code.deltext.body.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') {
+                    code += `        ${line}\n`;
+                }
+            }
+        } else {
+            code += `        ${modelSnakeCase}_imp::delta_ext(self, e);\n`;
+        }
+        code += `    }\n\n`;
+
+        // Método lambda
+        code += `    fn lambda(&self) {\n`;
+        if (this.#code.lambda.body && this.#code.lambda.body.trim() !== '') {
+            const lines = this.#code.lambda.body.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') {
+                    code += `        ${line}\n`;
+                }
+            }
+        } else {
+            code += `        ${modelSnakeCase}_imp::lambda(self);\n`;
+        }
+        code += `    }\n\n`;
+
+        // Método ta
+        code += `    fn ta(&self) -> f64 {\n`;
+        code += `        self.sigma\n`;
+        code += `    }\n`;
+        code += `}\n`;
+
+        return code;
+    }
+
     setVertex(vertex) {
-        this.vertex = vertex;
+        this.#vertex = vertex;
         vertex.atomicObject = this;
         return this;
     }

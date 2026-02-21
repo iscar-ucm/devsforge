@@ -16,6 +16,7 @@ define('ASSETS_CSS_ROUTE', ASSETS_ROUTE.'css/');
 define('ASSETS_IMG_ROUTE', ASSETS_ROUTE.'img/'); 
 define('ASSETS_JS_ROUTE', ASSETS_ROUTE.'js/'); 
 define('CODE_ROUTE', 'code/' );
+define('BIN', 'bin/' );
 
 // Diseño por defecto de la aplicación.
 define('DEFAULT_LAYOUT', LAYOUT_ROUTE.'developer.php');

@@ -4,6 +4,7 @@ header('Content-Type: application/json');
 try {
     $filename = $_POST['filename'] ?? '';
     $content = $_POST['content'] ?? '';
+    $subfolder = $_POST['subfolder'] ?? ''; // Subcarpeta opcional del proyecto
 
     if (empty($filename) || empty($content)) {
         echo json_encode(['success' => false, 'error' => 'Filename and content are required']);
@@ -11,7 +12,16 @@ try {
     }
 
     // Asegurar que el directorio code existe
-    $dir = dirname(__DIR__) . DIRECTORY_SEPARATOR . rtrim(CODE_ROUTE, '/\\');
+    $baseDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . rtrim(CODE_ROUTE, '/\\');
+    
+    // Si hay subfolder, agregarlo al path
+    if (!empty($subfolder)) {
+        // Sanitizar subfolder para evitar directory traversal
+        $subfolder = str_replace(['..', '\\', '/'], '', $subfolder);
+        $dir = $baseDir . DIRECTORY_SEPARATOR . $subfolder;
+    } else {
+        $dir = $baseDir;
+    }
 
     if (!is_dir($dir)) {
         if (!mkdir($dir, 0777, true)) {
@@ -26,7 +36,18 @@ try {
         exit;
     }
 
+    // Normalizar barras en el nombre del archivo para el sistema operativo actual
+    $filename = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $filename);
     $filepath = $dir . DIRECTORY_SEPARATOR . $filename;
+
+    // Si el filename contiene subdirectorios, crearlos si no existen
+    $fileDir = dirname($filepath);
+    if (!is_dir($fileDir)) {
+        if (!mkdir($fileDir, 0777, true)) {
+            echo json_encode(['success' => false, 'error' => 'Failed to create subdirectory for file']);
+            exit;
+        }
+    }
 
     // Si el archivo existe, verificar que sea escribible
     if (file_exists($filepath) && !is_writable($filepath)) {

@@ -373,7 +373,10 @@ docker exec devsforge-container java -version
 docker exec devsforge-container php -v            # PHP
 docker exec devsforge-container python3 --version # Python
 docker exec devsforge-container java -version     # Java
+docker exec devsforge-container rustc --version   # Rust
+docker exec devsforge-container cargo --version   # Cargo
 docker exec devsforge-container pip list | grep xdevs  # xdevs.py
+docker exec devsforge-container ls -la /opt/xdevs.rs  # xdevs.rs
 ```
 
 ---
@@ -393,7 +396,9 @@ docker exec devsforge-container pip list | grep xdevs  # xdevs.py
    ✓ Install PHP + extensions
    ✓ Install Java
    ✓ Install Python 3
+   ✓ Install Rust (rustup) and Cargo
    ✓ Install xdevs.py
+   ✓ Install xdevs.rs
    ✓ Configure shared volume
    
 3. FOLDER PREPARATION
@@ -525,7 +530,10 @@ The image includes:
   - libapache2-mod-php
 - **Java**: OpenJDK (default-jdk)
 - **Python 3**: With pip installed
-- **xdevs.py**: DEVS Framework from GitHub
+- **Rust**: Latest stable version with Cargo (rustup)
+- **xdevs.py**: DEVS Framework for Python from GitHub
+- **xdevs.rs**: DEVS Framework for Rust cloned from GitHub (/opt/xdevs.rs)
+- **Build Tools**: build-essential, pkg-config, libssl-dev
 - **Tools**: git, curl, wget, unzip
 - **Time Zone**: America/Lima
 
@@ -559,6 +567,10 @@ devsforge/
 ├── code/                        ← SHARED VOLUME
 │   ├── Generator.java
 │   ├── generator.py
+│   ├── src/                     ← Rust files
+│   │   ├── generator.rs
+│   │   ├── processor.rs
+│   │   └── transducer.rs
 │   ├── processor.py
 │   ├── transducer.py
 │   └── ...

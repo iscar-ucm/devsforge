@@ -1,11 +1,12 @@
 <devsforge>
-  <metadata filename="GPT_Java.xml" date="2026-02-14T13:13:36.153Z"/>
-  <simulation codeLanguage="Java" className="GptJavaSimulation" description="Simulation Java GPT" typeSimulation="Sequential"/>
+  <metadata filename="GPT_Java.xml" date="2026-02-17T22:35:32.972Z"/>
+  <project codeFolder="GPT_Java" description="DEVS-GPT in Java"/>
+  <simulation codeLanguage="Java" className="GptJavaSimulationSequential" description="Simulation Java GPT" typeSimulation="Sequential"/>
   <atomics>
     <atomic id="3" name="Processor" description="Processor atomic model." codeLanguage="Java" x="410" y="90" width="130" height="80">
       <ports>
-        <port id="12" name="iIn" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="13" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="26" name="iIn" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="27" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare=""/>
@@ -20,9 +21,9 @@
     </atomic>
     <atomic id="6" name="Transducer" description="Transducer atomic model." codeLanguage="Java" x="240" y="90" width="130" height="80">
       <ports>
-        <port id="14" name="iArrived" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="15" name="iSolved" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="16" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="28" name="iArrived" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="29" name="iSolved" type="IN" description="" dataType="Job" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="30" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare="import java.util.LinkedList;&#10;import java.util.logging.Logger;"/>
@@ -37,8 +38,8 @@
     </atomic>
     <atomic id="2" name="Generator" description="Generator atomic model." codeLanguage="Java" x="50" y="90" width="130" height="80">
       <ports>
-        <port id="17" name="iStop" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
-        <port id="18" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="31" name="iStop" type="IN" description="" dataType="Job" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="32" name="oOut" type="OUT" description="" dataType="Job" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
       </ports>
       <code>
         <libraries declare=""/>
@@ -57,29 +58,29 @@
     <instances>
       <instance id="2" name="generator" description="Creates jobs at specific intervals." atomic-ref="Generator" x="38" y="40" width="130" height="80">
         <instance-ports>
-          <instance-port id="36" type="IN" name="iStop" index="0"/>
-          <instance-port id="37" type="OUT" name="oOut" index="0"/>
+          <instance-port id="37" type="IN" name="iStop" index="0"/>
+          <instance-port id="38" type="OUT" name="oOut" index="0"/>
         </instance-ports>
       </instance>
       <instance id="5" name="processor" description="" atomic-ref="Processor" x="310" y="40" width="130" height="80">
         <instance-ports>
-          <instance-port id="38" type="IN" name="iIn" index="0"/>
-          <instance-port id="39" type="OUT" name="oOut" index="0"/>
+          <instance-port id="39" type="IN" name="iIn" index="0"/>
+          <instance-port id="40" type="OUT" name="oOut" index="0"/>
         </instance-ports>
       </instance>
       <instance id="8" name="transducer" description="Observes the system" atomic-ref="Transducer" x="240" y="170" width="130" height="80">
         <instance-ports>
-          <instance-port id="40" type="IN" name="iArrived" index="0"/>
-          <instance-port id="41" type="IN" name="iSolved" index="1"/>
-          <instance-port id="42" type="OUT" name="oOut" index="0"/>
+          <instance-port id="41" type="IN" name="iArrived" index="0"/>
+          <instance-port id="42" type="IN" name="iSolved" index="1"/>
+          <instance-port id="43" type="OUT" name="oOut" index="0"/>
         </instance-ports>
       </instance>
     </instances>
     <coupled-connections>
-      <coupled-connection id="12" source-port-id="37" target-port-id="38" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
-      <coupled-connection id="20" source-port-id="39" target-port-id="41" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="480,61;480,268;220,268;220,218"/>
-      <coupled-connection id="21" source-port-id="42" target-port-id="36" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="420,193;420,150;10,150;10,63"/>
-      <coupled-connection id="29" source-port-id="37" target-port-id="40" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="220,63;220,193"/>
+      <coupled-connection id="12" source-port-id="38" target-port-id="39" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="22" source-port-id="40" target-port-id="42" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="480,61;480,268;220,268;220,218"/>
+      <coupled-connection id="23" source-port-id="43" target-port-id="37" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="420,193;420,150;10,150;10,63"/>
+      <coupled-connection id="36" source-port-id="38" target-port-id="41" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="220,63;220,193"/>
     </coupled-connections>
   </coupled>
 </devsforge>

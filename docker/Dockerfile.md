@@ -23,7 +23,7 @@ docker build -t devsforge-apache -f docker/Dockerfile .
 - `-f docker/Dockerfile`: Ubicación del Dockerfile
 - `.`: Contexto de build (carpeta actual = devsforge)
 
-**Nota**: La construcción puede tardar varios minutos la primera vez (descarga Ubuntu, instala Apache, PHP, Java, Python y xdevs.py).
+**Nota**: La construcción puede tardar varios minutos la primera vez (descarga Ubuntu, instala Apache, PHP, Java, Python, Rust y sus respectivos frameworks DEVS: xdevs.py y xdevs.rs).
 
 ---
 
@@ -159,8 +159,17 @@ docker exec devsforge-container python3 --version
 # Java
 docker exec devsforge-container java -version
 
+# Rust
+docker exec devsforge-container rustc --version
+
+# Cargo
+docker exec devsforge-container cargo --version
+
 # xdevs.py
 docker exec devsforge-container pip list | grep xdevs
+
+# xdevs.rs (verificar que el repositorio existe)
+docker exec devsforge-container ls -la /opt/xdevs.rs
 ```
 
 ### Ver archivos en el contenedor
@@ -221,7 +230,10 @@ La imagen Docker incluye:
   - libapache2-mod-php
 - **Java**: OpenJDK (default-jdk)
 - **Python 3**: Con pip
-- **xdevs.py**: Framework instalado desde GitHub
+- **xdevs.py**: Framework DEVS instalado desde GitHub
+- **Rust**: Última versión estable con Cargo (rustup)
+- **xdevs.rs**: Framework DEVS para Rust clonado desde GitHub (/opt/xdevs.rs)
+- **Herramientas de compilación**: build-essential, pkg-config, libssl-dev
 - **Herramientas**: git, curl, wget, unzip
 
 ---
@@ -316,7 +328,9 @@ docker system prune -a
 5. **Archivos iniciales**: En la primera ejecución, los archivos se copiarán automáticamente. Verifica los logs si no aparecen: `docker logs -f devsforge-container`
 6. **Sincronización bidireccional**: Los cambios en `C:\devsforge\code` se reflejan en `/var/www/html/devsforge/code` del contenedor y viceversa en tiempo real.
 7. **Carpeta docker**: Esta carpeta NO se copia al contenedor, evitando duplicación innecesaria.
-8. **Actualizaciones**: Cada vez que reconstruyas la imagen, se instalará la última versión de xdevs.py desde GitHub.
+8. **Actualizaciones**: Cada vez que reconstruyas la imagen, se instalará la última versión de xdevs.py y xdevs.rs desde GitHub.
+9. **Rust y Cargo**: Configurados para funcionar con el usuario www-data. Los proyectos Rust pueden usar xdevs.rs como dependencia local desde `/opt/xdevs.rs`.
+10. **Lenguajes soportados**: La imagen ahora soporta completamente Java, Python y Rust con sus respectivos frameworks DEVS.
 
 ---
 

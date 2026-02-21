@@ -7,7 +7,7 @@ $content = <<<'HTML'
     
     <div class="section">
         <h3>1. Introduction to DEVSFORGE Simulation</h3>
-        <p>The DEVSFORGE simulation engine allows you to execute your DEVS models and observe their behavior over time. This guide will help you understand how to configure, run, and analyze simulations using both Java and Python code generation.</p>
+        <p>The DEVSFORGE simulation engine allows you to execute your DEVS models and observe their behavior over time. This guide will help you understand how to configure, run, and analyze simulations using Java, Python, and Rust code generation.</p>
         
         <h4>1.1 Simulation Workflow Overview</h4>
         <ol>
@@ -32,7 +32,8 @@ $content = <<<'HTML'
         <h4>2.2 System Requirements</h4>
         <ul>
             <li><strong>For Java Simulations:</strong> Java Development Kit (JDK) installed and configured</li>
-            <li><strong>For Python Simulations:</strong> Python 3.x with xDEVS library installed</li>
+            <li><strong>For Python Simulations:</strong> Python 3.x with xdevs.py library installed</li>
+            <li><strong>For Rust Simulations:</strong> Rust toolchain (rustc and cargo) with xdevs.rs library configured</li>
             <li>Server properly configured (XAMPP or similar)</li>
         </ul>
     </div>
@@ -43,9 +44,9 @@ $content = <<<'HTML'
         <h4>3.1 Code Tab Interface</h4>
         <p>The Code Tab allows you to define the behavioral implementation of your atomic models:</p>
         <ul>
-            <li><strong>Language Selection:</strong> Choose between Java or Python</li>
+            <li><strong>Language Selection:</strong> Choose between Java, Python, or Rust</li>
             <li><strong>Method Editors:</strong> Define code for each DEVS function</li>
-            <li><strong>Syntax Highlighting:</strong> CodeMirror editor with proper syntax support</li>
+            <li><strong>Syntax Highlighting:</strong> CodeMirror editor with proper syntax support for all languages</li>
         </ul>
 
         <h4>3.2 DEVS Methods</h4>
@@ -100,7 +101,7 @@ $content = <<<'HTML'
 
         <h4>4.2 Configuration Parameters</h4>
         <ul>
-            <li><strong>Code Language:</strong> Select Java or Python for code generation</li>
+            <li><strong>Code Language:</strong> Select Java, Python, or Rust for code generation</li>
             <li><strong>Coupled Name:</strong> Name of the main coupled class (required)</li>
             <li><strong>Description:</strong> Optional description of the simulation</li>
             <li><strong>Simulation Type:</strong> Sequential or Parallel execution mode</li>
@@ -136,7 +137,7 @@ $content = <<<'HTML'
         <h4>5.3 Run Simulation Button</h4>
         <ul>
             <li>Generates the simulation code</li>
-            <li>Compiles (for Java) or validates (for Python)</li>
+            <li>Compiles (for Java and Rust) or validates (for Python)</li>
             <li>Executes the simulation</li>
             <li>Displays results in a modal window</li>
         </ul>
@@ -161,7 +162,7 @@ $content = <<<'HTML'
 
         <h4>Step 2: Configure Simulation</h4>
         <ol>
-            <li>Select the <strong>Code Language</strong> (Java or Python)</li>
+            <li>Select the <strong>Code Language</strong> (Java, Python, or Rust)</li>
             <li>Enter a <strong>Coupled Name</strong> (e.g., "GPT", "MySimulation")</li>
             <li>Optionally add a description</li>
             <li>Select <strong>Simulation Type</strong></li>
@@ -247,10 +248,22 @@ $content = <<<'HTML'
         <h4>9.2 Python Code Generation</h4>
         <ul>
             <li>Generates a class extending <code>Coupled</code></li>
-            <li>Uses xdevs Python library</li>
+            <li>Uses xdevs.py library</li>
             <li>Snake_case naming convention for files and methods</li>
             <li>Main block with Coordinator for execution</li>
             <li>Files saved with <code>.py</code> extension</li>
+        </ul>
+
+        <h4>9.3 Rust Code Generation</h4>
+        <ul>
+            <li>Generates a struct-based implementation with <code>Coupled</code> trait</li>
+            <li>Uses xdevs.rs framework from GitHub</li>
+            <li>All files saved in <code>src/</code> subdirectory following Cargo conventions</li>
+            <li>Snake_case naming convention for files and functions</li>
+            <li>Generates <code>Cargo.toml</code> configuration file automatically</li>
+            <li>Main function with <code>Coordinator</code> for execution</li>
+            <li>Files saved with <code>.rs</code> extension</li>
+            <li>Compiled and executed using <code>cargo run</code></li>
         </ul>
     </div>
 

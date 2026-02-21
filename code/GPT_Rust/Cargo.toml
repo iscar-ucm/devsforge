@@ -1,0 +1,11 @@
+[package]
+name = "gpt_rust_simulation_sequential"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "gpt_rust_simulation_sequential"
+path = "src/gpt_rust_simulation_sequential.rs"
+
+[dependencies]
+xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }

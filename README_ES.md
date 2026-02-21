@@ -373,7 +373,10 @@ docker exec devsforge-container java -version
 docker exec devsforge-container php -v            # PHP
 docker exec devsforge-container python3 --version # Python
 docker exec devsforge-container java -version     # Java
+docker exec devsforge-container rustc --version   # Rust
+docker exec devsforge-container cargo --version   # Cargo
 docker exec devsforge-container pip list | grep xdevs  # xdevs.py
+docker exec devsforge-container ls -la /opt/xdevs.rs  # xdevs.rs
 ```
 
 ---
@@ -393,7 +396,9 @@ docker exec devsforge-container pip list | grep xdevs  # xdevs.py
    ✓ Instala PHP + extensiones
    ✓ Instala Java
    ✓ Instala Python 3
+   ✓ Instala Rust (rustup) y Cargo
    ✓ Instala xdevs.py
+   ✓ Instala xdevs.rs
    ✓ Configura volumen compartido
    
 3. PREPARACIÓN DE CARPETAS
@@ -525,7 +530,10 @@ La imagen incluye:
   - libapache2-mod-php
 - **Java**: OpenJDK (default-jdk)
 - **Python 3**: Con pip instalado
-- **xdevs.py**: Framework DEVS desde GitHub
+- **Rust**: Última versión estable con Cargo (rustup)
+- **xdevs.py**: Framework DEVS para Python desde GitHub
+- **xdevs.rs**: Framework DEVS para Rust clonado desde GitHub (/opt/xdevs.rs)
+- **Herramientas de compilación**: build-essential, pkg-config, libssl-dev
 - **Herramientas**: git, curl, wget, unzip
 - **Zona horaria**: America/Lima
 
@@ -559,6 +567,10 @@ devsforge/
 ├── code/                        ← VOLUMEN COMPARTIDO
 │   ├── Generator.java
 │   ├── generator.py
+│   ├── src/                     ← Archivos Rust
+│   │   ├── generator.rs
+│   │   ├── processor.rs
+│   │   └── transducer.rs
 │   ├── processor.py
 │   ├── transducer.py
 │   └── ...

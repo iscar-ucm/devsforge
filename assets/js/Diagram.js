@@ -21,6 +21,11 @@ export class Diagram {
     #tooltipElement = null; // Elemento DOM del tooltip de error
     #selectedEdgeWithTooltip = null; // Arista seleccionada actualmente
     #tooltipShownForCurrentEdge = false; // Si el tooltip ya fue mostrado para la selección actual
+    #projectData = {
+        fileName: 'Undefined',
+        codeFolder: '',
+        description: ''
+    }; // Datos del proyecto
 
     constructor(container, attrDiagram = {}) {
         if (!mxClient.isBrowserSupported()) {
@@ -59,6 +64,62 @@ export class Diagram {
         this.#graph.getSelectionModel().addListener(mxEvent.CHANGE, this.#handleSelectionChange.bind(this));
         this.#graph.setConstrainChildren(true);
         this.#graph.setAllowDanglingEdges(false);
+        this.#setupProjectForm();
+    }
+
+    #setupProjectForm() {
+        // Inicializar el campo File Name con el valor actual
+        this.updateProjectFileName();
+        
+        // Configurar botón Save del proyecto
+        document.getElementById('project-save').onclick = async () => {
+            const codeFolder = document.getElementById('project-code-folder').value.trim();
+            const description = document.getElementById('project-description').value;
+            
+            // Si hay un valor en Code Folder, crear la carpeta
+            if (codeFolder) {
+                try {
+                    const response = await fetch('structure_create_folder', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: `subfolder=${encodeURIComponent(codeFolder)}`
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (!data.success) {
+                        this.#showErrorMessage(`Error creating folder: ${data.error}`);
+                        return;
+                    }
+                    
+                    // Mostrar mensaje informativo sobre la carpeta
+                    const folderMsg = data.exists 
+                        ? `Folder "${data.path}" already exists.` 
+                        : `Folder "${data.path}" created successfully.`;
+                    
+                    this.#projectData.codeFolder = codeFolder;
+                    this.#projectData.description = description;
+                    
+                    this.#showSuccessMessage(`Project properties saved successfully. ${folderMsg}`);
+                } catch (error) {
+                    console.error('Error creating folder:', error);
+                    this.#showErrorMessage('Error creating folder. Check console for details.');
+                }
+            } else {
+                // Sin carpeta específica, solo guardar datos
+                this.#projectData.codeFolder = '';
+                this.#projectData.description = description;
+                this.#showSuccessMessage('Project properties saved successfully.');
+            }
+        };
+        
+        // Configurar botón Reset del proyecto
+        document.getElementById('project-reset').onclick = () => {
+            document.getElementById('project-code-folder').value = this.#projectData.codeFolder;
+            document.getElementById('project-description').value = this.#projectData.description;
+            
+            this.#showSuccessMessage('Project properties have been reset to their previous saved state.');
+        };
     }
 
     #handleSelectionChange() {
@@ -227,6 +288,9 @@ export class Diagram {
 
         // Inicializar editores de código
         this.#initCodeEditors(atomic);
+        
+        // Actualizar las etiquetas y visibilidad de cards según el lenguaje actual
+        this.#updateLanguageSpecificLabels(atomic.getCodeLanguage());
     }
 
     #showPortView(port) {
@@ -652,7 +716,11 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     #initOrUpdateEditor(elementId, value, readOnly = false) {
         const atomic = this.getSelectedAtomic();
         const language = atomic ? atomic.getCodeLanguage() : 'Java';
-        const mode = language === 'Python' ? 'python' : 'text/x-java';
+        
+        // Determinar modo del editor según lenguaje
+        let mode = 'text/x-java'; // Default Java
+        if (language === 'Python') mode = 'python';
+        else if (language === 'Rust') mode = 'rust';
         
         if (this.#codeEditors[elementId]) {
             this.#codeEditors[elementId].setValue(value);
@@ -728,6 +796,17 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         const editImpDeltextBtn = document.getElementById('edit-imp-deltext');
         const editImpLambdaBtn = document.getElementById('edit-imp-lambda');
         const viewCodeBtn = document.getElementById('code-view');
+        const initializeCard = document.getElementById('initialize-card');
+        const exitCard = document.getElementById('exit-card');
+        
+        // Mostrar/ocultar cards de initialize y exit según el lenguaje
+        if (language === 'Rust') {
+            if (initializeCard) initializeCard.style.display = 'none';
+            if (exitCard) exitCard.style.display = 'none';
+        } else {
+            if (initializeCard) initializeCard.style.display = '';
+            if (exitCard) exitCard.style.display = '';
+        }
         
         if (language === 'Python') {
             if (lambdaHeader) lambdaHeader.textContent = 'Method lambdaf';
@@ -766,6 +845,45 @@ self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.deltext(e, self)
                     const pythonLambda = `# lambdaf implementation for Python
 self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.lambdaf(self)`;
                     this.#codeEditors['lambda-body'].setValue(pythonLambda);
+                }
+            }
+        } else if (language === 'Rust') {
+            if (lambdaHeader) lambdaHeader.textContent = 'Method lambda';
+            if (generateImpBtn) generateImpBtn.textContent = 'Generate new rust implementation file';
+            if (generateImpDeltextBtn) generateImpDeltextBtn.textContent = 'Generate new rust implementation file';
+            if (generateImpLambdaBtn) generateImpLambdaBtn.textContent = 'Generate new rust implementation file';
+            if (editImpBtn) editImpBtn.textContent = 'Edit current rust implementation file';
+            if (editImpDeltextBtn) editImpDeltextBtn.textContent = 'Edit current rust implementation file';
+            if (editImpLambdaBtn) editImpLambdaBtn.textContent = 'Edit current rust implementation file';
+            if (viewCodeBtn) viewCodeBtn.textContent = 'View Rust Code';
+            
+            // Actualizar el contenido de los métodos para Rust
+            const atomicRust = this.getSelectedAtomic();
+            if (atomicRust) {
+                // Actualizar el campo declare de deltext para Rust
+                if (this.#codeEditors['deltext-declare']) {
+                    this.#codeEditors['deltext-declare'].setValue('e: f64');
+                }
+                
+                // Actualizar deltint para Rust
+                if (this.#codeEditors['deltint-body']) {
+                    const rustDeltint = `// deltint implementation for Rust
+${this.#convertClassNameToSnakeCase(atomicRust.getName())}_imp::delta_int(self);`;
+                    this.#codeEditors['deltint-body'].setValue(rustDeltint);
+                }
+                
+                // Actualizar deltext para Rust
+                if (this.#codeEditors['deltext-body']) {
+                    const rustDeltext = `// deltext implementation for Rust
+${this.#convertClassNameToSnakeCase(atomicRust.getName())}_imp::delta_ext(self, e);`;
+                    this.#codeEditors['deltext-body'].setValue(rustDeltext);
+                }
+                
+                // Actualizar lambda para Rust
+                if (this.#codeEditors['lambda-body']) {
+                    const rustLambda = `// lambda implementation for Rust
+${this.#convertClassNameToSnakeCase(atomicRust.getName())}_imp::lambda(self);`;
+                    this.#codeEditors['lambda-body'].setValue(rustLambda);
                 }
             }
         } else {
@@ -811,7 +929,11 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         
         // Actualizar el modo de CodeMirror para todos los editores
         for (const editorId in this.#codeEditors) {
-            this.#codeEditors[editorId].setOption('mode', language === 'Python' ? 'python' : 'text/x-java');
+            let mode = 'text/x-java'; // Default Java
+            if (language === 'Python') mode = 'python';
+            else if (language === 'Rust') mode = 'rust';
+            
+            this.#codeEditors[editorId].setOption('mode', mode);
             this.#codeEditors[editorId].setOption('lineWrapping', false); // Asegurar que el scroll horizontal esté habilitado
             this.#codeEditors[editorId].setOption('scrollbarStyle', 'native'); // Asegurar que las barras de desplazamiento sean visibles
         }
@@ -819,6 +941,24 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
 
     // Método público para mostrar el código generado
     viewGeneratedCode(atomic) {
+        // Actualizar el código del atomic con los valores actuales de los editores antes de generar
+        const parts = Atomic.codeParts;
+        
+        for (const part of parts) {
+            const declareId = `${part}-declare`;
+            if (this.#codeEditors[declareId]) {
+                const declareValue = this.#codeEditors[declareId].getValue();
+                atomic.setCode(part, 'declare', declareValue);
+            }
+            if (part !== 'attributes' && part !== 'libraries') {
+                const bodyId = `${part}-body`;
+                if (this.#codeEditors[bodyId]) {
+                    const bodyValue = this.#codeEditors[bodyId].getValue();
+                    atomic.setCode(part, 'body', bodyValue);
+                }
+            }
+        }
+        
         const generatedCode = atomic.generateCode();
         const viewerElement = document.getElementById('generated-code');
         const language = atomic.getCodeLanguage();
@@ -827,9 +967,14 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             viewerElement.removeChild(viewerElement.firstChild);
         }
         
+        // Determinar modo del editor según lenguaje
+        let editorMode = 'text/x-java'; // Default Java
+        if (language === 'Python') editorMode = 'python';
+        else if (language === 'Rust') editorMode = 'rust';
+        
         const codeViewer = CodeMirror(viewerElement, {
             value: generatedCode,
-            mode: language === 'Python' ? 'python' : 'text/x-java',
+            mode: editorMode,
             lineNumbers: true,
             readOnly: true,
             theme: 'default',
@@ -848,14 +993,24 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         
         codeViewModal.show();
         
-        // Generar nombre del archivo
-        const fileExtension = language === 'Python' ? '.py' : '.java';
-        const fileName = language === 'Python' ? 
-            `${this.#convertClassNameToSnakeCase(atomic.getName())}${fileExtension}` : 
-            `${atomic.getName()}${fileExtension}`;
+        // Generar nombre del archivo según lenguaje
+        let fileExtension = '.java';
+        let fileName = atomic.getName();
+        let baseTitle = 'Generated Java Code';
+        
+        if (language === 'Python') {
+            fileExtension = '.py';
+            fileName = this.#convertClassNameToSnakeCase(atomic.getName());
+            baseTitle = 'Generated Python Code';
+        } else if (language === 'Rust') {
+            fileExtension = '.rs';
+            fileName = this.#convertClassNameToSnakeCase(atomic.getName());
+            baseTitle = 'Generated Rust Code';
+        }
+        
+        fileName = `${fileName}${fileExtension}`;
         
         // Actualizar el título del modal con nombre del archivo
-        const baseTitle = language === 'Python' ? 'Generated Python Code' : 'Generated Java Code';
         document.getElementById('codeViewModalLabel').textContent = `${baseTitle} - ${fileName}`;
         
         // Configurar el botón de copiar
@@ -1750,6 +1905,65 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         successModal.show();
     }
 
+    #showErrorMessage(message) {
+        console.error(message);
+        alert(message);
+    }
+
+    // Métodos para manejar datos del proyecto
+    getProjectData() {
+        // Leer los valores actuales del formulario para asegurar sincronización
+        const codeFolderInput = document.getElementById('project-code-folder');
+        const descriptionInput = document.getElementById('project-description');
+        
+        return {
+            fileName: this.#projectData.fileName,
+            codeFolder: codeFolderInput ? codeFolderInput.value.trim() : this.#projectData.codeFolder,
+            description: descriptionInput ? descriptionInput.value : this.#projectData.description
+        };
+    }
+
+    setProjectData(data) {
+        if (data.fileName !== undefined) {
+            this.#projectData.fileName = data.fileName;
+        }
+        if (data.codeFolder !== undefined) {
+            this.#projectData.codeFolder = data.codeFolder;
+            const codeFolderInput = document.getElementById('project-code-folder');
+            if (codeFolderInput) {
+                codeFolderInput.value = data.codeFolder;
+            }
+        }
+        if (data.description !== undefined) {
+            this.#projectData.description = data.description;
+            const descriptionInput = document.getElementById('project-description');
+            if (descriptionInput) {
+                descriptionInput.value = data.description;
+            }
+        }
+        this.updateProjectFileName();
+    }
+
+    updateProjectFileName() {
+        const fileNameElement = document.getElementById('file-name-display');
+        if (fileNameElement) {
+            const textSpan = fileNameElement.querySelector('.file-name-text');
+            const displayText = textSpan ? textSpan.textContent : 'File name: Undefined';
+            const fileName = displayText.replace('File name: ', '').trim();
+            this.#projectData.fileName = fileName;
+            document.getElementById('project-file-name').value = fileName;
+        }
+    }
+
+    getProjectCodeFolder() {
+        // Leer el valor actual del campo del formulario para asegurar que está sincronizado
+        const codeFolderInput = document.getElementById('project-code-folder');
+        if (codeFolderInput) {
+            return codeFolderInput.value.trim();
+        }
+        return this.#projectData.codeFolder || '';
+    }
+
     // Método para limpiar el diagrama
     clear() {
         const graph = this.#graph;
@@ -1770,6 +1984,23 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             // Limpiar los editores de código
             for (let editorId in this.#codeEditors) {
                 this.#codeEditors[editorId].setValue('');
+            }
+            
+            // Resetear datos del proyecto
+            this.#projectData = {
+                fileName: 'Undefined',
+                codeFolder: '',
+                description: ''
+            };
+            
+            // Actualizar formulario del proyecto
+            const codeFolderInput = document.getElementById('project-code-folder');
+            const descriptionInput = document.getElementById('project-description');
+            if (codeFolderInput) {
+                codeFolderInput.value = '';
+            }
+            if (descriptionInput) {
+                descriptionInput.value = '';
             }
             
             // Mostrar la vista por defecto
