@@ -13,6 +13,7 @@ RUN apt-get update && apt-get install -y \
     php-mbstring \
     php-xml \
     default-jdk \
+    maven \
     python3 \
     python3-pip \
     git \
@@ -32,6 +33,16 @@ RUN ln -fs /usr/share/zoneinfo/America/Lima /etc/localtime && \
 # Instalar xdevs.py desde el repositorio
 RUN pip3 install --upgrade pip setuptools wheel && \
     pip3 install git+https://github.com/iscar-ucm/xdevs.py.git
+
+# Instalar xDEVS para Java desde el repositorio
+# Clonar, compilar con Maven y copiar el JAR a /opt/xdevs-java
+RUN git clone https://github.com/iscar-ucm/xdevs.git /tmp/xdevs-java && \
+    cd /tmp/xdevs-java && \
+    mvn clean package -DskipTests && \
+    mkdir -p /opt/xdevs-java && \
+    find target -name "xdevs*.jar" -not -name "*-sources.jar" -not -name "*-javadoc.jar" -exec cp {} /opt/xdevs-java/xdevs.jar \; && \
+    cd / && \
+    rm -rf /tmp/xdevs-java
 
 # Actualizar certificados CA para evitar problemas con SSL
 RUN apt-get update && apt-get install -y ca-certificates wget && \
@@ -98,6 +109,12 @@ COPY --chown=www-data:www-data lib /var/www/html/devsforge/lib
 COPY --chown=www-data:www-data code /var/www/html/devsforge/code
 COPY --chown=www-data:www-data *.php /var/www/html/devsforge/
 COPY --chown=www-data:www-data .htaccess /var/www/html/devsforge/.htaccess
+
+# Crear carpeta bin y copiar el JAR de xDEVS
+RUN mkdir -p /var/www/html/devsforge/bin && \
+    cp /opt/xdevs-java/xdevs.jar /var/www/html/devsforge/bin/xdevs.jar && \
+    chown www-data:www-data /var/www/html/devsforge/bin/xdevs.jar && \
+    chmod 644 /var/www/html/devsforge/bin/xdevs.jar
 
 # Dar permisos correctos para la aplicación
 RUN chown -R www-data:www-data /var/www/html/devsforge && \

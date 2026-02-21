@@ -534,10 +534,14 @@ The image includes:
   - php-mbstring
   - php-xml
   - libapache2-mod-php
-- **Java**: OpenJDK (default-jdk)
+- **Java**: OpenJDK (default-jdk) + Maven
+- **xDEVS for Java**: DEVS Framework compiled from GitHub
+  - Repository: https://github.com/iscar-ucm/xdevs
+  - Compiled with Maven during build
+  - JAR located at: `/var/www/html/devsforge/bin/xdevs.jar`
 - **Python 3**: With pip installed
-- **Rust**: Latest stable version with Cargo (rustup)
 - **xdevs.py**: DEVS Framework for Python from GitHub
+- **Rust**: Latest stable version with Cargo (rustup)
 - **xdevs.rs**: DEVS Framework for Rust cloned from GitHub (/opt/xdevs.rs)
 - **Build Tools**: build-essential, pkg-config, libssl-dev
 - **Tools**: git, curl, wget, unzip
@@ -568,6 +572,9 @@ devsforge/
 │   ├── css/
 │   ├── img/
 │   ├── js/
+│
+├── bin/                         ← Binaries (xdevs.jar)
+│   └── README.md
 │   └── fonts/
 │
 ├── code/                        ← SHARED VOLUME

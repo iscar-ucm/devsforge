@@ -159,6 +159,12 @@ docker exec devsforge-container python3 --version
 # Java
 docker exec devsforge-container java -version
 
+# Maven
+docker exec devsforge-container mvn -version
+
+# xDEVS para Java (verificar JAR)
+docker exec devsforge-container ls -lh /var/www/html/devsforge/bin/xdevs.jar
+
 # Rust
 docker exec devsforge-container rustc --version
 
@@ -228,7 +234,11 @@ La imagen Docker incluye:
   - php-mbstring
   - php-xml
   - libapache2-mod-php
-- **Java**: OpenJDK (default-jdk)
+- **Java**: OpenJDK (default-jdk) + Maven
+- **xDEVS para Java**: Framework DEVS compilado desde GitHub
+  - Compilado con Maven durante el build
+  - JAR ubicado en: `/var/www/html/devsforge/bin/xdevs.jar`
+  - Repositorio: https://github.com/iscar-ucm/xdevs
 - **Python 3**: Con pip
 - **xdevs.py**: Framework DEVS instalado desde GitHub
 - **Rust**: Última versión estable con Cargo (rustup)
@@ -249,6 +259,7 @@ La imagen Docker incluye:
 /var/www/html/devsforge/
 ├── app/
 ├── assets/
+├── bin/            # Contiene xdevs.jar para Java
 ├── code/           # VOLUME - Sincronizado con máquina base (pre-poblado con archivos iniciales)
 ├── layout/
 ├── lib/
