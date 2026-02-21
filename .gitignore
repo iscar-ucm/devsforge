@@ -57,7 +57,8 @@ env/
 .classpath
 .project
 .settings/
-bin/
+bin/*
+!bin/README.md
 target/
 .gradle/
 *.iml
