@@ -1,21 +1,21 @@
 # ============================================================================
-# Script para construir y ejecutar Docker - devsforge
-# Plataforma: Windows PowerShell 5.1+
+# Script to build and run Docker - devsforge
+# Platform: Windows PowerShell 5.1+
 # 
-# NOTA: Ejecutar con: powershell -ExecutionPolicy RemoteSigned -File run_devsforge.ps1
-#       O usar: run_devsforge_init.cmd (recomendado)
+# NOTE: Run with: powershell -ExecutionPolicy RemoteSigned -File run_devsforge.ps1
+#       Or use: run_devsforge_init.cmd (recommended)
 # ============================================================================
 
-# CONFIGURACION - Modificar estas variables segun sea necesario
+# CONFIGURATION - Modify these variables as needed
 $CONTAINER_NAME = "devsforge-container"
 $IMAGE_NAME = "devsforge-apache"
 $DOCKER_PORT = "8090"
 $HOST_PORT = "80"
-$SHARED_FOLDER = "C:\devsforge\code"  # Cambiar esta ruta si es necesario
+$SHARED_FOLDER = "C:\devsforge\code"  # Change this path if necessary
 $CONTAINER_PATH = "/var/www/html/devsforge/code"
 # ============================================================================
 
-# Funcion para logging con timestamp
+# Function for logging with timestamp
 function Log-Message {
     param(
         [string]$Message,
@@ -32,131 +32,131 @@ function Log-Message {
     }
 }
 
-Log-Message "Iniciando DEVSFORGE - Docker Build & Run Script" "INFO"
+Log-Message "Starting DEVSFORGE - Docker Build & Run Script" "INFO"
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "         DEVSFORGE - Docker Build & Run Script" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host ""
 
-# Verificar que Docker esta instalado
-Log-Message "Verificando que Docker esta instalado..." "INFO"
+# Verify that Docker is installed
+Log-Message "Verifying that Docker is installed..." "INFO"
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-    Log-Message "Docker no esta instalado o no esta en el PATH" "ERROR"
-    Write-Host "  Descarga Docker desde: https://www.docker.com/products/docker-desktop" -ForegroundColor Red
+    Log-Message "Docker is not installed or is not in the PATH" "ERROR"
+    Write-Host "  Download Docker from: https://www.docker.com/products/docker-desktop" -ForegroundColor Red
     Write-Host ""
     exit 1
 }
-Log-Message "Docker encontrado correctamente" "SUCCESS"
+Log-Message "Docker found correctly" "SUCCESS"
 Write-Host ""
 
 # ============================================================================
-# PASO 1: Navegar a la carpeta raiz del proyecto
+# STEP 1: Navigate to project root folder
 # ============================================================================
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Log-Message "PASO 1: Navegando a la carpeta raiz del proyecto..." "INFO"
+Log-Message "STEP 1: Navigating to project root folder..." "INFO"
 Write-Host "============================================================" -ForegroundColor Cyan
 
 try {
     $scriptDir = Split-Path -Parent -Path $MyInvocation.MyCommand.Definition
     Set-Location -Path $scriptDir
-    Log-Message "Ubicacion actual: $(Get-Location)" "SUCCESS"
+    Log-Message "Current location: $(Get-Location)" "SUCCESS"
 }
 catch {
-    Log-Message "Error al navegar a la carpeta: $_" "ERROR"
+    Log-Message "Error navigating to folder: $_" "ERROR"
     exit 1
 }
 Write-Host ""
 
 # ============================================================================
-# PASO 2: Construir la imagen Docker
+# STEP 2: Build Docker image
 # ============================================================================
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Log-Message "PASO 2: Construyendo la imagen Docker..." "INFO"
+Log-Message "STEP 2: Building Docker image..." "INFO"
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "  Nombre: $IMAGE_NAME" -ForegroundColor Yellow
+Write-Host "  Name: $IMAGE_NAME" -ForegroundColor Yellow
 Write-Host "  Dockerfile: docker/Dockerfile" -ForegroundColor Yellow
-Write-Host "  Contexto: $(Get-Location)" -ForegroundColor Yellow
-Write-Host "  Nota: La construccion puede tardar varios minutos..." -ForegroundColor Yellow
+Write-Host "  Context: $(Get-Location)" -ForegroundColor Yellow
+Write-Host "  Note: Build may take several minutes..." -ForegroundColor Yellow
 Write-Host ""
 
 try {
     docker build -t $IMAGE_NAME -f docker/Dockerfile .
     if ($LASTEXITCODE -ne 0) {
-        Log-Message "Error al construir la imagen Docker" "ERROR"
+        Log-Message "Error building Docker image" "ERROR"
         exit 1
     }
-    Log-Message "Imagen Docker construida exitosamente" "SUCCESS"
+    Log-Message "Docker image built successfully" "SUCCESS"
 }
 catch {
-    Log-Message "Error durante el build: $_" "ERROR"
+    Log-Message "Error during build: $_" "ERROR"
     exit 1
 }
 Write-Host ""
 
 # ============================================================================
-# PASO 3: Limpiar la carpeta devsforge
+# STEP 3: Clean devsforge folder
 # ============================================================================
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Log-Message "PASO 3: Preparando la carpeta compartida..." "INFO"
+Log-Message "STEP 3: Preparing shared folder..." "INFO"
 Write-Host "============================================================" -ForegroundColor Cyan
 
-Log-Message "Eliminando carpeta anterior (si existe)..." "INFO"
+Log-Message "Removing previous folder (if exists)..." "INFO"
 try {
     $parentFolder = Split-Path -Parent -Path $SHARED_FOLDER
     Remove-Item -Path $parentFolder -Recurse -Force -ErrorAction SilentlyContinue
-    Log-Message "Carpeta eliminada" "SUCCESS"
+    Log-Message "Folder removed" "SUCCESS"
 }
 catch {
-    Log-Message "Error al eliminar (continuando): $_" "WARNING"
+    Log-Message "Error removing (continuing): $_" "WARNING"
 }
 
-Log-Message "Creando carpeta $SHARED_FOLDER..." "INFO"
+Log-Message "Creating folder $SHARED_FOLDER..." "INFO"
 try {
     New-Item -ItemType Directory -Path $SHARED_FOLDER -Force | Out-Null
-    Log-Message "Carpeta creada exitosamente" "SUCCESS"
+    Log-Message "Folder created successfully" "SUCCESS"
 }
 catch {
-    Log-Message "Error al crear la carpeta: $_" "ERROR"
+    Log-Message "Error creating folder: $_" "ERROR"
     exit 1
 }
 Write-Host ""
 
 # ============================================================================
-# PASO 4: Ejecutar el contenedor Docker
+# STEP 4: Run Docker container
 # ============================================================================
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Log-Message "PASO 4: Iniciando el contenedor Docker..." "INFO"
+Log-Message "STEP 4: Starting Docker container..." "INFO"
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "  Nombre: $CONTAINER_NAME" -ForegroundColor Yellow
-Write-Host "  Puerto: $DOCKER_PORT (acceso: http://localhost:$DOCKER_PORT/devsforge)" -ForegroundColor Yellow
-Write-Host "  Volumen: $SHARED_FOLDER -> $CONTAINER_PATH" -ForegroundColor Yellow
+Write-Host "  Name: $CONTAINER_NAME" -ForegroundColor Yellow
+Write-Host "  Port: $DOCKER_PORT (access: http://localhost:$DOCKER_PORT/devsforge)" -ForegroundColor Yellow
+Write-Host "  Volume: $SHARED_FOLDER -> $CONTAINER_PATH" -ForegroundColor Yellow
 Write-Host ""
 
 try {
     docker run -d -p ${DOCKER_PORT}:${HOST_PORT} --name $CONTAINER_NAME -v "${SHARED_FOLDER}:${CONTAINER_PATH}" $IMAGE_NAME
     if ($LASTEXITCODE -ne 0) {
-        Log-Message "Error al ejecutar el contenedor" "ERROR"
+        Log-Message "Error running container" "ERROR"
         exit 1
     }
-    Log-Message "Contenedor iniciado exitosamente" "SUCCESS"
+    Log-Message "Container started successfully" "SUCCESS"
 }
 catch {
-    Log-Message "Error al ejecutar el contenedor: $_" "ERROR"
+    Log-Message "Error running container: $_" "ERROR"
     exit 1
 }
 Write-Host ""
 
 # ============================================================================
-# PASO 5: Verificacion final
+# STEP 5: Final verification
 # ============================================================================
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Log-Message "PASO 5: Verificando estado del contenedor..." "INFO"
+Log-Message "STEP 5: Verifying container status..." "INFO"
 Write-Host "============================================================" -ForegroundColor Cyan
 
 Start-Sleep -Seconds 2
@@ -164,37 +164,37 @@ Start-Sleep -Seconds 2
 try {
     $containerStatus = docker ps --filter "name=$CONTAINER_NAME" --format "{{.Status}}"
     if ($containerStatus) {
-        Log-Message "Estado del contenedor: $containerStatus" "SUCCESS"
+        Log-Message "Container status: $containerStatus" "SUCCESS"
     }
     else {
-        Log-Message "El contenedor no esta en ejecucion. Verificando logs..." "WARNING"
+        Log-Message "Container is not running. Checking logs..." "WARNING"
         docker logs $CONTAINER_NAME
         exit 1
     }
 }
 catch {
-    Log-Message "Error al verificar estado: $_" "WARNING"
+    Log-Message "Error verifying status: $_" "WARNING"
 }
 Write-Host ""
 
 # ============================================================================
-# Resumen Final
+# Final Summary
 # ============================================================================
 
 Write-Host "============================================================" -ForegroundColor Green
-Write-Host "         PROCESO COMPLETADO EXITOSAMENTE" -ForegroundColor Green
+Write-Host "         PROCESS COMPLETED SUCCESSFULLY" -ForegroundColor Green
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host ""
-Write-Host "URL de acceso:" -ForegroundColor Cyan
+Write-Host "Access URL:" -ForegroundColor Cyan
 Write-Host "   http://localhost:$DOCKER_PORT/devsforge" -ForegroundColor Yellow
 Write-Host ""
-Write-Host "Carpeta compartida:" -ForegroundColor Cyan
+Write-Host "Shared folder:" -ForegroundColor Cyan
 Write-Host "   $SHARED_FOLDER" -ForegroundColor Yellow
 Write-Host ""
-Write-Host "Comandos utiles:" -ForegroundColor Cyan
-Write-Host "   Ver logs:     docker logs -f $CONTAINER_NAME" -ForegroundColor Gray
-Write-Host "   Detener:      docker stop $CONTAINER_NAME" -ForegroundColor Gray
-Write-Host "   Reiniciar:    docker restart $CONTAINER_NAME" -ForegroundColor Gray
-Write-Host "   Eliminar:     docker stop $CONTAINER_NAME && docker rm $CONTAINER_NAME" -ForegroundColor Gray
+Write-Host "Useful commands:" -ForegroundColor Cyan
+Write-Host "   View logs:    docker logs -f $CONTAINER_NAME" -ForegroundColor Gray
+Write-Host "   Stop:         docker stop $CONTAINER_NAME" -ForegroundColor Gray
+Write-Host "   Restart:      docker restart $CONTAINER_NAME" -ForegroundColor Gray
+Write-Host "   Remove:       docker stop $CONTAINER_NAME && docker rm $CONTAINER_NAME" -ForegroundColor Gray
 Write-Host ""
-Log-Message "Finalizado exitosamente" "SUCCESS"
+Log-Message "Finished successfully" "SUCCESS"

@@ -12,7 +12,7 @@ export class FileSimulation {
     #messageModal = null;
     #hasUnsavedChanges = false;
 
-    // 2. Declaración de métodos privados
+    // 2. Private method declarations
     #initialize = null;
     #initializeModals = null;
     #setupEventListeners = null;
@@ -73,7 +73,7 @@ export class FileSimulation {
     }
 
     #initializeAllMethods() {
-        // Métodos de inicialización
+        // Initialization methods
         this.#initialize = () => {
             this.#initializeModals();
             this.#setupEventListeners();
@@ -190,7 +190,7 @@ export class FileSimulation {
             const exists = await this.#checkFileExists(fullFileName);
 
             if (exists) {
-                // Establecer el nombre de archivo antes de mostrar el modal de confirmación
+                // Set file name before showing confirmation modal
                 this.#currentFileName = fullFileName;
                 this.#showConfirmOverwriteModal(fullFileName);
             } else {
@@ -224,7 +224,7 @@ export class FileSimulation {
                 // Esperar a que el modal de filename se cierre completamente
                 const fileNameModalElement = document.getElementById('fileNameModal');
                 fileNameModalElement.addEventListener('hidden.bs.modal', async () => {
-                    // Ahora sí ejecutar el guardado
+                    // Now execute save
                     await this.#saveFile(this.#currentFileName);
                 }, { once: true });
             }, { once: true });
@@ -247,7 +247,7 @@ export class FileSimulation {
             }
         };
 
-        // Métodos de utilidad
+        // Utility methods
         this.#showFileNameModal = (isSaveAs = false) => {
             const input = document.getElementById('fileName');
             input.value = isSaveAs ? '' : (this.#currentFileName?.replace('.xml', '') || '');
@@ -570,7 +570,7 @@ export class FileSimulation {
                             connEl.setAttribute("source-port-id", edge.source.id);
                             connEl.setAttribute("target-port-id", edge.target.id);
                             
-                            // Guardar estado de validación de tipo de datos
+                            // Save data type validation state
                             const hasDataTypeError = edge.getAttribute('dataTypeError') === 'true';
                             connEl.setAttribute("dataTypeError", hasDataTypeError ? "true" : "false");
                             
@@ -691,7 +691,7 @@ export class FileSimulation {
                 const atomics = new Map();
                 const ports = new Map();
 
-                // Primera pasada: Crear modelos atómicos
+                // First pass: Create atomic models
                 doc.querySelectorAll('atomic').forEach(atomicEl => {
                     try {
                         const atomicId = atomicEl.getAttribute('id');
@@ -701,7 +701,7 @@ export class FileSimulation {
                         const width = parseFloat(atomicEl.getAttribute('width'));
                         const height = parseFloat(atomicEl.getAttribute('height'));
                         
-                        // Crear el modelo atómico directamente con las dimensiones correctas
+                        // Create atomic model directly with correct dimensions
                         const atomic = new Atomic(
                             graph,
                             parent,
@@ -716,7 +716,7 @@ export class FileSimulation {
                         atomic.setDescription(atomicEl.getAttribute('description'));
                         atomic.setCodeLanguage(atomicEl.getAttribute('codeLanguage') || 'Java');
                         
-                        // 3. Cargar código
+                        // 3. Load code
                         atomicEl.querySelectorAll('code > *').forEach(partEl => {
                             const partName = partEl.tagName.toLowerCase();
                             atomic.setCode(partName, 'declare', partEl.getAttribute('declare'));
@@ -725,7 +725,7 @@ export class FileSimulation {
                             }
                         });
                         
-                        // Asegurarse de que los métodos deltint, deltext y lambda tengan los cuerpos correctos
+                        // Ensure deltint, deltext and lambda methods have correct bodies
                         const language = atomic.getCodeLanguage();
                         
                         if (language === 'Python') {
@@ -744,7 +744,7 @@ export class FileSimulation {
                         this.#diagram.registerAtomic(atomic);
                         atomics.set(atomicId, atomic);
 
-                        // 4. Cargar puertos manteniendo su posición relativa
+                        // 4. Load ports maintaining their relative position
                         const inPorts = [];
                         const outPorts = [];
 
@@ -754,7 +754,7 @@ export class FileSimulation {
                                 const portId = portEl.getAttribute('id');
                                 const portName = portEl.getAttribute('name');
                                 
-                                // Crear puerto según su tipo
+                                // Create port according to its type
                                 const port = type === 'IN' ? atomic.addInPort() : atomic.addOutPort();
                                 port.setName(portName);
                                 port.setDescription(portEl.getAttribute('description'));
@@ -765,13 +765,13 @@ export class FileSimulation {
                                     throw new Error(`Failed to create port vertex for ${portName}`);
                                 }
 
-                                // Configurar geometría del puerto
+                                // Configure port geometry
                                 const geometry = portVertex.getGeometry();
                                 geometry.relative = true;
                                 
-                                // Establecer posición relativa según el tipo de puerto
+                                // Set relative position according to port type
                                 geometry.x = type === 'IN' ? 0 : 1; // 0 para IN (izquierda), 1 para OUT (derecha)
-                                geometry.y = parseFloat(portEl.getAttribute('offset-y')) / height; // Posición relativa vertical
+                                geometry.y = parseFloat(portEl.getAttribute('offset-y')) / height; // Vertical relative position
                                 
                                 // Mantener el offset original
                                 geometry.offset = new mxPoint(
@@ -781,7 +781,7 @@ export class FileSimulation {
 
                                 portVertex.setGeometry(geometry);
                                 
-                                // Agregar el puerto a la lista correspondiente para reorganización
+                                // Add port to corresponding list for reorganization
                                 if (type === 'IN') {
                                     inPorts.push(port);
                                 } else {
@@ -819,7 +819,7 @@ export class FileSimulation {
                                 targetPort.getVertex()
                             );
 
-                            // Restaurar geometría de la conexión
+                            // Restore connection geometry
                             const points = connEl.getAttribute('points');
                             if (points) {
                                 const geometry = new mxGeometry();
@@ -910,7 +910,7 @@ export class FileSimulation {
                                         instancesMap.set(instanceId, instance);
 
                                         // Mapear los puertos guardados en XML a los puertos actuales de la instancia
-                                        // usando nombre + tipo + índice para el mapeo
+                                        // using name + type + index for mapping
                                         const savedPorts = instanceEl.querySelectorAll('instance-port');
                                         savedPorts.forEach(savedPortEl => {
                                             const savedPortId = savedPortEl.getAttribute('id');
@@ -918,11 +918,11 @@ export class FileSimulation {
                                             const portName = savedPortEl.getAttribute('name');
                                             const portIndex = parseInt(savedPortEl.getAttribute('index') || '0');
 
-                                            // Buscar el puerto correspondiente en la instancia recién creada
+                                            // Find corresponding port in newly created instance
                                             const portsArray = portType === 'IN' ? instance.getInPorts() : instance.getOutPorts();
-                                            let matchedPort = portsArray[portIndex]; // Por índice primero
+                                            let matchedPort = portsArray[portIndex]; // By index first
                                             
-                                            // Si no coincide por índice, buscar por nombre
+                                            // If it doesn't match by index, search by name
                                             if (!matchedPort || matchedPort.getName() !== portName) {
                                                 matchedPort = portsArray.find(p => p.getName() === portName);
                                             }
@@ -955,7 +955,7 @@ export class FileSimulation {
                                             targetPort.getVertex()
                                         );
 
-                                        // Restaurar geometría
+                                        // Restore geometry
                                         const points = connEl.getAttribute('points');
                                         if (points) {
                                             const geometry = new mxGeometry();
@@ -992,8 +992,8 @@ export class FileSimulation {
                             coupledModel.endUpdate();
                             coupledGraph.refresh();
                             
-                            // Después de cargar, revalidar todas las conexiones para actualizar el estado
-                            // en caso de que los tipos de datos hayan cambiado en los modelos Atomic
+                            // After loading, revalidate all connections to update status
+                            // in case the data types have changed in the Atomic models
                             if (coupledDiagram && coupledDiagram.revalidateAllEdges) {
                                 setTimeout(() => {
                                     coupledDiagram.revalidateAllEdges();
@@ -1007,12 +1007,12 @@ export class FileSimulation {
                 model.endUpdate();
                 graph.refresh();
                 
-                // Cargar datos del proyecto después de que el DOM esté completamente actualizado
+                // Load project data after the DOM is fully updated
                 if (projectDataToLoad) {
                     this.#diagram.setProjectData(projectDataToLoad);
                 }
                 
-                // Disparar evento para notificar que se cargó un archivo XML
+                // Trigger event to notify that an XML file was loaded
 
                 const event = new CustomEvent('xmlFileLoaded', { 
                     detail: { 
@@ -1022,7 +1022,7 @@ export class FileSimulation {
                 });
                 document.dispatchEvent(event);
                 
-                // También notificar a la aplicación si está disponible
+                // Also notify the application if available
                 if (window.appInstance && window.appInstance.refreshRunSimulation) {
                     setTimeout(() => {
                         window.appInstance.refreshRunSimulation();

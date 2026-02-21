@@ -1,20 +1,20 @@
 <?php
 /**
- * Punto de inicio a la aplicación.
+ * Application entry point.
  * @package System
  */
 
-//Incluir el archivo de configuración
+//Include the configuration file
 require_once("config.php");
 require_once("errors.php");
 
-//Incluir la clase Router
+//Include the Router class
 require_once(LIB_ROUTE."Router.php");
 
-//Crear una instancia de Router
+//Create a Router instance
 $objRouteMan = new Router();
 
-//Configuración de las rutas admitidas en la aplicación
+//Configuration of routes allowed in the application
 $objRouteMan->addRoute(',modeling_structure', [
     'file' => 'modeling_structure.php',
     'layout' => 'developer.php'
@@ -88,5 +88,5 @@ $objRouteMan->addRoute('testfunct', [
     }
 ]);
 
-//Gestionar las rutas.
+//Manage the routes.
 $objRouteMan->manageRoutes();

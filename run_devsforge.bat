@@ -1,16 +1,16 @@
 @echo off
 REM ============================================================================
-REM Script para construir y ejecutar Docker - devsforge
-REM Plataforma: Windows CMD (MS-DOS)
+REM Script to build and run Docker - devsforge
+REM Platform: Windows CMD (MS-DOS)
 REM ============================================================================
 
-REM CONFIGURACION - Modificar estas variables segun sea necesario
+REM CONFIGURATION - Modify these variables as needed
 set CONTAINER_NAME=devsforge-container
 set IMAGE_NAME=devsforge-apache
 set DOCKER_PORT=8090
 set HOST_PORT=80
 set SHARED_FOLDER=C:\devsforge\code
-REM Cambiar SHARED_FOLDER si es necesario
+REM Change SHARED_FOLDER if necessary
 set CONTAINER_PATH=/var/www/html/devsforge/code
 REM ============================================================================
 
@@ -23,120 +23,120 @@ echo    DEVSFORGE - Docker Build ^& Run Script
 echo ============================================================
 echo.
 
-REM Verificar que Docker esta instalado
-echo OK: Verificando que Docker esta instalado...
+REM Verify that Docker is installed
+echo OK: Verifying that Docker is installed...
 docker --version >nul 2>&1
 if errorlevel 1 (
     color 0C
-    echo ERROR: Docker no esta instalado o no esta en el PATH
-    echo   Descarga Docker desde: https://www.docker.com/products/docker-desktop
+    echo ERROR: Docker is not installed or is not in the PATH
+    echo   Download Docker from: https://www.docker.com/products/docker-desktop
     pause
     exit /b 1
 )
 color 0A
-echo OK: Docker encontrado correctamente
+echo OK: Docker found correctly
 echo.
 
 REM ============================================================================
-REM PASO 1: Navegar a la carpeta raiz del proyecto
+REM STEP 1: Navigate to project root folder
 REM ============================================================================
 
 echo ============================================================
-echo PASO 1: Navegando a la carpeta raiz del proyecto...
+echo STEP 1: Navigating to project root folder...
 echo ============================================================
 
 cd /d "%~dp0"
 if errorlevel 1 (
     color 0C
-    echo ERROR: Error al navegar a la carpeta
+    echo ERROR: Error navigating to folder
     pause
     exit /b 1
 )
 color 0A
-echo OK: Ubicacion actual: %cd%
+echo OK: Current location: %cd%
 echo.
 
 REM ============================================================================
-REM PASO 2: Construir la imagen Docker
+REM STEP 2: Build Docker image
 REM ============================================================================
 
 color 0B
 echo ============================================================
-echo PASO 2: Construyendo la imagen Docker...
+echo STEP 2: Building Docker image...
 echo ============================================================
-echo   INFO: Nombre: %IMAGE_NAME%
+echo   INFO: Name: %IMAGE_NAME%
 echo   INFO: Dockerfile: docker/Dockerfile
-echo   INFO: Contexto: %cd%
-echo   INFO: Nota: La construccion puede tardar varios minutos...
+echo   INFO: Context: %cd%
+echo   INFO: Note: Build may take several minutes...
 echo.
 
 docker build -t %IMAGE_NAME% -f docker/Dockerfile .
 if errorlevel 1 (
     color 0C
-    echo ERROR: Error al construir la imagen Docker
+    echo ERROR: Error building Docker image
     pause
     exit /b 1
 )
 color 0A
-echo OK: Imagen Docker construida exitosamente
+echo OK: Docker image built successfully
 echo.
 
 REM ============================================================================
-REM PASO 3: Limpiar la carpeta devsforge (opcional)
+REM STEP 3: Clean devsforge folder (optional)
 REM ============================================================================
 
 color 0B
 echo ============================================================
-echo PASO 3: Preparando la carpeta compartida...
+echo STEP 3: Preparing shared folder...
 echo ============================================================
 
-echo   Eliminando carpeta anterior (si existe)...
+echo   Removing previous folder (if exists)...
 rmdir /s /q "%SHARED_FOLDER%\.." >nul 2>&1
 color 0A
-echo   OK: Carpeta eliminada
-echo   Creando carpeta %SHARED_FOLDER%...
+echo   OK: Folder removed
+echo   Creating folder %SHARED_FOLDER%...
 mkdir %SHARED_FOLDER% >nul 2>&1
 if errorlevel 1 (
     color 0C
-    echo   ERROR: Error al crear la carpeta
+    echo   ERROR: Error creating folder
     pause
     exit /b 1
 )
 color 0A
-echo   OK: Carpeta creada exitosamente
+echo   OK: Folder created successfully
 echo.
 
 REM ============================================================================
-REM PASO 4: Ejecutar el contenedor Docker
+REM STEP 4: Run Docker container
 REM ============================================================================
 
 color 0B
 echo ============================================================
-echo PASO 4: Iniciando el contenedor Docker...
+echo STEP 4: Starting Docker container...
 echo ============================================================
-echo   INFO: Nombre: %CONTAINER_NAME%
-echo   INFO: Puerto: %DOCKER_PORT% (acceso: http://localhost:%DOCKER_PORT%/devsforge)
-echo   INFO: Volumen: %SHARED_FOLDER% - %CONTAINER_PATH%
+echo   INFO: Name: %CONTAINER_NAME%
+echo   INFO: Port: %DOCKER_PORT% (access: http://localhost:%DOCKER_PORT%/devsforge)
+echo   INFO: Volume: %SHARED_FOLDER% - %CONTAINER_PATH%
 echo.
 
 docker run -d -p %DOCKER_PORT%:%HOST_PORT% --name %CONTAINER_NAME% -v %SHARED_FOLDER%:%CONTAINER_PATH% %IMAGE_NAME%
 if errorlevel 1 (
     color 0C
-    echo ERROR: Error al ejecutar el contenedor
+    echo ERROR: Error running container
     pause
     exit /b 1
 )
 color 0A
-echo OK: Contenedor iniciado exitosamente
+echo OK: Container started successfully
 echo.
 
 REM ============================================================================
-REM PASO 5: Verificacion final
+REM STEP 5: Final verification
 REM ============================================================================
 
 color 0B
 echo ============================================================
-echo PASO 5: Verificando estado del contenedor...
+echo STEP 5: Verifying container status...
 echo ============================================================
 
 timeout /t 2 /nobreak >nul
@@ -144,31 +144,31 @@ timeout /t 2 /nobreak >nul
 docker ps --filter "name=%CONTAINER_NAME%" --format "table"
 if errorlevel 1 (
     color 0E
-    echo WARNING: Error al verificar estado del contenedor
+    echo WARNING: Error verifying container status
 )
 
 echo.
 
 REM ============================================================================
-REM Resumen Final
+REM Final Summary
 REM ============================================================================
 
 color 0A
 echo ============================================================
-echo    PROCESO COMPLETADO EXITOSAMENTE
+echo    PROCESS COMPLETED SUCCESSFULLY
 echo ============================================================
 echo.
-echo URL de acceso:
+echo Access URL:
 echo    http://localhost:%DOCKER_PORT%/devsforge
 echo.
-echo Carpeta compartida:
+echo Shared folder:
 echo    %SHARED_FOLDER%
 echo.
-echo Comandos utiles:
-echo    Ver logs:     docker logs -f %CONTAINER_NAME%
-echo    Detener:      docker stop %CONTAINER_NAME%
-echo    Reiniciar:    docker restart %CONTAINER_NAME%
-echo    Eliminar:     docker stop %CONTAINER_NAME% ^&^& docker rm %CONTAINER_NAME%
+echo Useful commands:
+echo    View logs:    docker logs -f %CONTAINER_NAME%
+echo    Stop:         docker stop %CONTAINER_NAME%
+echo    Restart:      docker restart %CONTAINER_NAME%
+echo    Remove:       docker stop %CONTAINER_NAME% ^&^& docker rm %CONTAINER_NAME%
 echo.
 
 pause

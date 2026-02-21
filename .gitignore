@@ -58,8 +58,8 @@ env/
 .project
 .settings/
 bin/*
-!bin/README.md
-!bin/README_ES.md
+!bin/*.jar
+!bin/*.md
 target/
 .gradle/
 *.iml

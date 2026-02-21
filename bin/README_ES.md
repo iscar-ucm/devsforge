@@ -13,10 +13,11 @@ JAR del framework xDEVS para Java, requerido para compilar y ejecutar simulacion
 
 ## Docker
 
-En la imagen Docker, este archivo se genera automáticamente durante el build:
-1. Se clona el repositorio de xDEVS
-2. Se compila con Maven (`mvn clean package`)
-3. Se copia el JAR resultante a esta carpeta
+✅ **El archivo `xdevs.jar` está incluido en el repositorio** en esta carpeta `bin/`.
+
+- Durante el build de Docker, el archivo se copia automáticamente al contenedor
+- No se requiere ninguna acción manual
+- Si necesitas actualizar el JAR, reemplaza el archivo `bin/xdevs.jar` y reconstruye la imagen
 
 ## Instalación Local
 

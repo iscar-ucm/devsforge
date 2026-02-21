@@ -8,7 +8,7 @@ export class ToolBar {
     #type = 'atomic'; // values: 'atomic', 'state', 'coupled'
     #title = 'Title';
     #description = 'Description';
-    #atomicIcons = new Map(); // Mapa para guardar los iconos de los atómicos (name -> element)
+    #atomicIcons = new Map(); // Map to store atomic icons (name -> element)
 
     // Constructor
     constructor(graph, toolbar, type = null, attrToolbar = {}) {
@@ -35,9 +35,9 @@ export class ToolBar {
                 //     style: 'shape=rectangle;rounded=1;arcSize=10;' 
                 // }
             ];
-        } else if (this.#type === 'coupled') { // coupled - Dinámico
-            // En modo coupled, los iconos se agregan dinámicamente
-            // desde los modelos atómicos creados
+        } else if (this.#type === 'coupled') { // coupled - Dynamic
+            // In coupled mode, icons are added dynamically
+            // from created atomic models
             this.#showEmptyMessage();
             return;
         } else if (this.#type === 'state') { // state
@@ -77,10 +77,10 @@ export class ToolBar {
             return;
         }
         
-        // Remover mensaje de vacío si existe
+        // Remove empty message if exists
         this.#removeEmptyMessage();
         
-        // Crear el icono con las letras del nombre (primera mayúscula, última minúscula)
+        // Create icon with name letters (first uppercase, last lowercase)
         const iconText = this.#getAtomicIconText(atomicName);
         const iconDataUrl = this.#createAtomicModelIcon(iconText);
         
@@ -99,7 +99,7 @@ export class ToolBar {
         this.#toolbar.appendChild(element);
         this.#atomicIcons.set(atomicName, { element, atomicObject });
 
-        // Reordenar iconos alfabéticamente
+        // Reorder icons alphabetically
         this.#sortAtomicIcons();
     }
 
@@ -116,7 +116,7 @@ export class ToolBar {
             this.#atomicIcons.delete(atomicName);
         }
         
-        // Si no quedan iconos, mostrar mensaje de vacío
+        // If no icons remain, show empty message
         if (this.#atomicIcons.size === 0) {
             this.#showEmptyMessage();
         }
@@ -153,7 +153,7 @@ export class ToolBar {
         // Limpiar iconos existentes
         this.clearAtomicIcons();
         
-        // Agregar iconos para cada atómico
+        // Add icons for each atomic
         atomics.forEach(atomic => {
             this.addAtomicIcon(atomic.getName(), atomic);
         });
@@ -180,7 +180,7 @@ export class ToolBar {
     #sortAtomicIcons() {
         if (this.#type !== 'coupled' || this.#atomicIcons.size <= 1) return;
 
-        // Obtener nombres ordenados alfabéticamente (case-insensitive)
+        // Get alphabetically sorted names (case-insensitive)
         const sortedNames = Array.from(this.#atomicIcons.keys()).sort((a, b) => 
             a.toLowerCase().localeCompare(b.toLowerCase())
         );
@@ -205,7 +205,7 @@ export class ToolBar {
     #getAtomicIconText(name) {
         if (!name || name.length === 0) return 'At';
         
-        // Si es un solo carácter, mostrar solo esa letra
+        // If it's a single character, show only that letter
         if (name.length === 1) {
             return name.toUpperCase();
         }
@@ -232,7 +232,7 @@ export class ToolBar {
         ctx.strokeStyle = '#1976D2'; // Azul oscuro
         ctx.lineWidth = 2;
         
-        // Rectángulo con esquinas redondeadas (estilo objeto UML)
+        // Rectangle with rounded corners (UML object style)
         const x = 5, y = 10, width = 30, height = 20, radius = 5;
         ctx.beginPath();
         ctx.moveTo(x + radius, y);

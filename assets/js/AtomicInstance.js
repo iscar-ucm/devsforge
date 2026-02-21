@@ -1,11 +1,11 @@
 import { Port } from "./Port.js";
 
 /**
- * AtomicInstance - Representa una instancia de un modelo Atomic en el diagrama Coupled
+ * AtomicInstance - Represents an instance of an Atomic model in the Coupled diagram
  * 
- * Esta clase implementa el patrón de instancia donde cada AtomicInstance
- * está asociado a un modelo Atomic y replica sus puertos.
- * Los cambios en el modelo Atomic se reflejan automáticamente en las instancias.
+ * This class implements the instance pattern where each AtomicInstance
+ * is associated with an Atomic model and replicates its ports.
+ * Changes in the Atomic model are automatically reflected in the instances.
  * 
  * @class AtomicInstance
  */
@@ -13,7 +13,7 @@ export class AtomicInstance {
     // Static Attributes
     static type = 'AtomicInstance';
 
-    // Constantes heredadas de Atomic para mantener consistencia visual
+    // Constants inherited from Atomic to maintain visual consistency
     static PORT_SPACING = 25;
     static PORT_MARGIN = 15;
     static PORT_WIDTH = 30;
@@ -25,22 +25,22 @@ export class AtomicInstance {
     #graph = null;
     #parent = null;
     #vertex = null;
-    #atomicModel = null; // Referencia al modelo Atomic del cual es instancia
+    #atomicModel = null; // Reference to Atomic model from which this is an instance
     #name = '';
     #description = '';
     #inPorts = [];
     #outPorts = [];
-    #unsubscribers = []; // Para desuscribirse de eventos del Atomic
+    #unsubscribers = []; // To unsubscribe from Atomic events
 
     /**
-     * Constructor de AtomicInstance
-     * @param {mxGraph} graph - Instancia del grafo mxGraph
-     * @param {mxCell} parent - Celda padre donde se insertará
-     * @param {Atomic} atomicModel - Modelo Atomic del cual es instancia
-     * @param {string} id - ID único (null para auto-generar)
-     * @param {number} x - Posición X en el canvas
-     * @param {number} y - Posición Y en el canvas
-     * @param {string} style - Estilo mxGraph
+     * AtomicInstance constructor
+     * @param {mxGraph} graph - mxGraph instance
+     * @param {mxCell} parent - Parent cell where it will be inserted
+     * @param {Atomic} atomicModel - Atomic model from which this is an instance
+     * @param {string} id - Unique ID (null to auto-generate)
+     * @param {number} x - X position on canvas
+     * @param {number} y - Y position on canvas
+     * @param {string} style - mxGraph style
      */
     constructor(graph, parent, atomicModel, id = null, x = 100, y = 100, style = '') {
         if (!atomicModel) {
@@ -51,41 +51,41 @@ export class AtomicInstance {
         this.#parent = parent;
         this.#atomicModel = atomicModel;
 
-        // Crear el vértice con las dimensiones del modelo Atomic
+        // Create vertex with Atomic model dimensions
         this.#createVertex(id, x, y, style);
 
-        // Generar nombre basado en el modelo (en minúsculas)
-        // Primera instancia: mismo nombre del modelo en minúscula
-        // Segunda en adelante: nombre_modelo + "_" + id
+        // Generate name based on model (lowercase)
+        // First instance: same model name in lowercase
+        // Second and beyond: model_name + "_" + id
         if (id === null) {
             const existingCount = this.#countExistingInstances(atomicModel);
             const baseName = atomicModel.getName().toLowerCase();
             if (existingCount === 0) {
-                // Primera instancia: usar nombre del modelo en minúscula
+                // First instance: use model name in lowercase
                 this.#name = baseName;
             } else {
-                // Segunda en adelante: nombre + id
+                // Second and beyond: name + id
                 this.#name = baseName + '_' + this.#vertex.getId();
             }
         } else {
             this.#name = atomicModel.getName().toLowerCase();
         }
 
-        // Actualizar el label del vértice con formato: "AtomicModel:\ninstanceName"
+        // Update vertex label with format: "AtomicModel:\ninstanceName"
         this.#updateVertexLabel();
 
-        // Crear puertos replicando los del modelo Atomic
+        // Create ports replicating Atomic model ports
         this.#replicatePorts();
 
-        // Suscribirse a cambios del modelo Atomic
+        // Subscribe to Atomic model changes
         this.#subscribeToAtomicChanges();
     }
 
     /**
-     * Cuenta las instancias existentes del mismo modelo Atomic en el grafo
+     * Counts existing instances of the same Atomic model in the graph
      * @private
-     * @param {Atomic} atomicModel - Modelo Atomic a buscar
-     * @returns {number} Número de instancias existentes (excluyendo la actual)
+     * @param {Atomic} atomicModel - Atomic model to search for
+     * @returns {number} Number of existing instances (excluding current)
      */
     #countExistingInstances(atomicModel) {
         let count = 0;
@@ -94,9 +94,9 @@ export class AtomicInstance {
 
         for (let i = 0; i < childCount; i++) {
             const child = this.#graph.model.getChildAt(parent, i);
-            // Excluir el vértice actual (ya está en el grafo pero es la instancia en construcción)
+            // Exclude current vertex (already in graph but is the instance being constructed)
             if (child !== this.#vertex && child.atomicInstanceObject instanceof AtomicInstance) {
-                // Comparar si es instancia del mismo modelo Atomic
+                // Compare if it's an instance of the same Atomic model
                 if (child.atomicInstanceObject.getAtomicModel() === atomicModel) {
                     count++;
                 }
@@ -106,22 +106,22 @@ export class AtomicInstance {
     }
 
     /**
-     * Crea el vértice visual en el canvas
+     * Creates the visual vertex on canvas
      * @private
      */
     #createVertex(id, x, y, style) {
-        // Obtener dimensiones del modelo Atomic
+        // Get Atomic model dimensions
         const atomicGeometry = this.#atomicModel.getVertex().getGeometry();
         const width = atomicGeometry.width || AtomicInstance.DEFAULT_WIDTH;
         const height = atomicGeometry.height || AtomicInstance.DEFAULT_HEIGHT;
 
-        // Crear vértice con estilo similar a objeto UML (esquinas redondeadas)
+        // Create vertex with UML-like style (rounded corners)
         const instanceStyle = 'shape=rectangle;rounded=1;arcSize=20;fillColor=#E3F2FD;strokeColor=#1976D2;fontColor=#1976D2;';
 
         this.#vertex = this.#graph.insertVertex(
             this.#parent,
             id,
-            this.#atomicModel.getName(), // Mostrar nombre del modelo inicialmente
+            this.#atomicModel.getName(), // Show model name initially
             x,
             y,
             width,
@@ -130,19 +130,19 @@ export class AtomicInstance {
             false
         );
 
-        // Asociar esta instancia al vértice
+        // Associate this instance with vertex
         this.#vertex.atomicInstanceObject = this;
 
-        // Configurar como obstáculo para enrutamiento de aristas
+        // Configure as obstacle for edge routing
         this.#vertex.geometry.alternateBounds = new mxRectangle(0, 0, width, height);
         this.#graph.setCellStyles(mxConstants.STYLE_PERIMETER, mxPerimeter.RectanglePerimeter, [this.#vertex]);
 
-        // El vértice NO es conectable directamente, solo los puertos
+        // Vertex is NOT directly connectable, only ports
         this.#vertex.setConnectable(false);
     }
 
     /**
-     * Replica los puertos del modelo Atomic
+     * Replicates Atomic model ports
      * @private
      */
     #replicatePorts() {
@@ -151,21 +151,21 @@ export class AtomicInstance {
         try {
             model.beginUpdate();
 
-            // Replicar IN ports
+            // Replicate IN ports
             const atomicInPorts = this.#atomicModel.getInPorts();
             atomicInPorts.forEach((atomicPort, index) => {
                 const port = this.#createPortFromModel(atomicPort, Port.IN, index);
                 this.#inPorts.push(port);
             });
 
-            // Replicar OUT ports
+            // Replicate OUT ports
             const atomicOutPorts = this.#atomicModel.getOutPorts();
             atomicOutPorts.forEach((atomicPort, index) => {
                 const port = this.#createPortFromModel(atomicPort, Port.OUT, index);
                 this.#outPorts.push(port);
             });
 
-            // Reorganizar posiciones
+            // Reorganize positions
             this.#reorganizePorts(this.#inPorts);
             this.#reorganizePorts(this.#outPorts);
 
@@ -175,7 +175,7 @@ export class AtomicInstance {
     }
 
     /**
-     * Crea un puerto basado en un puerto del modelo Atomic
+     * Creates a port based on an Atomic model port
      * @private
      */
     #createPortFromModel(atomicPort, portType, index) {
@@ -187,7 +187,7 @@ export class AtomicInstance {
             null,
             portType,
             xPos,
-            0, // Se actualizará después
+            0, // Will be updated later
             AtomicInstance.PORT_WIDTH,
             AtomicInstance.PORT_HEIGHT,
             'shape=rectangle;',
@@ -195,26 +195,26 @@ export class AtomicInstance {
             index
         );
 
-        // Copiar nombre y tipo de datos del puerto original
+        // Copy name and data type from original port
         port.setName(atomicPort.getName());
         port.setDataType(atomicPort.getDataType());
         port.setDescription(atomicPort.getDescription());
 
-        // Guardar referencia al puerto original para sincronización
+        // Save reference to original port for synchronization
         port.originalPortId = atomicPort.getVertex().getId();
 
         return port;
     }
 
     /**
-     * Suscribirse a cambios del modelo Atomic
+     * Subscribe to Atomic model changes
      * @private
      */
     #subscribeToAtomicChanges() {
-        // Nota: Estos eventos se implementarán en Atomic.js
-        // Por ahora dejamos la estructura lista
+        // Note: These events will be implemented in Atomic.js
+        // For now we leave the structure ready
 
-        // Cuando se agrega un puerto al modelo
+        // When a port is added to the model
         if (this.#atomicModel.onPortAdded) {
             const unsubAdd = this.#atomicModel.onPortAdded((port, portType) => {
                 this.#handlePortAdded(port, portType);
@@ -222,7 +222,7 @@ export class AtomicInstance {
             this.#unsubscribers.push(unsubAdd);
         }
 
-        // Cuando se elimina un puerto del modelo
+        // When a port is removed from the model
         if (this.#atomicModel.onPortRemoved) {
             const unsubRemove = this.#atomicModel.onPortRemoved((port, portType) => {
                 this.#handlePortRemoved(port, portType);
@@ -230,7 +230,7 @@ export class AtomicInstance {
             this.#unsubscribers.push(unsubRemove);
         }
 
-        // Cuando cambia un puerto del modelo (nombre, dataType, etc.)
+        // When a port changes in the model (name, dataType, etc.)
         if (this.#atomicModel.onPortChanged) {
             const unsubChange = this.#atomicModel.onPortChanged((port) => {
                 this.#handlePortChanged(port);
@@ -238,7 +238,7 @@ export class AtomicInstance {
             this.#unsubscribers.push(unsubChange);
         }
 
-        // Cuando cambia el tamaño del modelo
+        // When model size changes
         if (this.#atomicModel.onSizeChanged) {
             const unsubSize = this.#atomicModel.onSizeChanged((width, height) => {
                 this.#handleSizeChanged(width, height);
@@ -248,7 +248,7 @@ export class AtomicInstance {
     }
 
     /**
-     * Maneja la adición de un puerto en el modelo Atomic
+     * Handles port addition in Atomic model
      * @private
      */
     #handlePortAdded(atomicPort, portType) {
@@ -263,7 +263,7 @@ export class AtomicInstance {
             const port = this.#createPortFromModel(atomicPort, portType, index);
             portArray.push(port);
 
-            // Ajustar tamaño y reorganizar
+            // Adjust size and reorganize
             this.#adjustSize();
             this.#reorganizePorts(this.#inPorts);
             this.#reorganizePorts(this.#outPorts);
@@ -274,32 +274,32 @@ export class AtomicInstance {
     }
 
     /**
-     * Maneja la eliminación de un puerto en el modelo Atomic
+     * Handles port removal in Atomic model
      * @private
      */
     #handlePortRemoved(atomicPort, portType) {
         const model = this.#graph.getModel();
         const portArray = portType === Port.IN ? this.#inPorts : this.#outPorts;
 
-        // Encontrar el puerto correspondiente por originalPortId
+        // Find corresponding port by originalPortId
         const index = portArray.findIndex(p => p.originalPortId === atomicPort.getVertex().getId());
         if (index === -1) return;
 
         try {
             model.beginUpdate();
 
-            // Eliminar conexiones del puerto
+            // Remove port connections
             const port = portArray[index];
             const edges = this.#graph.getEdges(port.getVertex());
             if (edges && edges.length > 0) {
                 this.#graph.removeCells(edges);
             }
 
-            // Eliminar el puerto
+            // Remove port
             port.remove();
             portArray.splice(index, 1);
 
-            // Ajustar tamaño y reorganizar
+            // Adjust size and reorganize
             this.#adjustSize();
             this.#reorganizePorts(this.#inPorts);
             this.#reorganizePorts(this.#outPorts);
@@ -310,11 +310,11 @@ export class AtomicInstance {
     }
 
     /**
-     * Maneja cambios en un puerto del modelo Atomic (nombre, dataType, etc.)
+     * Handles changes in Atomic model port (name, dataType, etc.)
      * @private
      */
     #handlePortChanged(atomicPort) {
-        // Buscar en ambos arrays
+        // Search in both arrays
         let port = this.#inPorts.find(p => p.originalPortId === atomicPort.getVertex().getId());
         if (!port) {
             port = this.#outPorts.find(p => p.originalPortId === atomicPort.getVertex().getId());
@@ -325,7 +325,7 @@ export class AtomicInstance {
             port.setDataType(atomicPort.getDataType());
             port.setDescription(atomicPort.getDescription());
             
-            // Revalidar las aristas conectadas a este puerto de instancia
+            // Revalidate edges connected to this instance port
             if (this.#graph.diagram && this.#graph.diagram.revalidatePortEdges) {
                 this.#graph.diagram.revalidatePortEdges(port);
             }
@@ -333,7 +333,7 @@ export class AtomicInstance {
     }
 
     /**
-     * Maneja cambios de tamaño del modelo Atomic
+     * Handles Atomic model size changes
      * @private
      */
     #handleSizeChanged(width, height) {
@@ -349,7 +349,7 @@ export class AtomicInstance {
 
             model.setGeometry(this.#vertex, geometry);
 
-            // Reorganizar puertos
+            // Reorganize ports
             this.#reorganizePorts(this.#inPorts);
             this.#reorganizePorts(this.#outPorts);
 
@@ -359,7 +359,7 @@ export class AtomicInstance {
     }
 
     /**
-     * Ajusta el tamaño del vértice basado en el número de puertos
+     * Adjusts vertex size based on number of ports
      * @private
      */
     #adjustSize() {
@@ -391,7 +391,7 @@ export class AtomicInstance {
     }
 
     /**
-     * Calcula la posición Y relativa de un puerto
+     * Calculates relative Y position of a port
      * @private
      */
     #calculatePortYPosition(index) {
@@ -401,7 +401,7 @@ export class AtomicInstance {
     }
 
     /**
-     * Reorganiza las posiciones de los puertos
+     * Reorganizes port positions
      * @private
      */
     #reorganizePorts(portArray) {
@@ -413,8 +413,8 @@ export class AtomicInstance {
     }
 
     /**
-     * Sincroniza completamente con el modelo Atomic
-     * Útil para actualizar cuando ha habido múltiples cambios
+     * Fully synchronizes with Atomic model
+     * Useful for updating when there have been multiple changes
      */
     syncWithModel() {
         const model = this.#graph.getModel();
@@ -422,7 +422,7 @@ export class AtomicInstance {
         try {
             model.beginUpdate();
 
-            // Eliminar todos los puertos actuales
+            // Remove all current ports
             [...this.#inPorts, ...this.#outPorts].forEach(port => {
                 const edges = this.#graph.getEdges(port.getVertex());
                 if (edges && edges.length > 0) {
@@ -434,10 +434,10 @@ export class AtomicInstance {
             this.#inPorts = [];
             this.#outPorts = [];
 
-            // Replicar puertos del modelo
+            // Replicate model ports
             this.#replicatePorts();
 
-            // Ajustar tamaño
+            // Adjust size
             const atomicGeometry = this.#atomicModel.getVertex().getGeometry();
             const geometry = this.#vertex.getGeometry().clone();
             geometry.width = atomicGeometry.width;
@@ -450,16 +450,16 @@ export class AtomicInstance {
     }
 
     /**
-     * Elimina esta instancia y libera recursos
+     * Removes this instance and frees resources
      */
     remove() {
-        // Desuscribirse de todos los eventos
+        // Unsubscribe from all events
         this.#unsubscribers.forEach(unsub => {
             if (typeof unsub === 'function') unsub();
         });
         this.#unsubscribers = [];
 
-        // Eliminar puertos y sus conexiones
+        // Remove ports and their connections
         const model = this.#graph.getModel();
 
         try {
@@ -473,7 +473,7 @@ export class AtomicInstance {
                 port.remove();
             });
 
-            // Eliminar el vértice
+            // Remove vertex
             this.#graph.removeCells([this.#vertex]);
 
         } finally {
@@ -497,12 +497,12 @@ export class AtomicInstance {
 
     setName(value) {
         this.#name = value;
-        // Actualizar el label del vértice con formato de dos líneas
+        // Update vertex label with two-line format
         this.#updateVertexLabel();
     }
 
     /**
-     * Actualiza el label del vértice con formato "AtomicModel:\ninstanceName"
+     * Updates vertex label with format "AtomicModel:\ninstanceName"
      * @private
      */
     #updateVertexLabel() {
@@ -528,21 +528,21 @@ export class AtomicInstance {
     }
 
     /**
-     * Obtiene la posición X del vértice
+     * Gets vertex X position
      */
     getX() {
         return this.#vertex.getGeometry().x;
     }
 
     /**
-     * Obtiene la posición Y del vértice
+     * Gets vertex Y position
      */
     getY() {
         return this.#vertex.getGeometry().y;
     }
 
     /**
-     * Establece la posición del vértice
+     * Sets vertex position
      */
     setPosition(x, y) {
         const model = this.#graph.getModel();
@@ -553,8 +553,8 @@ export class AtomicInstance {
     }
 
     /**
-     * Obtiene todas las conexiones de esta instancia
-     * @returns {Array} Array de objetos con información de conexiones
+     * Gets all connections for this instance
+     * @returns {Array} Array of objects with connection information
      */
     getConnections() {
         const connections = [];
@@ -577,8 +577,8 @@ export class AtomicInstance {
     }
 
     /**
-     * Serializa la instancia para guardado
-     * @returns {Object} Objeto con datos de la instancia
+     * Serializes instance for saving
+     * @returns {Object} Object with instance data
      */
     toJSON() {
         return {

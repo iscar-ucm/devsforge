@@ -24,7 +24,7 @@ export class Atomic {
     };
 
     // Constants
-    static PORT_SPACING = 25; // Aumentado para mejor separación
+    static PORT_SPACING = 25; // Increased for better separation
     static PORT_MARGIN = 15;  // Aumentado ligeramente
     static PORT_WIDTH = 30;   // Ancho de puertos
     static PORT_HEIGHT = 15;  // Alto de puertos
@@ -40,7 +40,7 @@ export class Atomic {
     #description = '';
     #inPorts = [];
     #outPorts = [];
-    #codeLanguage = 'Java'; // Lenguaje de código por defecto
+    #codeLanguage = 'Java'; // Default code language
     #code = {
         'libraries':{
             'type': Atomic.typeCode.library,
@@ -72,7 +72,7 @@ export class Atomic {
         },
         'deltext' : {
             'type': Atomic.typeCode.method,
-            'declare': '',  // Se establecerá en el constructor según el lenguaje
+            'declare': '',  // Will be set in constructor according to language
             'body': ''
         },
         'lambda' : {
@@ -120,10 +120,10 @@ export class Atomic {
             this.setName(name); // Usar el nombre original sin modificar
         }
 
-        // Establecer la declaración del método deltext según el lenguaje
+        // Set deltext method declaration according to language
         this.#code['deltext'].declare = this.#codeLanguage === 'Python' ? 'e' : 'double e';
         
-        // Actualizar el cuerpo de los métodos según el lenguaje (esto también se hace en setName)
+        // Update method bodies according to language (also done in setName)
         this.#updateMethodBodies();
     }
 
@@ -178,7 +178,7 @@ export class Atomic {
             this.#reorganizePorts(this.#inPorts);
             this.#reorganizePorts(this.#outPorts);
 
-            // Notificar a las instancias que se agregó un puerto
+            // Notify instances that a port was added
             this.#notifyPortAdded(newPort, Port.IN);
             
         } finally {
@@ -220,7 +220,7 @@ export class Atomic {
             this.#reorganizePorts(this.#inPorts);
             this.#reorganizePorts(this.#outPorts);
 
-            // Notificar a las instancias que se agregó un puerto
+            // Notify instances that a port was added
             this.#notifyPortAdded(newPort, Port.OUT);
             
         } finally {
@@ -253,7 +253,7 @@ export class Atomic {
             this.#reorganizePorts(this.#inPorts);
             this.#reorganizePorts(this.#outPorts);
 
-            // Notificar a las instancias que se eliminó un puerto
+            // Notify instances that a port was removed
             this.#notifyPortRemoved(portToNotify, Port.IN);
             
         } finally {
@@ -286,7 +286,7 @@ export class Atomic {
             this.#reorganizePorts(this.#inPorts);
             this.#reorganizePorts(this.#outPorts);
 
-            // Notificar a las instancias que se eliminó un puerto
+            // Notify instances that a port was removed
             this.#notifyPortRemoved(portToNotify, Port.OUT);
             
         } finally {
@@ -328,7 +328,7 @@ export class Atomic {
                 
                 model.setGeometry(this.#vertex, newGeometry);
 
-                // Notificar cambio de tamaño a las instancias
+                // Notify size change to instances
                 this.#notifySizeChanged();
                 
             } finally {
@@ -341,10 +341,10 @@ export class Atomic {
     #calculatePortYPosition(index) {
         const totalHeight = this.#vertex.getGeometry().height;
         
-        // Posición absoluta desde la parte superior con margen fijo
+        // Absolute position from top with fixed margin
         const absoluteYPosition = Atomic.PORT_MARGIN + (index * Atomic.PORT_SPACING);
         
-        // Convertir a posición relativa (0-1)
+        // Convert to relative position (0-1)
         const relativeYPosition = absoluteYPosition / totalHeight;
         
         return relativeYPosition;
@@ -372,11 +372,11 @@ export class Atomic {
         this.#name = value;
         this.#graph.model.setValue(this.#vertex, this.#name);
         
-        // Actualizar los cuerpos de los métodos con el nuevo nombre
+        // Update method bodies with new name
         this.#updateMethodBodies();
     } 
 
-    // Método privado para actualizar los cuerpos de los métodos según el lenguaje actual
+    // Private method to update method bodies according to current language
     #updateMethodBodies() {
         const modelSnakeCase = this.#convertClassNameToSnakeCase(this.#name);
         
@@ -436,9 +436,9 @@ export class Atomic {
      * @returns {*} El valor del atributo solicitado o null si no existe
      */
     getCode(part, attribute) {
-        // Verificar que la parte existe en el código
+        // Verify that part exists in code
         if (!this.#code[part]) {
-            // console.warn(`La parte '${part}' no existe en el código`);
+            // console.warn(`The part '${part}' does not exist in the code`);
             return null;
         }
         
@@ -465,17 +465,17 @@ export class Atomic {
      * @returns {boolean} True si se actualizó correctamente, false en caso contrario
      */
     setCode(part, attribute, value) {
-        // Verificar que la parte existe en el código
+        // Verify that part exists in code
         if (!this.#code[part]) {
             console.warn(`La parte '${part}' no existe en el código`);
             return false;
         }
         
-        // Verificar que el atributo es válido y puede ser modificado
+        // Verify that attribute is valid and can be modified
         if (attribute === 'type' || attribute === 'declare' || attribute === 'body') {
             // Verificar reglas adicionales para cada atributo
             if (attribute === 'type') {
-                // Verificar que el tipo es válido
+                // Verify that type is valid
                 const validTypes = Object.values(Atomic.typeCode);
                 if (!validTypes.includes(value)) {
                     console.warn(`Tipo de código '${value}' no válido`);
@@ -514,7 +514,7 @@ export class Atomic {
         if (Atomic.codeLanguage.includes(value)) {
             this.#codeLanguage = value;
             
-            // Actualizar las declaraciones de los métodos según el lenguaje
+            // Update method declarations according to language
             if (value === 'Python') {
                 this.#code['deltext'].declare = 'e';
             } else if (value === 'Rust') {
@@ -523,7 +523,7 @@ export class Atomic {
                 this.#code['deltext'].declare = 'double e';
             }
             
-            // Actualizar los cuerpos de los métodos según el nuevo lenguaje
+            // Update method bodies according to new language
             this.#updateMethodBodies();
             
             return true;
@@ -532,7 +532,7 @@ export class Atomic {
     }
 
     generateCode() {
-        // Generar el código basado en los atributos y métodos
+        // Generate code based on attributes and methods
         if (this.#codeLanguage === 'Java') {
             return this.#generateJavaCode();
         } else if (this.#codeLanguage === 'Python') {
@@ -540,7 +540,7 @@ export class Atomic {
         } else if (this.#codeLanguage === 'Rust') {
             return this.#generateRustCode();
         }
-        // Por defecto, generar código Java
+        // By default, generate Java code
         return this.#generateJavaCode();
     }
     
@@ -560,21 +560,21 @@ export class Atomic {
             javadocComment = `/**\n * Class ${this.#name}\n */\n`;
         }
 
-        // Agregar librerías predeterminadas
+        // Add default libraries
         code += `import xdevs.core.modeling.Atomic;\n`;
         code += `import xdevs.core.modeling.Port;\n`;
         
-        // Agregar librerías personalizadas
+        // Add custom libraries
         if (this.#code.libraries.declare) {
             code += this.#code.libraries.declare + `\n`;
         }
 
-        // Agregar Javadoc antes de la declaración de la clase
+        // Add Javadoc before class declaration
         code += `\n`;
         code += javadocComment;
         code += `public class ${this.#name} extends Atomic {\n`;
 
-        // Agregar atributo de implementación
+        // Add implementation attribute
         code += `\tprotected ${this.#name}Imp ${this.#toLowerCamelCase(this.#name)}Imp = new ${this.#name}Imp();\n`;
         
         // Agregar lista de puertos IN
@@ -591,15 +591,15 @@ export class Atomic {
             }
         }
 
-        // Agregar atributos adicionales
+        // Add additional attributes
         if (this.#code.attributes.declare) {
-            // Dividir el texto en líneas y agregar tabulación a cada una
+            // Split text into lines and add tabulation to each
             const lines = this.#code.attributes.declare.split('\n');
             for (const line of lines) {
-                if (line.trim() !== '') { // Evitar agregar tabulaciones a líneas vacías
+                if (line.trim() !== '') { // Avoid adding tabs to empty lines
                     code += `\t${line}\n`;
                 } else {
-                    code += '\n'; // Mantener líneas vacías sin tabulación
+                    code += '\n'; // Keep empty lines without tabulation
                 }
             }
         }
@@ -629,41 +629,41 @@ export class Atomic {
         }
         code += `\n`;
         if (this.#code.constructor.body) {
-            // Dividir el texto en líneas y agregar tabulación a cada una
+            // Split text into lines and add tabulation to each
             const lines = this.#code.constructor.body.split('\n');
             for (const line of lines) {
-                if (line.trim() !== '') { // Evitar agregar tabulaciones a líneas vacías
+                if (line.trim() !== '') { // Avoid adding tabs to empty lines
                     code += `\t\t${line}\n`;
                 } else {
-                    code += '\n'; // Mantener líneas vacías sin tabulación
+                    code += '\n'; // Keep empty lines without tabulation
                 }
             }
         }
         code += `\t}\n`;
         code += `\n`;
 
-        // Agregar métodos
+        // Add methods
         for (const part in this.#code) {
             if (part !== 'attributes' && part !== 'constructor' && part !== 'libraries') {
                 code += `\t@Override\n`;
                 const method = this.#code[part];
                 code += `\tpublic void ${part}`;
-                // Agregar declaración del método
+                // Add method declaration
                 if (method.declare) {
                     code += `(${method.declare})`;
                 } else {
                     code += '()';
                 }
                 code += ` {\n`;
-                // Agregar cuerpo del método
+                // Add method body
                 if (method.body) {
-                    // Dividir el texto en líneas y agregar tabulación a cada una
+                    // Split text into lines and add tabulation to each
                     const lines = method.body.split('\n');
                     for (const line of lines) {
-                        if (line.trim() !== '') { // Evitar agregar tabulaciones a líneas vacías
+                        if (line.trim() !== '') { // Avoid adding tabs to empty lines
                             code += `\t\t${line}\n`;
                         } else {
-                            code += '\n'; // Mantener líneas vacías sin tabulación
+                            code += '\n'; // Keep empty lines without tabulation
                         }
                     }
                 }
@@ -681,7 +681,7 @@ export class Atomic {
         let code = '';
         const modelSnakeCase = this.#convertClassNameToSnakeCase(this.#name);
         
-        // Generar docstring para agregar después de la declaración de clase
+        // Generate docstring to add after class declaration
         let classDocstring = '';
         if(this.#description && this.#description.trim() !== '') {
             const descLines = this.#description.split('\n');
@@ -698,31 +698,31 @@ export class Atomic {
             classDocstring = `    """Class ${this.#name}"""\n`;
         }
 
-        // Agregar librerías predeterminadas
+        // Add default libraries
         code += `from xdevs.models import Atomic, Port\n`;
         code += `from ${modelSnakeCase}_imp import ${this.#name}Imp\n`;
         
-        // Agregar librerías personalizadas
+        // Add custom libraries
         if (this.#code.libraries.declare) {
             code += this.#code.libraries.declare + `\n`;
         }
 
-        // Agregar declaración de la clase
+        // Add class declaration
         code += `\n`;
         code += `class ${this.#name}(Atomic):\n`;
         
         // Agregar docstring de la clase
         code += classDocstring;
         
-        // Agregar atributos adicionales
+        // Add additional attributes
         if (this.#code.attributes.declare) {
-            // Dividir el texto en líneas y agregar indentación a cada una
+            // Split text into lines and add indentation to each
             const lines = this.#code.attributes.declare.split('\n');
             for (const line of lines) {
-                if (line.trim() !== '') { // Evitar agregar indentaciones a líneas vacías
+                if (line.trim() !== '') { // Avoid adding indentation to empty lines
                     code += `    ${line}\n`;
                 } else {
-                    code += '\n'; // Mantener líneas vacías sin indentación
+                    code += '\n'; // Keep empty lines without indentation
                 }
             }
         }
@@ -731,19 +731,19 @@ export class Atomic {
         code += `\n`;
         code += `    def __init__(self, name: str`;
 
-        // Agregar parámetros del método (asumiendo que ya están en formato Python)
+        // Add method parameters (assuming they are already in Python format)
         if (this.#code.constructor.declare && this.#code.constructor.declare.trim() !== '') {
             code += `, ${this.#code.constructor.declare.trim()}`;
         }
         code += `):\n`;
 
-        // Agregar cuerpo del constructor por defecto
+        // Add default constructor body
         code += `        super().__init__(name)\n`;
         code += `\n`;
 
-        // Agregar puertos IN y OUT
+        // Add IN and OUT ports
         if (this.#inPorts.length > 0 || this.#outPorts.length > 0) {
-            // Declaración de puertos
+            // Port declaration
             for (const port of this.#inPorts) {
                 code += `        self.${port.getName()}: Port[${port.getDataType()}] = Port(${port.getDataType()}, "${port.getName()}")\n`;
             }
@@ -764,13 +764,13 @@ export class Atomic {
             code += `\n`;
         }
         
-        // Agregar atributo de implementación
+        // Add implementation attribute
         code += `        self.${modelSnakeCase}_imp = ${this.#name}Imp()\n`;
         
-        // Agregar cuerpo del constructor
+        // Add constructor body
         code += `\n`;
         if (this.#code.constructor.body) {
-            // Dividir en líneas para mantener el formato
+            // Split into lines to maintain format
             const lines = this.#code.constructor.body.split('\n');
             for (const line of lines) {
                 if (line.trim() !== '') {
@@ -779,24 +779,24 @@ export class Atomic {
             }
         }     
 
-        // Agregar métodos
+        // Add methods
         for (const part in this.#code) {
             if (part !== 'attributes' && part !== 'constructor' && part !== 'libraries') {
                 const method = this.#code[part];
                 
-                // Manejo especial para método lambda
+                // Special handling for lambda method
                 const methodName = part === 'lambda' ? 'lambdaf' : part;
                 
                 code += `\n    def ${methodName}(self`;
                 
-                // Agregar parámetros del método (asumiendo que ya están en formato Python)
+                // Add method parameters (assuming they are already in Python format)
                 if (method.declare && method.declare.trim() !== '') {
                     code += `, ${method.declare.trim()}`;
                 }
                 
                 code += `):\n`;
                 
-                // Agregar cuerpo del método
+                // Add method body
                 if (method.body) {
                     if (part === 'deltint') {
                         code += `        self.${modelSnakeCase}_imp.deltint(self)\n`;
@@ -805,9 +805,9 @@ export class Atomic {
                     } else if (part === 'lambda') {
                         code += `        self.${modelSnakeCase}_imp.lambdaf(self)\n`;
                     } else {
-                        // Si hay contenido en el cuerpo
+                        // If there is content in the body
                         if (method.body.trim()) {
-                            // Dividir en líneas para procesar cada una
+                            // Split into lines to process each one
                             const lines = method.body.split('\n');
                             for (const line of lines) {
                                 if (line.trim() !== '') {
@@ -831,7 +831,7 @@ export class Atomic {
         let code = '';
         const modelSnakeCase = this.#convertClassNameToSnakeCase(this.#name);
 
-        // Generar comentario de descripción si existe
+        // Generate description comment if it exists
         if (this.#description && this.#description.trim() !== '') {
             code += `//! ${this.#name}\n`;
             code += `//!\n`;
@@ -846,23 +846,23 @@ export class Atomic {
         code += `use xdevs::modeling::{Atomic, Component, InPort, OutPort};\n`;
         code += `use crate::${modelSnakeCase}_imp;\n`;
         
-        // Agregar librerías personalizadas
+        // Add custom libraries
         if (this.#code.libraries.declare) {
             code += this.#code.libraries.declare + `\n`;
         }
         
         code += `\n`;
 
-        // Declaración del struct
+        // Struct declaration
         code += `pub struct ${this.#name} {\n`;
         code += `    pub component: Component,\n`;
         
-        // Agregar atributos adicionales
+        // Add additional attributes
         if (this.#code.attributes.declare) {
             const lines = this.#code.attributes.declare.split('\n');
             for (const line of lines) {
                 if (line.trim() !== '') {
-                    // Si la línea ya comienza con 'pub', no agregarlo nuevamente
+                    // If the line already starts with 'pub', do not add it again
                     const trimmedLine = line.trim();
                     if (trimmedLine.startsWith('pub ')) {
                         code += `    ${line}\n`;
@@ -875,23 +875,23 @@ export class Atomic {
             }
         }
         
-        // Agregar puertos IN
+        // Add IN ports
         for (const port of this.#inPorts) {
             code += `    pub ${port.getName()}: InPort<${port.getDataType()}>,\n`;
         }
         
-        // Agregar puertos OUT
+        // Add OUT ports
         for (const port of this.#outPorts) {
             code += `    pub ${port.getName()}: OutPort<${port.getDataType()}>,\n`;
         }
         
         code += `}\n\n`;
 
-        // Implementación del constructor
+        // Constructor implementation
         code += `impl ${this.#name} {\n`;
         code += `    pub fn new(name: &str`;
         
-        // Agregar parámetros del constructor
+        // Add constructor parameters
         if (this.#code.constructor.declare && this.#code.constructor.declare.trim() !== '') {
             code += `, ${this.#code.constructor.declare.trim()}`;
         }
@@ -899,19 +899,19 @@ export class Atomic {
         code += `) -> Self {\n`;
         code += `        let mut component = Component::new(name);\n`;
         
-        // Inicializar puertos IN
+        // Initialize IN ports
         for (const port of this.#inPorts) {
             code += `        let ${port.getName()} = component.add_in_port::<${port.getDataType()}>("${port.getName()}");\n`;
         }
         
-        // Inicializar puertos OUT
+        // Initialize OUT ports
         for (const port of this.#outPorts) {
             code += `        let ${port.getName()} = component.add_out_port::<${port.getDataType()}>("${port.getName()}");\n`;
         }
         
         code += `        Self {\n`;
         
-        // Agregar cuerpo del constructor personalizado
+        // Add custom constructor body
         if (this.#code.constructor.body) {
             const lines = this.#code.constructor.body.split('\n');
             for (const line of lines) {
@@ -921,7 +921,7 @@ export class Atomic {
             }
         }
 
-        // Agregar puertos al struct
+        // Add ports to struct
         for (const port of this.#inPorts) {
             code += `            ${port.getName()},\n`;
         }
@@ -934,7 +934,7 @@ export class Atomic {
         code += `    }\n`;
         code += `}\n\n`;
 
-        // Implementación del trait Atomic
+        // Atomic trait implementation
         code += `impl Atomic for ${this.#name} {\n`;
         code += `    fn get_component(&self) -> &Component {\n`;
         code += `        &self.component\n`;
@@ -944,7 +944,7 @@ export class Atomic {
         code += `        &mut self.component\n`;
         code += `    }\n\n`;
         
-        // Método delta_int
+        // delta_int method
         code += `    fn delta_int(&mut self) {\n`;
         if (this.#code.deltint.body && this.#code.deltint.body.trim() !== '') {
             const lines = this.#code.deltint.body.split('\n');
@@ -958,7 +958,7 @@ export class Atomic {
         }
         code += `    }\n\n`;
         
-        // Método delta_ext
+        // delta_ext method
         code += `    fn delta_ext(&mut self, e: f64) {\n`;
         if (this.#code.deltext.body && this.#code.deltext.body.trim() !== '') {
             const lines = this.#code.deltext.body.split('\n');
@@ -972,7 +972,7 @@ export class Atomic {
         }
         code += `    }\n\n`;
 
-        // Método lambda
+        // lambda method
         code += `    fn lambda(&self) {\n`;
         if (this.#code.lambda.body && this.#code.lambda.body.trim() !== '') {
             const lines = this.#code.lambda.body.split('\n');
@@ -986,7 +986,7 @@ export class Atomic {
         }
         code += `    }\n\n`;
 
-        // Método ta
+        // ta method
         code += `    fn ta(&self) -> f64 {\n`;
         code += `        self.sigma\n`;
         code += `    }\n`;
@@ -1001,7 +1001,7 @@ export class Atomic {
         return this;
     }
 
-    // Hacer público el método de reorganización de puertos
+    // Make the port reorganization method public
     reorganizePorts() {
         this.#reorganizePorts(this.#inPorts);
         this.#reorganizePorts(this.#outPorts);

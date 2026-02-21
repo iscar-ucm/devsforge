@@ -535,10 +535,11 @@ The image includes:
   - php-xml
   - libapache2-mod-php
 - **Java**: OpenJDK (default-jdk) + Maven
-- **xDEVS for Java**: DEVS Framework compiled from GitHub
+- **xDEVS for Java**: DEVS Framework for Java
+  - ✅ **INCLUDED in the repository**: `bin/xdevs.jar`
   - Repository: https://github.com/iscar-ucm/xdevs
-  - Compiled with Maven during build
-  - JAR located at: `/var/www/html/devsforge/bin/xdevs.jar`
+  - The JAR is automatically copied during Docker build
+  - See `bin/README.md` for more details
 - **Python 3**: With pip installed
 - **xdevs.py**: DEVS Framework for Python from GitHub
 - **Rust**: Latest stable version with Cargo (rustup)

@@ -50,7 +50,7 @@ export class RunSimulation {
     }
 
     #initializeRunPanel() {
-        // El HTML ya está en modeling_structure.php, solo necesitamos inicializar
+        // The HTML is already in modeling_structure.php, we just need to initialize
         this.#updateSimulationTypeOptions('Java'); // Inicializar con Java por defecto
     }
 
@@ -282,7 +282,7 @@ export class RunSimulation {
             return false;
         }
 
-        // Verificar que hay instancias en el Coupled o modelos atómicos
+        // Verify that there are instances in the Coupled or atomic models
         const instances = this.#getInstancesFromCoupledDiagram();
         if (instances.length === 0) {
             const atomicModels = this.#getAtomicModelsFromDiagram();
@@ -295,7 +295,7 @@ export class RunSimulation {
         return true;
     }
 
-    // Genera un nuevo archivo de simulación
+    // Generates a new simulation file
     async #generateSimulationFile() {
         if (!this.#validateForm()) {
             return;
@@ -326,7 +326,7 @@ export class RunSimulation {
         }
     }
 
-    // Abre el archivo de simulación actual para editarlo
+    // Opens the current simulation file for editing
     async #editSimulationFile() {
         this.#collectFormData();
         
@@ -377,7 +377,7 @@ export class RunSimulation {
         }
     }
 
-    // Muestra el modal de edición de código
+    // Shows the code editing modal
     #showEditCodeModal(code, fileName) {
         const modal = document.getElementById('codeViewSimulationModal');
         const content = document.getElementById('codeViewSimulationContent');
@@ -461,7 +461,7 @@ export class RunSimulation {
         }
     }
 
-    // Guarda el código editado
+    // Saves the edited code
     async #saveEditedCode(fileName) {
         if (!this.#codeEditor) return;
         
@@ -575,7 +575,7 @@ import xdevs.core.util.DevsLogger;
                 constructorBody += `        super.addComponent(${inst.instanceName});\n`;
             });
         } else {
-            // Fallback: usar modelos atómicos directamente
+            // Fallback: use atomic models directly
             const atomicModels = this.#getAtomicModelsFromDiagram();
             
             if (atomicModels.length > 0) {
@@ -650,7 +650,7 @@ from xdevs import get_logger
 from xdevs.sim import Coordinator
 from xdevs.models import Coupled`;
 
-        // Generar imports basados en instancias o modelos atómicos
+        // Generate imports based on instances or atomic models
         if (instances.length > 0) {
             // Usar Set para evitar imports duplicados
             const uniqueModels = [...new Set(instances.map(inst => inst.atomicModelName))];
@@ -1333,14 +1333,14 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
         );
         const fileName = baseName + this.#getFileExtension(this.#currentData.codeLanguage);
 
-        // Verificar si tenemos código en memoria O si el archivo existe en el sistema
+        // Verify if we have code in memory OR if the file exists in the system
         if (!this.#currentCode) {
             const fileExists = await this.#checkFileExists(fileName);
             
             if (fileExists) {
                 try {
                     this.#currentCode = await this.#readFile(fileName);
-                    shouldShowRunningModal = true; // Código cargado correctamente
+                    shouldShowRunningModal = true; // Code loaded successfully
                 } catch (error) {
                     console.error('Error loading file from system:', error);
 
@@ -1353,7 +1353,7 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
                 return;
             }
         } else {
-            shouldShowRunningModal = true; // Ya tenemos código en memoria
+            shouldShowRunningModal = true; // We already have code in memory
         }
 
         // Solo mostrar el modal "Running" si todas las verificaciones pasaron
@@ -1403,7 +1403,7 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
     }
 
     #showCodeModal(code, fileName) {
-        // Usar el modal que ya está en el HTML
+        // Use the modal that is already in the HTML
         const modal = document.getElementById('codeViewSimulationModal');
         const title = document.getElementById('codeViewSimulationModalTitle');
         const content = document.getElementById('codeViewSimulationContent');
@@ -1430,7 +1430,7 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
             content.removeChild(content.firstChild);
         }
         
-        // Determinar el modo según el lenguaje
+        // Determine mode according to language
         const mode = this.#getEditorMode(this.#currentData.codeLanguage);
         
         // Crear editor CodeMirror directamente en el div
@@ -1445,7 +1445,7 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
             extraKeys: {
                 "Ctrl-A": "selectAll",
                 "Ctrl-C": function(cm) {
-                    // Copiar el contenido seleccionado o todo si no hay selección
+                    // Copy selected content or everything if there is no selection
                     const selection = cm.getSelection();
                     const textToCopy = selection || cm.getValue();
                     navigator.clipboard.writeText(textToCopy);
@@ -1453,13 +1453,13 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
             }
         });
 
-        // Configurar el botón de copiar
+        // Configure the copy button
         const copyBtn = document.getElementById('copyCodeBtn');
         if (copyBtn) {
             copyBtn.onclick = () => {
                 const text = this.#codeEditor.getValue();
                 navigator.clipboard.writeText(text).then(() => {
-                    // Cambiar temporalmente el texto del botón
+                    // Temporarily change button text
                     const originalText = copyBtn.textContent;
                     copyBtn.textContent = 'Copied!';
                     copyBtn.classList.remove('btn-outline-secondary');
@@ -1477,7 +1477,7 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
         // Mostrar el modal
         const bootstrapModal = new bootstrap.Modal(modal);
         
-        // Agregar evento para redimensionar CodeMirror cuando el modal esté completamente visible
+        // Add event to resize CodeMirror when modal is fully visible
         modal.addEventListener('shown.bs.modal', () => {
             if (this.#codeEditor) {
                 this.#codeEditor.refresh();
@@ -1503,13 +1503,13 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
         
         // Event listener para detectar cuando Bootstrap muestra el modal
         modal.addEventListener('shown.bs.modal', (e) => {
-            // Si el modal debería estar oculto pero Bootstrap lo mostró tarde, ocultarlo inmediatamente
+            // If modal should be hidden but Bootstrap showed it late, hide it immediately
             if (this.#modalShouldBeHidden) {
                 const bootstrapModal = bootstrap.Modal.getInstance(modal);
                 if (bootstrapModal) {
                     bootstrapModal.hide();
                 }
-                // Forzar ocultación manual también
+                // Force manual hiding as well
                 modal.classList.remove('show');
                 modal.style.display = 'none';
                 modal.setAttribute('aria-hidden', 'true');
@@ -1559,7 +1559,7 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
     }
 
     #showRunResultModal(data) {
-        // Hide running modal first usando nuestro método helper
+        // Hide running modal first using our helper method
         this.#hideRunningModal();
 
         const modal = document.getElementById('runResultModal');
@@ -1640,7 +1640,7 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
     }
 
     #showModal(title, message) {
-        // Primero cerrar el modal "Running" si está abierto
+        // First close the "Running" modal if it is open
         this.#hideRunningModal();
         
         // Delay para asegurar que el modal "Running" se cierre completamente
@@ -1669,8 +1669,8 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
     }
 
     #showModalWithoutRunning(title, message) {
-        // Método específico para mostrar errores SIN intentar cerrar modal "Running"
-        // porque sabemos que no debería estar abierto
+        // Specific method to show errors WITHOUT trying to close "Running" modal
+        // because we know it should not be open
         
         const modal = document.getElementById('runSimulationMessageModal');
         const titleElement = document.getElementById('runSimulationMessageTitle');
@@ -1865,7 +1865,7 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
         // Update the UI to reflect the loaded data
         this.#updateUIFromData();
         
-        // Intentar cargar el código del archivo si existe para sincronizar el estado interno
+        // Try to load code from file if it exists to synchronize internal state
         if (this.#currentData.className && this.#currentData.codeLanguage) {
             // Use getSimulationFileName to get the correct filename with suffix
             const baseName = this.#getSimulationFileName(
@@ -1945,7 +1945,7 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
         cells.forEach(cell => {
             if (!model.isVertex(cell)) return;
             
-            // Check if it's an atomic instance (directamente en el cell)
+            // Check if it's an atomic instance (directly in cell)
             let atomicInstance = null;
             
             if (cell.atomicInstanceObject) {
@@ -2051,7 +2051,7 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
         let instanceName = null;
         let portName = null;
         
-        // Get instance name from atomicInstanceObject (directamente en el vértice)
+        // Get instance name from atomicInstanceObject (directly in vertex)
         if (instanceVertex.atomicInstanceObject) {
             instanceName = instanceVertex.atomicInstanceObject.getName();
         } else if (instanceVertex.value && instanceVertex.value.atomicInstanceObject) {
@@ -2060,7 +2060,7 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
             instanceName = instanceVertex.value.object.atomicInstanceObject.getName();
         }
         
-        // Get port name from portObject (directamente en el vértice del puerto)
+        // Get port name from portObject (directly in port vertex)
         if (portVertex.portObject) {
             portName = portVertex.portObject.getName();
         } else if (portVertex.value && portVertex.value.portObject) {

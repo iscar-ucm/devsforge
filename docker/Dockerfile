@@ -35,14 +35,13 @@ RUN pip3 install --upgrade pip setuptools wheel && \
     pip3 install git+https://github.com/iscar-ucm/xdevs.py.git
 
 # Instalar xDEVS para Java desde el repositorio
-# Clonar, compilar con Maven y copiar el JAR a /opt/xdevs-java
-RUN git clone https://github.com/iscar-ucm/xdevs.git /tmp/xdevs-java && \
-    cd /tmp/xdevs-java && \
-    mvn clean package -DskipTests && \
-    mkdir -p /opt/xdevs-java && \
-    find target -name "xdevs*.jar" -not -name "*-sources.jar" -not -name "*-javadoc.jar" -exec cp {} /opt/xdevs-java/xdevs.jar \; && \
-    cd / && \
-    rm -rf /tmp/xdevs-java
+# NOTA: El repositorio xdevs no tiene pom.xml en la raíz
+# Se debe proporcionar el JAR manualmente en la carpeta bin/
+# O descargar desde una release del repositorio
+RUN mkdir -p /opt/xdevs-java
+
+# ALTERNATIVA: Descomentar si se encuentra la URL correcta del JAR precompilado
+# RUN wget --no-check-certificate -O /opt/xdevs-java/xdevs.jar https://URL_DEL_JAR_PRECOMPILADO
 
 # Actualizar certificados CA para evitar problemas con SSL
 RUN apt-get update && apt-get install -y ca-certificates wget && \
@@ -110,11 +109,10 @@ COPY --chown=www-data:www-data code /var/www/html/devsforge/code
 COPY --chown=www-data:www-data *.php /var/www/html/devsforge/
 COPY --chown=www-data:www-data .htaccess /var/www/html/devsforge/.htaccess
 
-# Crear carpeta bin y copiar el JAR de xDEVS
-RUN mkdir -p /var/www/html/devsforge/bin && \
-    cp /opt/xdevs-java/xdevs.jar /var/www/html/devsforge/bin/xdevs.jar && \
-    chown www-data:www-data /var/www/html/devsforge/bin/xdevs.jar && \
-    chmod 644 /var/www/html/devsforge/bin/xdevs.jar
+# Crear carpeta bin y copiar archivos (documentación y xdevs.jar)
+# NOTA: El archivo xdevs.jar debe estar en la carpeta bin/ antes de construir la imagen
+RUN mkdir -p /var/www/html/devsforge/bin
+COPY --chown=www-data:www-data bin/ /var/www/html/devsforge/bin/
 
 # Dar permisos correctos para la aplicación
 RUN chown -R www-data:www-data /var/www/html/devsforge && \

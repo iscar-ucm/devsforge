@@ -107,7 +107,7 @@ export class DiagramManager {
             );
         }
 
-        // Toolbar Coupled (vacía por ahora, se poblará más adelante)
+        // Toolbar Coupled (empty for now, will be populated later)
         if (this.#toolboxes.coupled && this.#diagrams.coupled) {
             this.#toolbars.coupled = new ToolBar(
                 this.#diagrams.coupled,
@@ -132,22 +132,22 @@ export class DiagramManager {
 
         if (!atomicDiagram || !coupledToolbar) return;
 
-        // Escuchar cuando se agrega un atómico
+        // Listen when an atomic is added
         atomicDiagram.onAtomicAdded((atomic) => {
             coupledToolbar.addAtomicIcon(atomic.getName(), atomic);
         });
 
-        // Escuchar cuando se elimina un atómico
+        // Listen when an atomic is removed
         atomicDiagram.onAtomicRemoved((atomic) => {
             coupledToolbar.removeAtomicIcon(atomic.getName());
         });
 
-        // Escuchar cuando se renombra un atómico
+        // Listen when an atomic is renamed
         atomicDiagram.onAtomicRenamed((oldName, newName, atomic) => {
             coupledToolbar.updateAtomicIcon(oldName, newName);
         });
 
-        // Cargar los atómicos existentes (si hay alguno)
+        // Load existing atomics (if any)
         const existingAtomics = atomicDiagram.getAllAtomics();
         if (existingAtomics.length > 0) {
             coupledToolbar.updateFromAtomics(existingAtomics);
@@ -194,19 +194,19 @@ export class DiagramManager {
         const previousMode = this.#currentMode;
         this.#currentMode = mode;
 
-        // Limpiar selección en ambos canvas
+        // Clear selection in both canvas
         this.#clearAllSelections();
 
-        // Actualizar UI de botones
+        // Update button UI
         this.#updateToggleButtons();
 
-        // Actualizar visibilidad de canvas
+        // Update canvas visibility
         this.#updateCanvasVisibility();
 
-        // Actualizar visibilidad de toolbox
+        // Update toolbox visibility
         this.#updateToolboxVisibility();
 
-        // Actualizar visibilidad de pestañas según el modo
+        // Update tab visibility according to mode
         this.#updateTabVisibility();
 
         // Notificar callbacks
@@ -269,12 +269,12 @@ export class DiagramManager {
      * @private
      */
     #clearAllSelections() {
-        // Limpiar selección en canvas Atomic
+        // Clear selection in Atomic canvas
         if (this.#diagrams.atomic && this.#diagrams.atomic.getGraph()) {
             this.#diagrams.atomic.getGraph().clearSelection();
         }
         
-        // Limpiar selección en canvas Coupled
+        // Clear selection in Coupled canvas
         if (this.#diagrams.coupled && this.#diagrams.coupled.getGraph()) {
             this.#diagrams.coupled.getGraph().clearSelection();
         }
@@ -287,7 +287,7 @@ export class DiagramManager {
      * @private
      */
     #updateTabVisibility() {
-        // Obtener elementos de las pestañas
+        // Get tab elements
         const atomicTab = document.getElementById('atomic-tab');
         const instanceTab = document.getElementById('instance-tab');
         const codeTab = document.getElementById('code-tab');
@@ -304,7 +304,7 @@ export class DiagramManager {
             if (instanceTabItem) instanceTabItem.style.display = 'none';
             if (codeTabItem) codeTabItem.style.display = '';
             
-            // Activar pestaña Atomic por defecto si Instance estaba activa
+            // Activate Atomic tab by default if Instance was active
             if (instanceTab?.classList.contains('active')) {
                 instanceTab.classList.remove('active');
                 document.getElementById('instance-tab-pane')?.classList.remove('show', 'active');
@@ -317,7 +317,7 @@ export class DiagramManager {
             if (instanceTabItem) instanceTabItem.style.display = '';
             if (codeTabItem) codeTabItem.style.display = 'none';
             
-            // Activar pestaña Instance por defecto si Atomic o Code estaba activa
+            // Activate Instance tab by default if Atomic or Code was active
             if (atomicTab?.classList.contains('active') || codeTab?.classList.contains('active')) {
                 atomicTab?.classList.remove('active');
                 codeTab?.classList.remove('active');
@@ -345,7 +345,7 @@ export class DiagramManager {
         });
     }
 
-    // ==================== Métodos Públicos ====================
+    // ==================== Public Methods ====================
 
     /**
      * Obtiene el modo actual
@@ -491,7 +491,7 @@ export class DiagramManager {
         if (typeof callback === 'function') {
             this.#onModeChangeCallbacks.push(callback);
             
-            // Retorna función para desregistrar
+            // Returns function to unregister
             return () => {
                 const index = this.#onModeChangeCallbacks.indexOf(callback);
                 if (index > -1) {

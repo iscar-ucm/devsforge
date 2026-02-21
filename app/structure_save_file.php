@@ -4,19 +4,19 @@ header('Content-Type: application/json');
 try {
     $filename = $_POST['filename'] ?? '';
     $content = $_POST['content'] ?? '';
-    $subfolder = $_POST['subfolder'] ?? ''; // Subcarpeta opcional del proyecto
+    $subfolder = $_POST['subfolder'] ?? ''; // Optional project subfolder
 
     if (empty($filename) || empty($content)) {
         echo json_encode(['success' => false, 'error' => 'Filename and content are required']);
         exit;
     }
 
-    // Asegurar que el directorio code existe
+    // Ensure the code directory exists
     $baseDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . rtrim(CODE_ROUTE, '/\\');
     
-    // Si hay subfolder, agregarlo al path
+    // If there is subfolder, add it to the path
     if (!empty($subfolder)) {
-        // Sanitizar subfolder para evitar directory traversal
+        // Sanitize subfolder to prevent directory traversal
         $subfolder = str_replace(['..', '\\', '/'], '', $subfolder);
         $dir = $baseDir . DIRECTORY_SEPARATOR . $subfolder;
     } else {
@@ -30,17 +30,17 @@ try {
         }
     }
 
-    // Verificar que el directorio tenga permisos de escritura
+    // Verify that the directory has write permissions
     if (!is_writable($dir)) {
         echo json_encode(['success' => false, 'error' => 'Directory is not writable: ' . $dir]);
         exit;
     }
 
-    // Normalizar barras en el nombre del archivo para el sistema operativo actual
+    // Normalize slashes in the filename for the current operating system
     $filename = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $filename);
     $filepath = $dir . DIRECTORY_SEPARATOR . $filename;
 
-    // Si el filename contiene subdirectorios, crearlos si no existen
+    // If the filename contains subdirectories, create them if they don't exist
     $fileDir = dirname($filepath);
     if (!is_dir($fileDir)) {
         if (!mkdir($fileDir, 0777, true)) {
@@ -49,7 +49,7 @@ try {
         }
     }
 
-    // Si el archivo existe, verificar que sea escribible
+    // If the file exists, verify that it is writable
     if (file_exists($filepath) && !is_writable($filepath)) {
         echo json_encode(['success' => false, 'error' => 'File exists but is not writable: ' . $filepath]);
         exit;
@@ -58,8 +58,8 @@ try {
     $success = file_put_contents($filepath, $content) !== false;
 
     if ($success) {
-        // Establecer permisos de escritura explícitamente para evitar problemas futuros
-        @chmod($filepath, 0666); // rw-rw-rw- (lectura/escritura para todos)
+        // Set write permissions explicitly to avoid future issues
+        @chmod($filepath, 0666); // rw-rw-rw- (read/write for all)
         
         echo json_encode([
             'success' => true,

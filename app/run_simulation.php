@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $fileName = $_POST['fileName'] ?? '';
 $language = strtolower($_POST['language'] ?? '');
-$subfolder = $_POST['subfolder'] ?? ''; // Subcarpeta opcional del proyecto
+$subfolder = $_POST['subfolder'] ?? ''; // Optional project subfolder
 
 if (empty($fileName) || empty($language)) {
     echo json_encode(['error' => 'Missing required parameters']);
@@ -20,9 +20,9 @@ if (empty($fileName) || empty($language)) {
 
 $baseDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . rtrim(CODE_ROUTE, '/');
 
-// Si hay subfolder, agregarlo al path
+// If there is subfolder, add it to the path
 if (!empty($subfolder)) {
-    // Sanitizar subfolder para evitar directory traversal
+    // Sanitize subfolder to prevent directory traversal
     $subfolder = str_replace(['..', '\\', '/'], '', $subfolder);
     $codeDir = $baseDir . DIRECTORY_SEPARATOR . $subfolder;
 } else {
@@ -34,7 +34,7 @@ if (!is_dir($codeDir)) {
     exit;
 }
 
-// Normalizar barras en el nombre del archivo para el sistema operativo actual
+// Normalize slashes in the filename for the current operating system
 $fileName = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $fileName);
 $filePath = $codeDir . DIRECTORY_SEPARATOR . $fileName;
 
@@ -43,7 +43,7 @@ if (!file_exists($filePath)) {
     exit;
 }
 
-// Construir ruta absoluta al JAR antes de cambiar de directorio
+// Build absolute path to JAR before changing directory
 $binDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . rtrim(BIN, '/\\');
 $jarPath = $binDir . DIRECTORY_SEPARATOR . 'xdevs.jar';
 
@@ -52,14 +52,14 @@ $oldDir = getcwd();
 chdir($codeDir);
 
 try {
-    // Detectar sistema operativo
+    // Detect operating system
     $isWindows = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
     
     if ($language === 'java') {
         // Java execution
         $className = pathinfo($fileName, PATHINFO_FILENAME);
         
-        // Compile command (compatible con Windows y Linux)
+        // Compile command (compatible with Windows and Linux)
         if ($isWindows) {
             $compileCmd = "del *.class 2>nul & javac -encoding UTF-8 -cp \".;{$jarPath}\" -Xlint:none {$fileName}";
         } else {
@@ -116,7 +116,7 @@ try {
         echo json_encode($result);
         
     } elseif ($language === 'python') {
-        // Python execution (compatible con Windows y Linux)
+        // Python execution (compatible with Windows and Linux)
         $pythonExe = $isWindows ? 'python' : 'python3';
         $pythonCmd = "{$pythonExe} {$fileName}";
         

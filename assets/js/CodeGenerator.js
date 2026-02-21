@@ -165,7 +165,7 @@ export class CodeGenerator {
         document.getElementById('save-close-btn')?.addEventListener('click', 
             this.#handleSaveAndClose.bind(this));
 
-        // Listener para el botón de confirmar nuevo archivo
+        // Listener for new file confirmation button
         document.getElementById('confirm-new-file-btn')?.addEventListener('click', 
             async () => {
                 const atomic = this.#diagram.getSelectedAtomic();
@@ -175,7 +175,7 @@ export class CodeGenerator {
                 await this.#saveMainFile(atomic);
             });
 
-        // Listener para el botón de confirmar sobreescritura
+        // Listener for overwrite confirmation button
         document.getElementById('confirm-overwrite-file-btn')?.addEventListener('click', 
             async () => {
                 const atomic = this.#diagram.getSelectedAtomic();
@@ -194,7 +194,7 @@ export class CodeGenerator {
         const atomic = this.#diagram.getSelectedAtomic();
         if (!atomic) return;
 
-        // Reinicializar los editores con el código original
+        // Reinitialize editors with original code
         const parts = ['libraries', 'attributes', 'constructor', 'initialize', 'exit'];
         const editors = this.#diagram.getCodeEditors();
         
@@ -218,10 +218,10 @@ export class CodeGenerator {
             setTimeout(() => editor.refresh(), 10);
         });
 
-        // Ocultar el modal de confirmación
+        // Hide confirmation modal
         this.#confirmResetModal.hide();
 
-        // Mostrar mensaje de éxito
+        // Show success message
         this.#showSuccessMessage('Code parts have been reset to their original state.');
     }
 
@@ -423,7 +423,7 @@ export class CodeGenerator {
         this.#originalContent = content;
         this.#hasUnsavedChanges = false;
 
-        // Actualizar título del modal con nombre del archivo
+        // Update modal title with file name
         const selectedAtomic = this.#diagram.getSelectedAtomic();
         if (selectedAtomic) {
             const lang = selectedAtomic.getCodeLanguage();
@@ -433,17 +433,17 @@ export class CodeGenerator {
             document.getElementById('editImpModalLabel').textContent = `Edit: ${fileName}`;
         }
 
-        // Configurar el botón de copiar
+        // Configure copy button
         const copyBtn = document.getElementById('copyCodeImpBtn');
         if (copyBtn) {
-            // Remover listener anterior si existe
+            // Remove previous listener if exists
             copyBtn.replaceWith(copyBtn.cloneNode(true));
             const newCopyBtn = document.getElementById('copyCodeImpBtn');
             
             newCopyBtn.onclick = () => {
                 const text = this.#impEditor.getValue();
                 navigator.clipboard.writeText(text).then(() => {
-                    // Cambiar temporalmente el texto del botón
+                    // Temporarily change button text
                     const originalText = newCopyBtn.textContent;
                     newCopyBtn.textContent = 'Copied!';
                     newCopyBtn.classList.remove('btn-primary');
@@ -525,7 +525,7 @@ export class CodeGenerator {
         const modalElement = document.getElementById('confirmOverwriteModal');
         const modalInstance = bootstrap.Modal.getOrCreateInstance(modalElement);
         
-        // Remover listener anterior clonando el botón
+        // Remove previous listener by cloning button
         const confirmBtn = document.getElementById('confirm-overwrite-btn');
         if (confirmBtn) {
             const newConfirmBtn = confirmBtn.cloneNode(true);
@@ -559,7 +559,7 @@ export class CodeGenerator {
 
     // File Save Operations
     async #saveMainFile(atomic) {
-        // Actualizar el código antes de guardarlo
+        // Update code before saving
         const parts = Atomic.codeParts;
         const editors = this.#diagram.getCodeEditors();
         
@@ -593,7 +593,7 @@ export class CodeGenerator {
             if (this.#overwriteFileModal._isShown) this.#overwriteFileModal.hide();
             this.#showSuccessMessage(`The file ${fileName} has been saved successfully.`);
 
-            // Esperar a que se cierre el modal de éxito
+            // Wait for success modal to close
             const successModalElement = document.getElementById('successModal');
             await new Promise(resolve => {
                 successModalElement.addEventListener('hidden.bs.modal', () => {
@@ -601,7 +601,7 @@ export class CodeGenerator {
                 }, { once: true });
             });
 
-            // Mostrar el código generado
+            // Show generated code
             this.#diagram.viewGeneratedCode(atomic);
         }
     }
@@ -616,17 +616,17 @@ export class CodeGenerator {
             const baseFileName = this.#getFileName(atomic.getName(), language, true);
             const fileName = `${baseFileName}${fileExtension}`;
             
-            // Mostrar el código generado en modo solo lectura (sin botón Save)
+            // Show generated code in read-only mode (without Save button)
             this.#showImpCodeModal(content, fileName, language);
             
-            // Mostrar modal de éxito encima del modal de código (con delay para que Bootstrap lo maneje correctamente)
+            // Show success modal on top of code modal (with delay so Bootstrap handles it correctly)
             setTimeout(() => {
                 this.#showSuccessMessage(`The ${fileName} implementation file has been generated`);
             }, 300);
         }
     }
 
-    // Muestra el código de implementación en el modal (modo solo lectura)
+    // Shows implementation code in modal (read-only mode)
     #showImpCodeModal(code, fileName, language) {
         const editorElement = document.getElementById('imp-editor');
         if (!editorElement) {
@@ -663,22 +663,22 @@ export class CodeGenerator {
             lineWrapping: false,
             scrollbarStyle: 'native',
             viewportMargin: Infinity,
-            readOnly: true  // Solo lectura para visualización
+            readOnly: true  // Read-only for visualization
         });
 
-        // Actualizar título del modal
+        // Update modal title
         document.getElementById('editImpModalLabel').textContent = `Generated: ${fileName}`;
 
-        // Ocultar botón Save (modo solo visualización)
+        // Hide Save button (view-only mode)
         const saveBtn = document.getElementById('save-imp-btn');
         if (saveBtn) {
             saveBtn.style.display = 'none';
         }
 
-        // Configurar el botón de copiar
+        // Configure copy button
         const copyBtn = document.getElementById('copyCodeImpBtn');
         if (copyBtn) {
-            // Remover listener anterior si existe
+            // Remove previous listener if exists
             copyBtn.replaceWith(copyBtn.cloneNode(true));
             const newCopyBtn = document.getElementById('copyCodeImpBtn');
             
@@ -701,10 +701,10 @@ export class CodeGenerator {
             };
         }
 
-        // Mostrar el modal
+        // Show modal
         this.#editImpModal.show();
 
-        // Asegurar que el editor se refresque cuando el modal se muestre
+        // Ensure editor refreshes when modal is shown
         const modalElement = document.getElementById('editImpModal');
         modalElement.addEventListener('shown.bs.modal', () => {
             if (this.#impEditor) {
@@ -713,7 +713,7 @@ export class CodeGenerator {
             }
         }, { once: true });
 
-        // Restaurar visibilidad del botón Save cuando se cierre el modal
+        // Restore Save button visibility when modal closes
         modalElement.addEventListener('hidden.bs.modal', () => {
             if (saveBtn) {
                 saveBtn.style.display = '';
@@ -795,13 +795,13 @@ pub fn lambda(${paramName}: &${modelName}) {
             this.#hasUnsavedChanges = false;
             this.#cleanupEditor();
             
-            // Esperar a que el modal de edición se cierre completamente antes de mostrar el de éxito
+            // Wait for edit modal to close completely before showing success modal
             const modalElement = document.getElementById('editImpModal');
             modalElement.addEventListener('hidden.bs.modal', () => {
                 this.#showSuccessMessage(`File "${fileName}" saved successfully.`);
             }, { once: true });
             
-            // Cerrar el modal de edición
+            // Close edit modal
             this.#editImpModal.hide();
         }
     }
@@ -831,12 +831,12 @@ pub fn lambda(${paramName}: &${modelName}) {
         }
     }
 
-    // Método auxiliar para actualizar y generar código
+    // Helper method to update and generate code
     async #triggerRealSave() {
         const atomic = this.#diagram.getSelectedAtomic();
         if (!atomic) return;
 
-        // Actualizar código desde los editores
+        // Update code from editors
         const parts = Atomic.codeParts;
         const editors = this.#diagram.getCodeEditors();
         
@@ -855,25 +855,25 @@ pub fn lambda(${paramName}: &${modelName}) {
             }
         }
 
-        // Generar el código actualizado
+        // Generate updated code
         atomic.setCodeGenerated(atomic.generateCode());
     }
 
-    // Función para obtener el código generado
+    // Function to get generated code
     async #getGeneratedCode() {
-        // Primero disparar el evento real-save para actualizar el código
+        // First trigger real-save event to update code
         await this.#triggerRealSave();
         
         const atomic = this.#diagram.getSelectedAtomic();
         if (!atomic) return null;
 
-        // Mostrar el código generado
+        // Show generated code
         this.#diagram.viewGeneratedCode(atomic);
         
-        // Esperar un momento para que se actualice el código
+        // Wait a moment for code to update
         await new Promise(resolve => setTimeout(resolve, 100));
         
-        // Obtener el código del viewer
+        // Get code from viewer
         const codeElement = document.getElementById('generated-code');
         if (codeElement && codeElement.querySelector('.CodeMirror')) {
             return codeElement.querySelector('.CodeMirror').CodeMirror.getValue();
@@ -881,12 +881,12 @@ pub fn lambda(${paramName}: &${modelName}) {
         return null;
     }
 
-    // Método para manejar el Reset
+    // Method to handle Reset
     #handleReset() {
         const atomic = this.#diagram.getSelectedAtomic();
         if (!atomic) return;
 
-        // Reinicializar los editores con el código original
+        // Reinitialize editors with original code
         const parts = Atomic.codeParts;
         const editors = this.#diagram.getCodeEditors();
         

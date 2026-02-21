@@ -26,7 +26,7 @@ export class DragShapeTool {
         this.#atomicModel = atomicModel;
         this.#element = this.#createToolElement();
         this.#setupDrag();
-        this.#setupClick(); // Nueva línea: configurar el evento de clic
+        this.#setupClick(); // New line: configure click event
     }
     
     // Private Methods
@@ -38,10 +38,10 @@ export class DragShapeTool {
         return img;
     }
     
-    // Nuevo método para manejar el evento de clic
+    // New method to handle click event
     #setupClick() {
         mxEvent.addListener(this.#element, 'click', evt => {
-            // Crear el vértice en el centro del lienzo
+            // Create vertex at canvas center
             this.#createShapeAtCenter();
             mxEvent.consume(evt);
         });
@@ -49,14 +49,14 @@ export class DragShapeTool {
     
     #setupDrag() {
         mxEvent.addListener(this.#element, 'mousedown', evt => {
-            // Si es solo un clic (sin arrastre), no hacer nada aquí
-            // Ya está manejado por #setupClick
-            if (evt.button === 0) { // Solo el botón izquierdo
+            // If it's just a click (without drag), do nothing here
+            // Already handled by #setupClick
+            if (evt.button === 0) { // Left button only
                 const initialX = mxEvent.getClientX(evt);
                 const initialY = mxEvent.getClientY(evt);
                 
                 const dragPreview = this.#createDragPreview();
-                // Posicionar inicialmente el preview en la posición del mouse
+                // Initially position preview at mouse position
                 dragPreview.style.left = (initialX - 20) + 'px';
                 dragPreview.style.top = (initialY - 20) + 'px';
                 document.body.appendChild(dragPreview);
@@ -71,7 +71,7 @@ export class DragShapeTool {
                     const currentX = mxEvent.getClientX(evt);
                     const currentY = mxEvent.getClientY(evt);
                     
-                    // Verificar si se está arrastrando (movimiento mínimo)
+                    // Check if dragging (minimum movement)
                     if (!isDragging) {
                         const dx = Math.abs(currentX - initialX);
                         const dy = Math.abs(currentY - initialY);
@@ -81,11 +81,11 @@ export class DragShapeTool {
                     }
                     
                     if (isDragging) {
-                        // Actualizar posición del preview inmediatamente
+                        // Update preview position immediately
                         dragPreview.style.left = (currentX - 20) + 'px';
                         dragPreview.style.top = (currentY - 20) + 'px';
                         
-                        // Optimizar verificación del canvas - solo cada 100ms
+                        // Optimize canvas check - only every 100ms
                         const now = Date.now();
                         if (now - lastCanvasCheck > 100) {
                             if (!canvasElement) {
@@ -98,7 +98,7 @@ export class DragShapeTool {
                             lastCanvasCheck = now;
                         }
                         
-                        // Verificar si está sobre el canvas
+                        // Check if over canvas
                         if (canvasElement && canvasRect) {
                             const isOverCanvas = currentX >= canvasRect.left && 
                                                currentX <= canvasRect.right && 
@@ -120,14 +120,14 @@ export class DragShapeTool {
                     mxEvent.removeListener(document, 'mousemove', moveHandler);
                     mxEvent.removeListener(document, 'mouseup', dropHandler);
                     
-                    // Limpiar el estilo del canvas - usar el container del diagrama
+                    // Clean canvas style - use diagram container
                     const canvasElement = this.#diagram.getGraph().container;
                     if (canvasElement) {
                         canvasElement.style.backgroundColor = '';
                     }
                     
                     if (isDragging) {
-                        // Verificar si se soltó sobre el canvas
+                        // Check if dropped over canvas
                         const currentX = mxEvent.getClientX(evt);
                         const currentY = mxEvent.getClientY(evt);
                         
@@ -139,7 +139,7 @@ export class DragShapeTool {
                                                currentY <= canvasRect.bottom;
                             
                             if (isOverCanvas) {
-                                // Efecto de confirmación antes de crear el shape
+                                // Confirmation effect before creating shape
                                 dragPreview.style.animation = 'none';
                                 dragPreview.style.width = '48px';
                                 dragPreview.style.height = '48px';
@@ -158,7 +158,7 @@ export class DragShapeTool {
                         }
                     }
                     
-                    // Si no se soltó sobre el canvas o no se arrastró, solo remover el preview
+                    // If not dropped over canvas or not dragged, just remove preview
                     if (document.body.contains(dragPreview)) {
                         document.body.removeChild(dragPreview);
                     }
@@ -188,24 +188,24 @@ export class DragShapeTool {
         preview.style.border = '2px solid #007bff';
         preview.style.borderRadius = '8px';
         preview.style.boxShadow = '0 4px 8px rgba(0,0,0,0.3)';
-        // Agregar animación ligera
+        // Add light animation
         preview.style.animation = 'dragPulse 0.8s ease-in-out infinite alternate';
         
         return preview;
     }
     
-    // Nuevo método para crear el vértice en el centro del lienzo
+    // New method to create vertex at canvas center
     #createShapeAtCenter() {
         const model = this.#diagram.getModel();
         const graph = this.#diagram.getGraph();
         const parent = this.#diagram.getParent();
         
-        // Obtener las dimensiones del contenedor del lienzo
+        // Get canvas container dimensions
         const container = graph.container;
         const containerWidth = container.offsetWidth;
         const containerHeight = container.offsetHeight;
         
-        // Calcular el centro del lienzo en coordenadas del gráfico
+        // Calculate canvas center in graph coordinates
         const centerX = containerWidth / 2;
         const centerY = containerHeight / 2;
         

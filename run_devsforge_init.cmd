@@ -1,7 +1,7 @@
 @echo off
 REM ============================================================================
-REM Script inicializador para run_devsforge.ps1
-REM Resuelve el problema de política de ejecución automáticamente
+REM Initializer script for run_devsforge.ps1
+REM Automatically resolves execution policy issues
 REM ============================================================================
 
 setlocal enabledelayedexpansion
@@ -9,26 +9,26 @@ setlocal enabledelayedexpansion
 cls
 echo.
 echo ============================================================
-echo    DEVSFORGE - Inicializador de Politica de Ejecucion
+echo    DEVSFORGE - Execution Policy Initializer
 echo ============================================================
 echo.
 
-echo Ejecutando PowerShell con politica de ejecucion ajustada...
+echo Running PowerShell with adjusted execution policy...
 echo.
 
-REM Obtener la ruta del script
+REM Get script path
 cd /d "%~dp0"
 
-REM Ejecutar PowerShell con política RemoteSigned
+REM Run PowerShell with RemoteSigned policy
 powershell -NoProfile -ExecutionPolicy RemoteSigned -Command "& '.\run_devsforge.ps1'"
 
-REM Capturar el código de salida
+REM Capture exit code
 set ERRORLEVEL=%ERRORLEVEL%
 
 if %ERRORLEVEL% neq 0 (
     color 0C
     echo.
-    echo ✗ Error: El script finalizó con código %ERRORLEVEL%
+    echo ✗ Error: Script finished with code %ERRORLEVEL%
     echo.
     pause
     exit /b %ERRORLEVEL%

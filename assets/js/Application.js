@@ -9,7 +9,7 @@ import { FullscreenToggle } from "./FullscreenToggle.js";
 export class Application {
     // Private Attributes
     #diagramManager = null;
-    #diagram = null; // Referencia al diagrama Atomic activo (compatibilidad)
+    #diagram = null; // Reference to active Atomic diagram (compatibility)
     #toolbar = null;
     #codeGenerator = null;
     #fileSimulation = null;
@@ -19,10 +19,10 @@ export class Application {
 
     // Constructor
     constructor(idCanvas, idToolbar, typeToolbar, attrDiagram, attrToolbar) {
-        // Configurar el tamaño del lienzo
+        // Configure canvas size
         this.#setupCanvasSize(idCanvas);
         
-        // Inicializar el DiagramManager para manejar Atomic y Coupled
+        // Initialize DiagramManager to handle Atomic and Coupled
         this.#diagramManager = new DiagramManager({
             atomic: {
                 title: attrDiagram.title || 'Atomic Diagram',
@@ -38,43 +38,43 @@ export class Application {
             }
         });
 
-        // Mantener referencias para compatibilidad con código existente
+        // Keep references for compatibility with existing code
         this.#diagram = this.#diagramManager.getAtomicDiagram();
         this.#toolbar = this.#diagramManager.getActiveToolbar();
         
-        // Inicializar componentes que dependen del diagrama Atomic
+        // Initialize components that depend on Atomic diagram
         this.#codeGenerator = new CodeGenerator(this.#diagram);
         this.#fileSimulation = new FileSimulation(this.#diagram, this.#diagramManager);
         this.#runSimulation = new RunSimulation(this.#diagram, this.#diagramManager);
         
-        // Inicializar el toggle de fullscreen
+        // Initialize fullscreen toggle
         this.#fullscreenToggle = new FullscreenToggle();
         
-        // Registrar callback para cambio de modo
+        // Register callback for mode change
         this.#diagramManager.onModeChange((newMode, previousMode) => {
             this.#handleModeChange(newMode, previousMode);
         });
         
-        // Restaurar estado previo después de un breve delay
+        // Restore previous state after a brief delay
         setTimeout(() => {
             this.#fullscreenToggle.restoreState();
         }, 500);
     }
 
     /**
-     * Maneja el cambio de modo entre Atomic y Coupled
+     * Handles mode change between Atomic and Coupled
      * @private
      */
     #handleModeChange(newMode, previousMode) {
-        // Actualizar referencia al diagrama activo
+        // Update reference to active diagram
         if (newMode === DiagramManager.MODE_ATOMIC) {
             this.#diagram = this.#diagramManager.getAtomicDiagram();
         } else {
             this.#diagram = this.#diagramManager.getCoupledDiagram();
         }
         
-        // Aquí se pueden agregar más acciones cuando cambie el modo
-        // Por ejemplo, actualizar el panel de propiedades, etc.
+        // Additional actions can be added here when mode changes
+        // For example, update properties panel, etc.
     }
 
     #setupCanvasSize(idCanvas) {
@@ -100,7 +100,7 @@ export class Application {
     }
 
     /**
-     * Obtiene el DiagramManager
+     * Gets the DiagramManager
      * @returns {DiagramManager}
      */
     getDiagramManager() {
@@ -108,7 +108,7 @@ export class Application {
     }
 
     /**
-     * Obtiene el diagrama activo actual
+     * Gets the current active diagram
      * @returns {Diagram}
      */
     getActiveDiagram() {
@@ -116,7 +116,7 @@ export class Application {
     }
 
     /**
-     * Verifica si está en modo Atomic
+     * Checks if in Atomic mode
      * @returns {boolean}
      */
     isAtomicMode() {
@@ -124,7 +124,7 @@ export class Application {
     }
 
     /**
-     * Verifica si está en modo Coupled
+     * Checks if in Coupled mode
      * @returns {boolean}
      */
     isCoupledMode() {
@@ -153,9 +153,9 @@ export class Application {
     }
 }
 
-// Inicializar la aplicación cuando el DOM esté listo
+// Initialize application when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
-    // Crear una instancia global para acceso desde otras partes del código
+    // Create a global instance for access from other parts of the code
     window.appInstance = new Application(
         'canvas_diagram',
         'toolbar_diagram',

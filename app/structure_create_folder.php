@@ -5,7 +5,7 @@ require_once __DIR__ . '/../config.php';
 try {
     $subfolder = $_POST['subfolder'] ?? '';
     
-    // Log para debugging
+    // Log for debugging
     error_log("create_folder.php - Subfolder: $subfolder");
     
     if (empty($subfolder)) {
@@ -13,7 +13,7 @@ try {
         exit;
     }
     
-    // Sanitizar subfolder para evitar directory traversal
+    // Sanitize subfolder to prevent directory traversal
     $subfolder = str_replace(['..', '\\', '/'], '', $subfolder);
     
     if (empty($subfolder)) {
@@ -21,11 +21,11 @@ try {
         exit;
     }
     
-    // Construir la ruta del directorio
+    // Build the directory path
     $baseDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . rtrim(CODE_ROUTE, '/\\');
     $targetDir = $baseDir . DIRECTORY_SEPARATOR . $subfolder;
     
-    // Verificar si ya existe
+    // Check if it already exists
     if (is_dir($targetDir)) {
         echo json_encode([
             'success' => true, 
@@ -36,14 +36,14 @@ try {
         exit;
     }
     
-    // Crear el directorio base si no existe
+    // Create the base directory if it doesn't exist
     if (!is_dir($baseDir)) {
         if (!mkdir($baseDir, 0777, true)) {
             throw new Exception('Failed to create base directory');
         }
     }
     
-    // Crear el subdirectorio
+    // Create the subdirectory
     if (!mkdir($targetDir, 0777, true)) {
         throw new Exception('Failed to create folder');
     }

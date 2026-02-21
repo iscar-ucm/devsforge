@@ -27,7 +27,7 @@ export class FullscreenToggle {
             return;
         }
 
-        // Crear mini navbar compacto (reemplaza al botón ESC)
+        // Create compact mini navbar (replaces ESC button)
         this.#createMiniNavbar();
 
         // Configurar event listeners
@@ -44,7 +44,7 @@ export class FullscreenToggle {
         // Obtener la fuente de la imagen del logo
         const logoSrc = this.#toggleButton.querySelector('.logo')?.src || '';
         
-        // Versión compacta: solo logo + ícono de salida
+        // Compact version: only logo + exit icon
         this.#miniNavbar.innerHTML = `
             <img src="${logoSrc}" alt="Logo" style="width: 24px; height: 24px; border-radius: 4px;">
             <i class="fas fa-times" style="font-size: 16px; opacity: 0.8; margin-left: 6px; color: #dc3545;"></i>
@@ -91,7 +91,7 @@ export class FullscreenToggle {
     }
 
     toggle() {
-        // Prevenir múltiples ejecuciones rápidas
+        // Prevent multiple rapid executions
         if (this.#isToggling) return;
         this.#isToggling = true;
         
@@ -103,17 +103,17 @@ export class FullscreenToggle {
             this.#exitFullscreen();
         }
         
-        // Desbloquear después de la transición
+        // Unlock after transition
         setTimeout(() => {
             this.#isToggling = false;
-        }, 800); // Aumentar el tiempo para evitar toggles rápidos
+        }, 800); // Increase time to prevent rapid toggles
     }
 
     #enterFullscreen() {
         // Agregar clase al contenedor principal
         this.#mainContainer.classList.add('fullscreen-mode');
         
-        // Ajustar dinámicamente el tabs-container para aprovechar el espacio del footer
+        // Dynamically adjust tabs-container to take advantage of footer space
         this.#adjustTabsContainerForFullscreen(true);
         
         // Forzar la visibilidad del mini navbar (necesario por conflictos CSS)
@@ -140,10 +140,10 @@ export class FullscreenToggle {
         // Remover clase del contenedor principal
         this.#mainContainer.classList.remove('fullscreen-mode');
         
-        // Restaurar el tabs-container a su tamaño original
+        // Restore tabs-container to its original size
         this.#adjustTabsContainerForFullscreen(false);
         
-        // Ocultar el mini navbar explícitamente
+        // Explicitly hide mini navbar
         if (this.#miniNavbar) {
             this.#miniNavbar.style.display = 'none';
             this.#miniNavbar.style.visibility = 'hidden';
@@ -170,8 +170,8 @@ export class FullscreenToggle {
         if (!tabsContainer || !footer) return;
 
         if (isFullscreen) {
-            // ESTRATEGIA CORRECTA: El tabs-container está dentro del contenido incluído,
-            // necesitamos expandir el área de contenido que SÍ es hijo directo del flexbox principal
+            // CORRECT STRATEGY: The tabs-container is inside the included content,
+            // we need to expand the content area that IS a direct child of the main flexbox
             
             const footerRect = footer.getBoundingClientRect();
             const footerHeight = footerRect.height;
@@ -180,11 +180,11 @@ export class FullscreenToggle {
             // simplemente hacer que el tabs-container "crezca hacia abajo" usando margin negativo
             // para compensar el espacio del footer oculto
             
-            // Obtener la posición actual del tabs-container
+            // Get current position of tabs-container
             const tabsRect = tabsContainer.getBoundingClientRect();
             const viewportHeight = window.innerHeight;
             
-            // Calcular cuánto espacio podemos ganar hasta el bottom del viewport
+            // Calculate how much space we can gain to viewport bottom
             const spaceToViewportBottom = viewportHeight - tabsRect.bottom;
             const expandableSpace = spaceToViewportBottom + footerHeight;
             
@@ -209,7 +209,7 @@ export class FullscreenToggle {
             tabsContainer.style.removeProperty('margin-bottom');
         }
         
-        // Actualizar canvas después de cambios
+        // Update canvas after changes
         if (window.library && typeof window.library.updateCanvasHeight === 'function') {
             setTimeout(() => {
                 window.library.updateCanvasHeight();
@@ -235,7 +235,7 @@ export class FullscreenToggle {
         `;
         messageEl.textContent = message;
         
-        // Agregar animación CSS si no existe
+        // Add CSS animation if it doesn't exist
         if (!document.querySelector('#fullscreen-animations')) {
             const style = document.createElement('style');
             style.id = 'fullscreen-animations';
@@ -254,7 +254,7 @@ export class FullscreenToggle {
         
         document.body.appendChild(messageEl);
         
-        // Remover después de 3 segundos
+        // Remove after 3 seconds
         setTimeout(() => {
             messageEl.style.animation = 'slideOutRight 0.3s ease';
             setTimeout(() => {
@@ -265,7 +265,7 @@ export class FullscreenToggle {
         }, 3000);
     }
 
-    // Restaurar estado al cargar la página
+    // Restore state when loading page
     restoreState() {
         const savedState = localStorage.getItem('devsforge-fullscreen');
         if (savedState === 'true') {
@@ -276,7 +276,7 @@ export class FullscreenToggle {
         }
     }
 
-    // Método público para obtener el estado actual
+    // Public method to get current state
     isFullscreen() {
         return this.#isFullscreen;
     }

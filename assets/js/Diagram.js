@@ -18,9 +18,9 @@ export class Diagram {
     #onAtomicRenamedCallbacks = [];
     #onInstanceAddedCallbacks = [];
     #onInstanceRemovedCallbacks = [];
-    #tooltipElement = null; // Elemento DOM del tooltip de error
-    #selectedEdgeWithTooltip = null; // Arista seleccionada actualmente
-    #tooltipShownForCurrentEdge = false; // Si el tooltip ya fue mostrado para la selección actual
+    #tooltipElement = null; // DOM element for error tooltip
+    #selectedEdgeWithTooltip = null; // Currently selected edge
+    #tooltipShownForCurrentEdge = false; // If the tooltip has already been shown for the current selection
     #projectData = {
         fileName: 'Undefined',
         codeFolder: '',
@@ -68,10 +68,10 @@ export class Diagram {
     }
 
     #setupProjectForm() {
-        // Inicializar el campo File Name con el valor actual
+        // Initialize the File Name field with the current value
         this.updateProjectFileName();
         
-        // Configurar botón Save del proyecto
+        // Configure project Save button
         document.getElementById('project-save').onclick = async () => {
             const codeFolder = document.getElementById('project-code-folder').value.trim();
             const description = document.getElementById('project-description').value;
@@ -106,14 +106,14 @@ export class Diagram {
                     this.#showErrorMessage('Error creating folder. Check console for details.');
                 }
             } else {
-                // Sin carpeta específica, solo guardar datos
+                // Without specific folder, just save data
                 this.#projectData.codeFolder = '';
                 this.#projectData.description = description;
                 this.#showSuccessMessage('Project properties saved successfully.');
             }
         };
         
-        // Configurar botón Reset del proyecto
+        // Configure project Reset button
         document.getElementById('project-reset').onclick = () => {
             document.getElementById('project-code-folder').value = this.#projectData.codeFolder;
             document.getElementById('project-description').value = this.#projectData.description;
@@ -130,7 +130,7 @@ export class Diagram {
         const codeDefaultContent = document.getElementById('code-default-content');
         const atomicCodeForm = document.getElementById('atomic-code-form');
 
-        // Detectar cambio de selección de arista para resetear tooltip
+        // Detect edge selection change to reset tooltip
         if (cells && cells.length > 0) {
             const cell = cells[0];
             if (cell.isEdge && cell.isEdge()) {
@@ -154,7 +154,7 @@ export class Diagram {
                 }
             }
         } else {
-            // No hay selección, resetear estado
+            // No selection, reset state
             if (this.#selectedEdgeWithTooltip !== null) {
                 this.#selectedEdgeWithTooltip = null;
                 this.#tooltipShownForCurrentEdge = false;
@@ -219,7 +219,7 @@ export class Diagram {
         
         atomicNameInput.value = atomic.getName();
         atomicDescInput.value = atomic.getDescription();
-        atomicNameInput.classList.remove('is-invalid'); // Limpiar validación previa
+        atomicNameInput.classList.remove('is-invalid'); // Clear previous validation
         document.getElementById('code-class-title').textContent = 'Class ' + atomic.getName();
         document.getElementById('code-language').value = atomic.getCodeLanguage();
 
@@ -227,7 +227,7 @@ export class Diagram {
         document.getElementById('atomic-save').onclick = () => {
             const newName = atomicNameInput.value.trim();
             
-            // Validar que el nombre no esté vacío
+            // Validate that the name is not empty
             if (!newName) {
                 atomicNameInput.classList.add('is-invalid');
                 atomicNameInput.focus();
@@ -241,30 +241,30 @@ export class Diagram {
             atomic.setDescription(atomicDescInput.value);
             document.getElementById('code-class-title').textContent = 'Class ' + atomic.getName();
             
-            // Si el nombre ha cambiado, actualizar los editores de código de los métodos específicos
+            // If the name has changed, update the code editors of specific methods
             if (oldName !== newName) {
                 this.#updateSpecificMethodEditors(atomic);
-                // Notificar que se renombró el atómico
+                // Notify that the atomic was renamed
                 this.#notifyAtomicRenamed(oldName, newName, atomic);
             }
             
-            // Mostrar mensaje de éxito
+            // Show success message
             this.#showSuccessMessage('Atomic properties saved successfully.');
         };
 
-        // Configurar Reset con modal de confirmación
+        // Configure Reset with confirmation modal
         document.getElementById('atomic-reset').onclick = () => {
-            // Mostrar modal de confirmación
+            // Show confirmation modal
             const confirmModal = new bootstrap.Modal(document.getElementById('confirmAtomicResetModal'));
             
-            // Configurar el botón de confirmar reset
+            // Configure the confirm reset button
             document.getElementById('confirm-atomic-reset-btn').onclick = () => {
                 atomicNameInput.value = atomic.getName();
                 atomicDescInput.value = atomic.getDescription();
                 atomicNameInput.classList.remove('is-invalid');
                 confirmModal.hide();
                 
-                // Mostrar mensaje de éxito
+                // Show success message
                 this.#showSuccessMessage('Atomic properties have been reset to their previous saved state.');
             };
             
@@ -277,19 +277,19 @@ export class Diagram {
             atomic.setCodeLanguage(language);
             this.#updateLanguageSpecificLabels(language);
             
-            // Actualizar los editores de código con el nuevo lenguaje
+            // Update the code editors with the new language
             this.#updateSpecificMethodEditors(atomic);
         };
 
-        // Configurar botón View Code
+        // Configure View Code button
         document.getElementById('code-view').onclick = () => {
             this.viewGeneratedCode(atomic);
         };
 
-        // Inicializar editores de código
+        // Initialize code editors
         this.#initCodeEditors(atomic);
         
-        // Actualizar las etiquetas y visibilidad de cards según el lenguaje actual
+        // Update labels and card visibility according to the current language
         this.#updateLanguageSpecificLabels(atomic.getCodeLanguage());
     }
 
@@ -322,7 +322,7 @@ export class Diagram {
         portNameInput.classList.remove('is-invalid');
         portDataTypeInput.classList.remove('is-invalid');
 
-        // Configurar botones del formulario port
+        // Configure port form buttons
         document.getElementById('port-save').onclick = () => {
             const newName = portNameInput.value.trim();
             const newDataType = portDataTypeInput.value.trim();
@@ -345,7 +345,7 @@ export class Diagram {
             }
             
             if (!isValid) {
-                // Focus en el primer campo inválido
+                // Focus on the first invalid field
                 if (!newName) portNameInput.focus();
                 else if (!newDataType) portDataTypeInput.focus();
                 return;
@@ -355,20 +355,20 @@ export class Diagram {
             port.setDataType(newDataType);
             port.setDescription(portDescInput.value);
             
-            // Notificar al Atomic padre que el puerto cambió
+            // Notify the parent Atomic that the port changed
             const parentCell = port.getVertex().getParent();
             if (parentCell && parentCell.atomicObject instanceof Atomic) {
                 parentCell.atomicObject.notifyPortChanged(port);
             }
             
-            // Revalidar las aristas conectadas a este puerto
+            // Revalidate the edges connected to this port
             this.#revalidatePortEdges(port);
             
-            // Mostrar mensaje de éxito
+            // Show success message
             this.#showSuccessMessage('Port properties saved successfully.');
         };
 
-        // Configurar Reset con modal de confirmación
+        // Configure Reset with confirmation modal
         document.getElementById('port-reset').onclick = () => {
             const confirmModal = new bootstrap.Modal(document.getElementById('confirmPortResetModal'));
             
@@ -438,11 +438,11 @@ export class Diagram {
             instance.setName(newName);
             instance.setDescription(instanceDescInput.value);
             
-            // Mostrar mensaje de éxito
+            // Show success message
             this.#showSuccessMessage('Instance properties saved successfully.');
         };
 
-        // Configurar Reset con modal de confirmación
+        // Configure Reset with confirmation modal
         document.getElementById('instance-reset').onclick = () => {
             const confirmModal = new bootstrap.Modal(document.getElementById('confirmInstanceResetModal'));
             
@@ -463,7 +463,7 @@ export class Diagram {
             this.#renderInstancePortsList(instance);
         };
 
-        // Activar la pestaña Instance
+        // Activate the Instance tab
         const instanceTab = document.getElementById('instance-tab');
         if (instanceTab) {
             const tab = new bootstrap.Tab(instanceTab);
@@ -567,7 +567,7 @@ export class Diagram {
                 if (!this.#validateEdgeDataTypes(edge)) {
                     hasError = true;
                     
-                    // Obtener información de la conexión con error
+                    // Get connection error info
                     const source = edge.source;
                     const target = edge.target;
                     
@@ -615,7 +615,7 @@ export class Diagram {
             errorAlert.style.display = 'none';
         }
 
-        // Activar la pestaña Instance
+        // Activate the Instance tab
         const instanceTab = document.getElementById('instance-tab');
         if (instanceTab) {
             const tab = new bootstrap.Tab(instanceTab);
@@ -637,7 +637,7 @@ export class Diagram {
                 const bodyId = `${part}-body`;
                 if (document.getElementById(bodyId)) {
                     if (readOnlyMethods.includes(part)) {
-                        // Para los métodos especiales, generar el código según el lenguaje
+                        // For special methods, generate code according to language
                         let codeContent = '';
                         
                         if (language === 'Python') {
@@ -674,7 +674,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         this.#setupCollapsibleHeaders();
     }
     
-    // Método para actualizar específicamente los editores de los métodos deltint, deltext y lambda
+    // Method to specifically update the editors of deltint, deltext and lambda methods
     #updateSpecificMethodEditors(atomic) {
         const methodsToUpdate = ['deltint', 'deltext', 'lambda'];
         const language = atomic.getCodeLanguage();
@@ -717,7 +717,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         const atomic = this.getSelectedAtomic();
         const language = atomic ? atomic.getCodeLanguage() : 'Java';
         
-        // Determinar modo del editor según lenguaje
+        // Determine editor mode according to language
         let mode = 'text/x-java'; // Default Java
         if (language === 'Python') mode = 'python';
         else if (language === 'Rust') mode = 'rust';
@@ -733,7 +733,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                 this.#codeEditors[elementId].getWrapperElement().classList.remove('cm-disabled');
             }
             
-            // Asegurarse de que el editor se refresque después de actualizar su valor
+            // Ensure the editor refreshes after updating its value
             setTimeout(() => {
                 this.#codeEditors[elementId].refresh();
             }, 10);
@@ -747,7 +747,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                 mode: mode,
                 lineNumbers: true,
                 indentUnit: 4,
-                lineWrapping: false, // Deshabilitar el ajuste de línea para permitir el scroll horizontal
+                lineWrapping: false, // Disable line wrapping to allow horizontal scroll
                 theme: 'default',
                 readOnly: readOnly,
                 scrollbarStyle: 'native' // Asegurar que se muestren las barras de desplazamiento nativas
@@ -787,7 +787,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
     
     #updateLanguageSpecificLabels(language) {
-        // Actualizar etiquetas específicas del lenguaje
+        // Update language-specific labels
         const lambdaHeader = document.querySelector('[data-bs-target="#lambda-content"] h6');
         const generateImpBtn = document.getElementById('generate-imp');
         const generateImpDeltextBtn = document.getElementById('generate-imp-deltext');
@@ -799,7 +799,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         const initializeCard = document.getElementById('initialize-card');
         const exitCard = document.getElementById('exit-card');
         
-        // Mostrar/ocultar cards de initialize y exit según el lenguaje
+        // Show/hide initialize and exit cards according to language
         if (language === 'Rust') {
             if (initializeCard) initializeCard.style.display = 'none';
             if (exitCard) exitCard.style.display = 'none';
@@ -818,7 +818,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             if (editImpLambdaBtn) editImpLambdaBtn.textContent = 'Edit current python implementation file';
             if (viewCodeBtn) viewCodeBtn.textContent = 'View Python Code';
             
-            // Actualizar el contenido de los métodos para Python
+            // Update method content for Python
             const atomic = this.getSelectedAtomic();
             if (atomic) {
                 // Actualizar el campo declare de deltext para Python
@@ -857,7 +857,7 @@ self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.lambdaf(self)`;
             if (editImpLambdaBtn) editImpLambdaBtn.textContent = 'Edit current rust implementation file';
             if (viewCodeBtn) viewCodeBtn.textContent = 'View Rust Code';
             
-            // Actualizar el contenido de los métodos para Rust
+            // Update method content for Rust
             const atomicRust = this.getSelectedAtomic();
             if (atomicRust) {
                 // Actualizar el campo declare de deltext para Rust
@@ -896,7 +896,7 @@ ${this.#convertClassNameToSnakeCase(atomicRust.getName())}_imp::lambda(self);`;
             if (editImpLambdaBtn) editImpLambdaBtn.textContent = 'Edit current java implementation file';
             if (viewCodeBtn) viewCodeBtn.textContent = 'View Java Code';
             
-            // Actualizar el contenido de los métodos para Java
+            // Update method content for Java
             const atomic = this.getSelectedAtomic();
             if (atomic) {
                 // Actualizar el campo declare de deltext para Java
@@ -934,14 +934,14 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             else if (language === 'Rust') mode = 'rust';
             
             this.#codeEditors[editorId].setOption('mode', mode);
-            this.#codeEditors[editorId].setOption('lineWrapping', false); // Asegurar que el scroll horizontal esté habilitado
-            this.#codeEditors[editorId].setOption('scrollbarStyle', 'native'); // Asegurar que las barras de desplazamiento sean visibles
+            this.#codeEditors[editorId].setOption('lineWrapping', false); // Ensure horizontal scroll is enabled
+            this.#codeEditors[editorId].setOption('scrollbarStyle', 'native'); // Ensure scroll bars are visible
         }
     }
 
-    // Método público para mostrar el código generado
+    // Public method to show the generated code
     viewGeneratedCode(atomic) {
-        // Actualizar el código del atomic con los valores actuales de los editores antes de generar
+        // Update the atomic code with the current values of the editors before generating
         const parts = Atomic.codeParts;
         
         for (const part of parts) {
@@ -967,7 +967,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             viewerElement.removeChild(viewerElement.firstChild);
         }
         
-        // Determinar modo del editor según lenguaje
+        // Determine editor mode according to language
         let editorMode = 'text/x-java'; // Default Java
         if (language === 'Python') editorMode = 'python';
         else if (language === 'Rust') editorMode = 'rust';
@@ -978,13 +978,13 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             lineNumbers: true,
             readOnly: true,
             theme: 'default',
-            lineWrapping: false, // Deshabilitar el ajuste de línea para permitir el scroll horizontal
-            scrollbarStyle: 'native' // Asegurar que se muestren las barras de desplazamiento nativas
+            lineWrapping: false, // Disable line wrapping to allow horizontal scroll
+            scrollbarStyle: 'native' // Ensure native scroll bars are shown
         });
         
         const codeViewModal = new bootstrap.Modal(document.getElementById('codeViewModal'));
         
-        // Agregar evento para redimensionar CodeMirror cuando el modal esté completamente visible
+        // Add event to resize CodeMirror when modal is fully visible
         const modalElement = document.getElementById('codeViewModal');
         modalElement.addEventListener('shown.bs.modal', function() {
             codeViewer.refresh();
@@ -993,7 +993,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         
         codeViewModal.show();
         
-        // Generar nombre del archivo según lenguaje
+        // Generate file name according to language
         let fileExtension = '.java';
         let fileName = atomic.getName();
         let baseTitle = 'Generated Java Code';
@@ -1010,10 +1010,10 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         
         fileName = `${fileName}${fileExtension}`;
         
-        // Actualizar el título del modal con nombre del archivo
+        // Update modal title with file name
         document.getElementById('codeViewModalLabel').textContent = `${baseTitle} - ${fileName}`;
         
-        // Configurar el botón de copiar
+        // Configure the copy button
         const copyBtn = document.getElementById('copyCodeViewBtn');
         if (copyBtn) {
             // Remover listener anterior si existe
@@ -1022,7 +1022,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             
             newCopyBtn.onclick = () => {
                 navigator.clipboard.writeText(generatedCode).then(() => {
-                    // Cambiar temporalmente el texto del botón
+                    // Temporarily change button text
                     const originalText = newCopyBtn.textContent;
                     newCopyBtn.textContent = 'Copied!';
                     newCopyBtn.classList.remove('btn-primary');
@@ -1054,14 +1054,14 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         graph.addListener(mxEvent.CELLS_REMOVED, () => this.#updateCanvasSize());
         graph.addListener(mxEvent.CELLS_MOVED, () => this.#updateCanvasSize());
         graph.addListener(mxEvent.CELLS_RESIZED, () => this.#updateCanvasSize());
-        // No llamar updateCanvasSize() en la inicialización para evitar scrolls innecesarios
+        // Do not call updateCanvasSize() on initialization to avoid unnecessary scrolls
     }
 
     #updateCanvasSize() {
         const graph = this.#graph;
         const bounds = graph.getGraphBounds();
         
-        // Si no hay contenido (gráfico vacío), no crear sizer
+        // If there is no content (empty graph), do not create sizer
         if (bounds.width === 0 && bounds.height === 0) {
             const sizer = graph.container.querySelector('.graph-sizer');
             if (sizer) {
@@ -1112,7 +1112,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     #configureConnectionConstraints() {
-        // Si las conexiones están deshabilitadas, no configurar nada
+        // If connections are disabled, do not configure anything
         if (!this.#connectable) {
             this.#graph.setPortsEnabled(false);
             return;
@@ -1205,7 +1205,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             max-width: 300px;
         `;
         
-        // Crear botón de cierre
+        // Create close button
         let closeButton = document.createElement('span');
         closeButton.innerHTML = '&times;';
         closeButton.style.cssText = `
@@ -1254,7 +1254,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                             messageContainer.innerHTML = `<strong>⚠ Port Data Type Mismatch</strong><br>${errorInfo}`;
                             tooltip.style.display = 'block';
                             
-                            // Obtener posición del click
+                            // Get click position
                             const rect = container.getBoundingClientRect();
                             tooltip.style.left = (me.getEvent().clientX + 10) + 'px';
                             tooltip.style.top = (me.getEvent().clientY + 10) + 'px';
@@ -1303,12 +1303,12 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         const sourceDataType = source.portObject.getDataType();
         const targetDataType = target.portObject.getDataType();
         
-        // Si ambos tipos están definidos, deben coincidir
+        // If both types are defined, they must match
         if (sourceDataType && targetDataType) {
             return sourceDataType === targetDataType;
         }
         
-        // Si alguno no está definido, consideramos que es válido (por compatibilidad)
+        // If either is not defined, we consider it valid (for compatibility)
         return true;
     }
 
@@ -1423,7 +1423,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         this.#graph.popupMenuHandler.factoryMethod = function(menu, cell, evt) {
             if (!cell) return false;
 
-            // Menú para Atomic (modo Atomic)
+            // Menu for Atomic (Atomic mode)
             if (cell.atomicObject instanceof Atomic) {
                 menu.addSeparator();
                 menu.addItem('Add In Port', null, function() {
@@ -1443,7 +1443,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                 return true;
             }
 
-            // Menú para AtomicInstance (modo Coupled)
+            // Menu for AtomicInstance (Coupled mode)
             if (cell.atomicInstanceObject instanceof AtomicInstance) {
                 menu.addSeparator();
                 menu.addItem('Delete Instance', null, function() {
@@ -1457,7 +1457,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                 return true;
             }
 
-            // Menú para puertos
+            // Menu for ports
             if (cell.portObject instanceof Port) {
                 const portObj = cell.portObject;
                 const parentCell = cell.getParent();
@@ -1480,7 +1480,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
 
                 // Puertos de AtomicInstance (solo lectura - no se pueden eliminar)
                 if (parentCell && parentCell.atomicInstanceObject instanceof AtomicInstance) {
-                    // No mostrar opción de eliminar, solo info
+                    // Do not show delete option, only info
                     menu.addSeparator();
                     menu.addItem('Port Info (read-only)', null, function() {
                         // Seleccionar el puerto para mostrar sus propiedades
@@ -1491,7 +1491,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                 }
             }
 
-            // Menú para conexiones (aristas)
+            // Menu for connections (edges)
             if (cell.isEdge()) {
                 menu.addSeparator();
                 menu.addItem('Delete Connection', null, function() {
@@ -1522,7 +1522,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             }
             graph.removeCells([vertex]);
             this.#atomicMap.delete(vertex.id);
-            // Notificar a los listeners que se eliminó un atómico
+            // Notify listeners that an atomic was removed
             this.#notifyAtomicRemoved(atomic);
         } finally {
             model.endUpdate();
@@ -1533,7 +1533,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     registerAtomic(atomic) {
         if (atomic && atomic.getVertex()) {
             this.#atomicMap.set(atomic.getVertex().id, atomic);
-            // Notificar a los listeners que se agregó un atómico
+            // Notify listeners that an atomic was added
             this.#notifyAtomicAdded(atomic);
         }
     }
@@ -1675,7 +1675,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         return () => {};
     }
 
-    // ==================== Métodos para AtomicInstance (modo Coupled) ====================
+    // ==================== Methods for AtomicInstance (Coupled mode) ====================
 
     /**
      * Registra una instancia de AtomicInstance en el diagrama
@@ -1684,7 +1684,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     registerAtomicInstance(instance) {
         if (instance && instance.getVertex()) {
             this.#instanceMap.set(instance.getVertex().getId(), instance);
-            // Notificar a los listeners que se agregó una instancia
+            // Notify listeners that an instance was added
             this.#notifyInstanceAdded(instance);
         }
     }
@@ -1722,7 +1722,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         try {
             model.beginUpdate();
 
-            // Eliminar la instancia (esto también elimina puertos y conexiones)
+            // Remove the instance (this also removes ports and connections)
             instance.remove();
             this.#instanceMap.delete(vertex.getId());
 
@@ -1862,7 +1862,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         this.#description = value;
     }
 
-    // Método privado para obtener el Atomic seleccionado
+    // Private method to get the selected Atomic
     #getSelectedAtomic() {
         const cells = this.#graph.getSelectionCells();
         if (!cells || cells.length === 0) return null;
@@ -1873,7 +1873,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         return null;
     }
 
-    // Método público que usa el método privado
+    // Public method that uses the private method
     getSelectedAtomic() {
         return this.#getSelectedAtomic();
     }
@@ -1898,7 +1898,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         return className.charAt(0).toLowerCase() + className.slice(1);
     }
 
-    // Método para mostrar mensaje de éxito
+    // Method to show success message
     #showSuccessMessage(message) {
         const successModal = new bootstrap.Modal(document.getElementById('successModal'));
         document.getElementById('success-message').textContent = message;
@@ -1910,9 +1910,9 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         alert(message);
     }
 
-    // Métodos para manejar datos del proyecto
+    // Methods to handle project data
     getProjectData() {
-        // Leer los valores actuales del formulario para asegurar sincronización
+        // Read the current values from the form to ensure synchronization
         const codeFolderInput = document.getElementById('project-code-folder');
         const descriptionInput = document.getElementById('project-description');
         
@@ -1956,7 +1956,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     getProjectCodeFolder() {
-        // Leer el valor actual del campo del formulario para asegurar que está sincronizado
+        // Read the current value from the form field to ensure it is synchronized
         const codeFolderInput = document.getElementById('project-code-folder');
         if (codeFolderInput) {
             return codeFolderInput.value.trim();
@@ -1964,7 +1964,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         return this.#projectData.codeFolder || '';
     }
 
-    // Método para limpiar el diagrama
+    // Method to clear the diagram
     clear() {
         const graph = this.#graph;
         const model = graph.getModel();
@@ -1972,16 +1972,16 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         try {
             model.beginUpdate();
             
-            // Remover todas las células
+            // Remove all cells
             graph.removeCells(graph.getChildCells(this.#parent));
             
-            // Limpiar el mapa de atómicos
+            // Clear the atomics map
             this.#atomicMap.clear();
             
-            // Limpiar el mapa de instancias (modo Coupled)
+            // Clear the instances map (Coupled mode)
             this.#instanceMap.clear();
             
-            // Limpiar los editores de código
+            // Clear code editors
             for (let editorId in this.#codeEditors) {
                 this.#codeEditors[editorId].setValue('');
             }

@@ -1,13 +1,13 @@
 <?php
 /**
- * Contiene las constantes de la aplicación.
+ * Contains the application constants.
  * @package System
  */
 
-//Ruta del sistema. Debe coincidir con la ruta relativa del directorio base de la aplicación que se colocó en .htaccess.
+//System route. Must match the relative path of the application base directory set in .htaccess.
 define('SYSTEM_ROUTE','/devsforge');
 
-// Rutas hacia los directorios y subdirectorios de la aplicación.
+// Routes to the application directories and subdirectories.
 define('APP_ROUTE', 'app/');  
 define('LAYOUT_ROUTE', 'layout/');
 define('LIB_ROUTE', 'lib/');  
@@ -18,8 +18,8 @@ define('ASSETS_JS_ROUTE', ASSETS_ROUTE.'js/');
 define('CODE_ROUTE', 'code/' );
 define('BIN', 'bin/' );
 
-// Diseño por defecto de la aplicación.
+// Default application layout.
 define('DEFAULT_LAYOUT', LAYOUT_ROUTE.'developer.php');
 
-// Diseño para emitir un error de ruta cuando no se encuentra.
+// Layout to display a route error when not found.
 define('ROUTE_ERROR_LAYOUT', LAYOUT_ROUTE.'route_error.php');

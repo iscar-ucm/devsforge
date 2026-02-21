@@ -164,8 +164,8 @@ docker exec devsforge-container java -version
 # Maven
 docker exec devsforge-container mvn -version
 
-# xDEVS for Java (verify JAR)
-docker exec devsforge-container ls -lh /var/www/html/devsforge/bin/xdevs.jar
+# xDEVS for Java (verify JAR - only if provided manually)
+docker exec devsforge-container ls -lh /var/www/html/devsforge/bin/xdevs.jar 2>/dev/null || echo "xdevs.jar not found - must be provided manually"
 
 # Rust
 docker exec devsforge-container rustc --version
@@ -237,10 +237,12 @@ The Docker image includes:
   - php-xml
   - libapache2-mod-php
 - **Java**: OpenJDK (default-jdk) + Maven
-- **xDEVS for Java**: DEVS Framework compiled from GitHub
-  - Compiled with Maven during build
-  - JAR located at: `/var/www/html/devsforge/bin/xdevs.jar`
-  - Repository: https://github.com/iscar-ucm/xdevs
+- **xDEVS for Java**: DEVS Framework for Java
+  - ✅ **INCLUDED in the repository**: `bin/xdevs.jar`
+  - The repository https://github.com/iscar-ucm/xdevs does not have `pom.xml` at the root (cannot be compiled automatically)
+  - The JAR is automatically copied during Docker build from `bin/`
+  - Container location: `/var/www/html/devsforge/bin/xdevs.jar`
+  - See `bin/README.md` for more details
 - **Python 3**: With pip
 - **xdevs.py**: DEVS Framework installed from GitHub
 - **Rust**: Latest stable version with Cargo (rustup)

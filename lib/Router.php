@@ -1,41 +1,41 @@
 <?php
 /**
- * Clase Router que permite tener la funcionalidad de enrutamiento.
+ * Router class that provides routing functionality.
  *
  * @package System
  */
 class Router
 {
-    /** @var string La ruta al directorio de archivos para rutas tipo "file". */
+    /** @var string The path to the directory of files for "file" type routes. */
     private string $appRoutePath;
 
-    /** @var string La ruta al directorio de diseño/plantilla de la aplicación. */
+    /** @var string The path to the layout/template directory of the application. */
     private string $layoutRoutePath;    
 
-    /** @var string El tipo de contenido predeterminado. */
+    /** @var string The default content type. */
     private string $defaultContentType;
 
-    /** @var array El arreglo de rutas configuradas. */
+    /** @var array The array of configured routes. */
     private array $arrRoutes;
 
-    /** @var string El protocolo usado para acceder la ruta HTTP/HTTPS. */
+    /** @var string The protocol used to access the route HTTP/HTTPS. */
     private string $requestURL;
 
-    /** @var string La ruta actual gestionada. */
+    /** @var string The current managed route. */
     private string $currentRoute;
 
-    /** @var string La base de reescritura para las rutas. */
+    /** @var string The rewrite base for the routes. */
     private string $rewriteBase;
 
-    /** @var string El archivo de diseño/plantilla que será aplicado a codigo de la aplicación */
+    /** @var string The layout/template file that will be applied to the application code */
     private string $currentAppLayout;    
 
     /**
-     * Constructor de Router.
+     * Router constructor.
      */
     public function __construct()
     {
-        // Inicializar propiedades
+        // Initialize properties
         $this->requestURL = (isset($_SERVER["HTTPS"]) ? "https://" : "http://") 
                             . $_SERVER["HTTP_HOST"] . $_SERVER["REQUEST_URI"];
         $this->appRoutePath = APP_ROUTE;
@@ -44,7 +44,7 @@ class Router
         $this->currentRoute = '';
         $this->rewriteBase = SYSTEM_ROUTE; 
         $this->currentAppLayout = DEFAULT_LAYOUT;
-        //mensaje por defecto cuando no se encuentra una ruta.
+        //default message when a route is not found.
         $this->addRoute('error', [
             'function' => function ($route) {
                 global $ERROR;
@@ -56,17 +56,17 @@ class Router
     }
 
     /**
-     * Agrega una ruta a la instancia de Router.
+     * Adds a route to the Router instance.
      *
-     * @param string $url La URL de la ruta, ejemplo "help".
-     * @param array $routeAttr El atributo de archivo de la ruta. Este parámetro
-     * tiene la siguiente estructura:
+     * @param string $url The route URL, example "help".
+     * @param array $routeAttr The route file attribute. This parameter
+     * has the following structure:
      *
-     * array("file" => "nombre del archivo php a usar", 
+     * array("file" => "name of the php file to use", 
      *       "content" => "text/html")
      *
      * array("function" => function(){
-     *         echo "Saludos.";
+     *         echo "Greetings.";
      *       }, 
      *       "content" => "text/html")
      *
@@ -82,7 +82,7 @@ class Router
     }
 
     /**
-     * Gestiona las acciones y acceso a las rutas configuradas a partir del URL
+     * Manages the actions and access to configured routes from the URL
      *
      * @return void
      */
@@ -91,7 +91,7 @@ class Router
 
         $arrURL = parse_url($this->requestURL);
 
-        // Este arreglo asociativo $arrURLParams contiene los parámetros de la URL
+        // This associative array $arrURLParams contains the URL parameters
         $arrURLParams = array();
 
         if (isset($arrURL['query'])) {
@@ -99,8 +99,8 @@ class Router
             parse_str($arrURL['query'], $arrURLParams);
         }
 
-        // Convertir los parámetros enviados a través de javascript usando .fetch() a un arreglo "global" como $_POST o $_GET
-        // Este arreglo asociativo $_RMFETCH contiene los parámetros enviados a través de javascript usando .fetch()
+        // Convert parameters sent through javascript using .fetch() to a "global" array like $_POST or $_GET
+        // This associative array $_RMFETCH contains the parameters sent through javascript using .fetch()
         $_RMFETCH = json_decode(file_get_contents("php://input"), true);
 
         if (is_null($_RMFETCH)) {
@@ -121,13 +121,13 @@ class Router
                 $this->setHeaderType();
             }
 
-            // Definir el diseño/plantilla de la aplicación
+            // Define the application layout/template
             if (array_key_exists('layout', $this->arrRoutes[$this->currentRoute])) {
                 $this->currentAppLayout = $this->layoutRoutePath.$this->arrRoutes[$this->currentRoute]['layout'];
             }
 
             if (isset($this->arrRoutes[$this->currentRoute]['file'])) {
-                // Esta variable $_appFilePath contiene la ruta al archivo de la aplicación
+                // This variable $_appFilePath contains the path to the application file
                 $_appFilePath = $this->appRoutePath . $this->arrRoutes[$this->currentRoute]['file'];
 
                 if (file_exists($_appFilePath)) {
@@ -141,9 +141,9 @@ class Router
                 exit;
             }
         } else {
-            // Esta variable $_appCurrentRoute contiene la ruta actual
+            // This variable $_appCurrentRoute contains the current route
             $_appCurrentRoute = $this->currentRoute;
-            // Esta variable $_appErrorRoute contiene la ruta al archivo de error de la aplicación
+            // This variable $_appErrorRoute contains the path to the application error file
             $_appErrorRoute = $this->arrRoutes["error"]['function'];
             require $this->arrRoutes["error"]['layout'];
             exit;
@@ -151,7 +151,7 @@ class Router
     }
 
     /**
-     * Fija el Content-Type a usar para cada ruta invocada.
+     * Sets the Content-Type to use for each invoked route.
      *
      * @param string|null $type The content type
      * @return void

@@ -1,10 +1,10 @@
 <?php
 /**
- * Contiene las constantes de la aplicación.
+ * Contains the application constants.
  * @package System
  */
 
-//Lista de errores del sistema
+//System error list
 $ERROR = array(
     '0001' => 
         function ($route) {

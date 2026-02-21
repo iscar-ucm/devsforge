@@ -4,14 +4,14 @@ class Menu {
     }
 
     /**
-     * Inicializa los event listeners del menú
+     * Initializes menu event listeners
      */
     init() {
         this.setupRunMenuItem();
     }
 
     /**
-     * Configura el event listener para el menú item "Run"
+     * Sets up event listener for 'Run' menu item
      */
     setupRunMenuItem() {
         const runMenuItem = document.getElementById('run-menu-item');
@@ -27,7 +27,7 @@ class Menu {
     }
     
     /**
-     * Configura los event listeners para los elementos del menú Help
+     * Sets up event listeners for Help menu elements
      */
     setupHelpMenuItems() {
         const helpModelingItem = document.getElementById('helpModelingItem');
@@ -49,30 +49,30 @@ class Menu {
     }
 
     /**
-     * Maneja el click en el menú "Run"
+     * Handles click on 'Run' menu
      */
     handleRunMenuClick() {
-        // Activar la pestaña Run
+        // Activate Run tab
         this.activateRunTab();
         
-        // Cerrar el dropdown menu
+        // Close dropdown menu
         this.closeRunDropdown();
     }
 
     /**
-     * Activa la pestaña "Run"
+     * Activates 'Run' tab
      */
     activateRunTab() {
         const runTab = document.getElementById('run-tab');
         if (runTab) {
-            // Usar Bootstrap Tab API para activar la pestaña
+            // Use Bootstrap Tab API to activate tab
             const tabTrigger = new bootstrap.Tab(runTab);
             tabTrigger.show();
         }
     }
 
     /**
-     * Cierra el dropdown del menú "Simulation"
+     * Closes 'Simulation' menu dropdown
      */
     closeRunDropdown() {
         const runMenuItem = document.getElementById('run-menu-item');
@@ -80,7 +80,7 @@ class Menu {
         const dropdownToggle = document.getElementById('runDropdown');
         
         if (dropdownToggle && dropdownMenu) {
-            // Usar Bootstrap Dropdown API para cerrar
+            // Use Bootstrap Dropdown API to close
             const dropdown = bootstrap.Dropdown.getInstance(dropdownToggle);
             if (dropdown) {
                 dropdown.hide();
@@ -89,7 +89,7 @@ class Menu {
     }
 
     /**
-     * Muestra el modal de ayuda con el contenido correspondiente
+     * Shows help modal with corresponding content
      */
     async showHelpModal(type) {
         const helpModal = document.getElementById('helpModal');
@@ -101,11 +101,11 @@ class Menu {
             return;
         }
         
-        // Cerrar cualquier dropdown abierto
+        // Close any open dropdown
         this.closeHelpDropdown();
         
         try {
-            // Cargar contenido de ayuda usando el sistema de rutas
+            // Load help content using route system
             const response = await fetch(`help_about_${type}`, {
                 method: 'POST',
                 headers: {
@@ -127,7 +127,7 @@ class Menu {
                 throw new Error(data.error || 'Unknown error loading help content');
             }
             
-            // Mostrar modal
+            // Show modal
             const modal = new bootstrap.Modal(helpModal);
             modal.show();
             
@@ -141,7 +141,7 @@ class Menu {
     }
     
     /**
-     * Cierra el dropdown del menú Help
+     * Closes Help menu dropdown
      */
     closeHelpDropdown() {
         const helpDropdown = document.getElementById('helpDropdown');
@@ -154,8 +154,8 @@ class Menu {
     }
     
     /**
-     * Método público para activar programáticamente la pestaña Run
-     * Útil para ser llamado desde otros módulos
+     * Public method to programmatically activate Run tab
+     * Useful for calling from other modules
      */
     static activateRunTab() {
         const runTab = document.getElementById('run-tab');
@@ -166,7 +166,7 @@ class Menu {
     }
     
     /**
-     * Método estático para mostrar modal de ayuda desde scripts externos
+     * Static method to show help modal from external scripts
      */
     static showHelpModal(type) {
         if (window.menuHandler && window.menuHandler instanceof Menu) {
@@ -175,12 +175,12 @@ class Menu {
     }
 }
 
-// Inicializar el menú cuando el DOM esté listo
+// Initialize menu when DOM is ready
 document.addEventListener('DOMContentLoaded', function() {
     window.menuHandler = new Menu();
 });
 
-// Exportar para uso como módulo si es necesario
+// Export for use as module if needed
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = Menu;
 }

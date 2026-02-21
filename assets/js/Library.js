@@ -64,7 +64,7 @@ export class Library {
             return;
         }
 
-        // Set initial height usando el valor configurado con !important para sobrescribir CSS
+        // Set initial height using the configured value with !important to override CSS
         this.#tabsContainer.style.setProperty('height', this.#startHeight + 'px', 'important');
         this.#tabsContainer.style.setProperty('min-height', this.#minHeight + 'px', 'important');
         this.#tabsContainer.style.setProperty('max-height', this.#maxHeight + 'px', 'important');
@@ -78,32 +78,32 @@ export class Library {
         // Update canvas height when window resizes
         window.addEventListener('resize', () => this.#updateCanvasHeight());
         
-        // Observar cambios en los estilos inline del canvas y eliminarlos
+        // Observe changes in canvas inline styles and remove them
         this.#observeCanvasStyles();
     }
 
     #updateCanvasHeight() {
         if (!this.#tabsContainer || !this.#canvas) return;
         
-        // Remover cualquier estilo inline que interfiera con el comportamiento natural del scroll
+        // Remove any inline style that interferes with natural scroll behavior
         this.#canvas.style.removeProperty('height');
         this.#canvas.style.removeProperty('touch-action');
         this.#canvas.style.removeProperty('overflow');
         
-        // No forzar estilos, dejar que CSS maneje el comportamiento natural
-        // El CSS ya tiene: overflow: auto, min-height: 0, flex-grow: 1
+        // Don't force styles, let CSS handle natural behavior
+        // CSS already has: overflow: auto, min-height: 0, flex-grow: 1
         
-        // No interferir con el graph-sizer ya que ahora Diagram.js lo maneja inteligentemente
+        // Don't interfere with graph-sizer since Diagram.js now handles it intelligently
     }
 
     #observeCanvasStyles() {
         if (!this.#canvas) return;
         
-        // Usar MutationObserver para detectar cambios en los atributos de estilo
+        // Use MutationObserver to detect changes in style attributes
         const observer = new MutationObserver((mutations) => {
             mutations.forEach((mutation) => {
                 if (mutation.type === 'attributes' && mutation.attributeName === 'style') {
-                    // Eliminar estilos inline que interfieran con el comportamiento natural
+                    // Remove inline styles that interfere with natural behavior
                     if (this.#canvas.style.height && this.#canvas.style.height !== '') {
                         this.#canvas.style.removeProperty('height');
                     }
@@ -117,7 +117,7 @@ export class Library {
             });
         });
         
-        // Observar cambios en atributos del canvas
+        // Observe changes in canvas attributes
         observer.observe(this.#canvas, {
             attributes: true,
             attributeFilter: ['style']

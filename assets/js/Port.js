@@ -11,7 +11,7 @@ export class Port {
     #portType = null; // IN or OUT
     #name = Port.type;
     #description = '';
-    #dataType = 'Data'; // Tipo de datos del puerto, por defecto 'Data'
+    #dataType = 'Data'; // Port data type, default 'Data'
     #index = 0; // Index position in the parent's port array
 
     // Constructor
