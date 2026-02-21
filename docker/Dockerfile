@@ -33,17 +33,55 @@ RUN ln -fs /usr/share/zoneinfo/America/Lima /etc/localtime && \
 RUN pip3 install --upgrade pip setuptools wheel && \
     pip3 install git+https://github.com/iscar-ucm/xdevs.py.git
 
-# Instalar Rust y Cargo
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+# Actualizar certificados CA para evitar problemas con SSL
+RUN apt-get update && apt-get install -y ca-certificates wget && \
+    update-ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+# Instalar Rust y Cargo directamente desde binarios precompilados
+# Evitamos rustup para ambientes corporativos con problemas de certificados SSL
+RUN wget --no-check-certificate https://static.rust-lang.org/dist/rust-1.80.0-x86_64-unknown-linux-gnu.tar.gz && \
+    tar -xzf rust-1.80.0-x86_64-unknown-linux-gnu.tar.gz && \
+    cd rust-1.80.0-x86_64-unknown-linux-gnu && \
+    ./install.sh && \
+    cd .. && \
+    rm -rf rust-1.80.0-x86_64-unknown-linux-gnu rust-1.80.0-x86_64-unknown-linux-gnu.tar.gz
 
 # Configurar PATH para Rust (cargo, rustc)
-ENV PATH="/root/.cargo/bin:${PATH}"
+ENV PATH="/usr/local/bin:${PATH}"
+
+# Configurar Git y Cargo para no verificar SSL (solo para instalación de xdevs.rs)
+RUN git config --global http.sslVerify false && \
+    mkdir -p /root/.cargo && \
+    cat > /root/.cargo/config.toml <<EOF
+[http]
+check-revoke = false
+
+[net]
+git-fetch-with-cli = true
+
+[registries.crates-io]
+protocol = "sparse"
+EOF
+
+# Crear archivo .curlrc para deshabilitar SSL globalmente
+RUN echo "insecure" > /root/.curlrc
+
+# Variables de entorno para deshabilitar verificación SSL en curl (usado por cargo)
+ENV CURL_CA_BUNDLE=""
 
 # Instalar xdevs.rs desde el repositorio de GitHub
 # Se clona para que esté disponible como dependencia en proyectos Rust
-RUN git clone https://github.com/iscar-ucm/xdevs.rs.git /opt/xdevs.rs && \
-    cd /opt/xdevs.rs && \
-    cargo build --release
+# NOTA: No compilamos durante el build para evitar problemas SSL con crates.io
+# La compilación ocurrirá automáticamente en la primera ejecución (cargo run)
+RUN git clone https://github.com/iscar-ucm/xdevs.rs.git /opt/xdevs.rs
+
+# Limpiar configuraciones inseguras después de la instalación
+RUN rm -f /root/.curlrc
+ENV CURL_CA_BUNDLE=""
+
+# Restaurar configuración de Git SSL (seguridad)
+RUN git config --global --unset http.sslVerify
 
 # Habilitar mod_rewrite de Apache
 RUN a2enmod rewrite

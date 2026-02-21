@@ -45,11 +45,8 @@ export class RunSimulation {
         if (language === 'Rust') {
             return this.#convertClassNameToSnakeCase(className);
         }
-        // Java
-        if (typeSimulation === 'Parallel') {
-            return `${className}Parallel`;
-        }
-        return `${className}Sequential`;
+        // Java: use className as-is, no automatic suffix
+        return className;
     }
 
     #initializeRunPanel() {
@@ -1854,6 +1851,8 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
             this.#currentData.codeLanguage = simulationData.codeLanguage;
         }
         if (simulationData.className) {
+            // For Java: keep className exactly as it is in XML (which should include Sequential/Parallel suffix if any)
+            // This ensures backward compatibility with existing XML files
             this.#currentData.className = simulationData.className;
         }
         if (simulationData.description !== undefined) {
@@ -1868,9 +1867,13 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
         
         // Intentar cargar el código del archivo si existe para sincronizar el estado interno
         if (this.#currentData.className && this.#currentData.codeLanguage) {
-            const fileName = this.#currentData.codeLanguage === 'Java' 
-                ? `${this.#currentData.className}.java`
-                : `${this.#convertClassNameToSnakeCase(this.#currentData.className)}.py`;
+            // Use getSimulationFileName to get the correct filename with suffix
+            const baseName = this.#getSimulationFileName(
+                this.#currentData.className,
+                this.#currentData.codeLanguage,
+                this.#currentData.typeSimulation
+            );
+            const fileName = baseName + this.#getFileExtension(this.#currentData.codeLanguage);
             
             const fileExists = await this.#checkFileExists(fileName);
             

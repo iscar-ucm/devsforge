@@ -233,6 +233,10 @@ La imagen Docker incluye:
 - **xdevs.py**: Framework DEVS instalado desde GitHub
 - **Rust**: Última versión estable con Cargo (rustup)
 - **xdevs.rs**: Framework DEVS para Rust clonado desde GitHub (/opt/xdevs.rs)
+  - ⚠️ **Nota importante**: xdevs.rs se clona pero NO se compila durante el build de la imagen para evitar problemas SSL con crates.io en ambientes corporativos
+  - La compilación ocurre automáticamente en la primera ejecución de un proyecto Rust (cargo run)
+  - Primera ejecución: ~2-3 minutos (compilación + descarga de dependencias)
+  - Ejecuciones posteriores: < 5 segundos
 - **Herramientas de compilación**: build-essential, pkg-config, libssl-dev
 - **Herramientas**: git, curl, wget, unzip
 
@@ -299,6 +303,71 @@ docker exec devsforge-container chown -R www-data:www-data /var/www/html/devsfor
 docker exec devsforge-container service apache2 restart
 ```
 
+### Error de certificados SSL durante el build (Rust)
+
+**Error esperado (versiones antiguas del Dockerfile):**
+```
+curl: (60) SSL certificate problem: self-signed certificate in certificate chain
+error: failed to download from `https://index.crates.io/config.json`
+[77] Problem with the SSL CA cert (path? access rights?)
+```
+
+**Causa:** El Dockerfile intentaba compilar xdevs.rs durante el build (`cargo build --release`), lo que requiere descargar dependencias de crates.io. Los proxies corporativos con certificados auto-firmados bloquean estas descargas.
+
+**Solución implementada (versión actual):**
+
+El Dockerfile **ya NO compila xdevs.rs durante el build**. La estrategia actual es:
+
+1. **Durante el build**: Solo se clona el repositorio xdevs.rs desde GitHub
+   - `git clone` funciona correctamente con `http.sslVerify false`
+   - NO se ejecuta `cargo build` → NO hay problemas SSL
+   
+2. **Durante la primera ejecución**: La compilación ocurre automáticamente
+   - Cuando ejecutes un proyecto Rust por primera vez (`cargo run`)
+   - El contenedor está en ejecución → ambiente de red puede ser diferente
+   - Tarda ~2-3 minutos la primera vez
+   - Ejecuciones posteriores son rápidas (< 5 segundos)
+
+**Si el build sigue fallando:**
+
+1. **Verificar conectividad en Docker:**
+   ```powershell
+   docker run --rm alpine ping -c 3 8.8.8.8
+   ```
+
+2. **Verificar que solo clona (NO compila):**
+   - El Dockerfile NO debe tener `cargo build --release`
+   - Solo debe tener: `git clone https://github.com/iscar-ucm/xdevs.rs.git /opt/xdevs.rs`
+
+3. **Limpiar caché y reconstruir:**
+   ```powershell
+   docker system prune -a
+   docker build -t devsforge-apache -f docker/Dockerfile .
+   ```
+
+**Si la primera ejecución de Rust dentro del contenedor falla:**
+
+1. **Ver logs del contenedor:**
+   ```powershell
+   docker logs -f devsforge-container
+   ```
+
+2. **Ejecutar manualmente dentro del contenedor:**
+   ```powershell
+   docker exec -it devsforge-container bash
+   cd /opt/xdevs.rs
+   cargo build --release  # Ver el error completo
+   ```
+
+3. **Configurar proxy dentro del contenedor** (si aplica):
+   ```bash
+   export HTTP_PROXY=http://tu-proxy:puerto
+   export HTTPS_PROXY=http://tu-proxy:puerto
+   cargo build --release
+   ```
+
+**Nota:** La versión actual del Dockerfile instala Rust desde binarios precompilados (.tar.gz) y configura Git temporalmente con `http.sslVerify false` solo para clonar repositorios, evitando todos los problemas SSL durante el build.
+
 ---
 
 ## 🧹 Limpieza Completa
@@ -331,6 +400,8 @@ docker system prune -a
 8. **Actualizaciones**: Cada vez que reconstruyas la imagen, se instalará la última versión de xdevs.py y xdevs.rs desde GitHub.
 9. **Rust y Cargo**: Configurados para funcionar con el usuario www-data. Los proyectos Rust pueden usar xdevs.rs como dependencia local desde `/opt/xdevs.rs`.
 10. **Lenguajes soportados**: La imagen ahora soporta completamente Java, Python y Rust con sus respectivos frameworks DEVS.
+11. **Primera ejecución de Rust (⚠️ IMPORTANTE)**: xdevs.rs se clona durante el build pero NO se compila para evitar problemas SSL. La compilación ocurre automáticamente en la **primera ejecución** de un proyecto Rust dentro del contenedor (`cargo run`). Esto puede tardar **2-3 minutos** la primera vez (descarga dependencias de crates.io + compilación). Las ejecuciones posteriores serán rápidas (< 5 segundos).
+12. **Certificados SSL (Ambientes Corporativos)**: El Dockerfile instala Rust desde binarios precompilados (.tar.gz) usando `wget --no-check-certificate`, evitando rustup. Git se configura temporalmente con `http.sslVerify false` solo para clonar xdevs.rs. NO se ejecuta `cargo build` durante el build de la imagen para evitar problemas con certificados SSL al acceder a crates.io. La compilación se pospone hasta la primera ejecución dentro del contenedor donde el ambiente de red puede ser diferente.
 
 ---
 

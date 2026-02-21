@@ -137,6 +137,7 @@ try {
         
     } elseif ($language === 'rust') {
         // Rust execution using cargo
+        
         // Note: cargo run combines build and execution
         $cargoCmd = "cargo run";
         

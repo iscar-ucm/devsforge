@@ -24,6 +24,12 @@ cd devsforge
 ```
 http://localhost:8090/devsforge
 ```
+
+> **📁 Note**: The example code is located in the shared volume:
+> - **Windows**: `C:\devsforge\code`
+> - **Linux**: `~/devsforge/code` (or `/home/your-user/devsforge/code`)
+> - **macOS**: `~/devsforge/code` (or `/Users/your-user/devsforge/code`)
+
 ---
 
 ## 📋 Table of Contents
