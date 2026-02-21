@@ -59,6 +59,7 @@ env/
 .settings/
 bin/*
 !bin/README.md
+!bin/README_ES.md
 target/
 .gradle/
 *.iml

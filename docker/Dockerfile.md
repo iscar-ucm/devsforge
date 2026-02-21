@@ -1,66 +1,68 @@
-# 🐳 Docker - devsforge# Pasos para construir y ejecutar la imagen Docker
+# 🐳 Docker - devsforge
 
-## 🏗️ Construir la Imagen Docker
+# Steps to Build and Run the Docker Image
 
-### Paso 1: Navegar a la carpeta raíz del proyecto
+## 🏗️ Build the Docker Image
 
-Abre PowerShell y ejecuta:
+### Step 1: Navigate to the project root folder
+
+Open PowerShell and execute:
 
 ```powershell
 cd c:\..\devsforge
 ```
 
-### Paso 2: Construir la imagen
+### Step 2: Build the image
 
-**Importante**: El build se ejecuta desde la carpeta raíz `devsforge`, pero usando el Dockerfile de la carpeta `docker`:
+**Important**: The build is executed from the `devsforge` root folder, but using the Dockerfile from the `docker` folder:
 
 ```powershell
 docker build -t devsforge-apache -f docker/Dockerfile .
 ```
 
-**Parámetros:**
-- `-t devsforge-apache`: Nombre de la imagen
-- `-f docker/Dockerfile`: Ubicación del Dockerfile
-- `.`: Contexto de build (carpeta actual = devsforge)
+**Parameters:**
+- `-t devsforge-apache`: Image name
+- `-f docker/Dockerfile`: Dockerfile location
+- `.`: Build context (current folder = devsforge)
 
-**Nota**: La construcción puede tardar varios minutos la primera vez (descarga Ubuntu, instala Apache, PHP, Java, Python, Rust y sus respectivos frameworks DEVS: xdevs.py y xdevs.rs).
+**Note**: The build may take several minutes the first time (downloads Ubuntu, installs Apache, PHP, Java, Python, Rust and their respective DEVS frameworks: xdevs.py and xdevs.rs).
 
 ---
 
-## 🚀 Ejecutar el Contenedor
+## 🚀 Run the Container
 
-### Iniciar el contenedor con Volume compartido
+### Start the container with shared Volume
 
-**Limpiar la carpeta y crear vacía (recomendado para primera ejecución)**
+**Clean the folder and create empty (recommended for first execution)**
 
 ```powershell
-# Eliminar la carpeta devsforge si existe (incluyendo la carpeta padre)
+# Remove the devsforge folder if it exists (including parent folder)
 Remove-Item -Path C:\devsforge -Recurse -Force -ErrorAction SilentlyContinue
 
-# Crear la carpeta vacía
+# Create empty folder
 New-Item -ItemType Directory -Path C:\devsforge\code -Force
 
-# Ejecutar el contenedor
+# Run the container
 docker run -d -p 8090:80 --name devsforge-container -v C:\devsforge\code:/var/www/html/devsforge/code devsforge-apache
 ```
 
-**Parámetros:**
-- `-d`: Ejecuta en segundo plano (detached mode)
-- `-p 8090:80`: Mapea el puerto 80 del contenedor al puerto 8090 de Windows
-- `--name devsforge-container`: Nombre del contenedor
-- `-v C:\devsforge\code:/var/www/html/devsforge/code`: **Monta la carpeta local `code` como volumen** en el contenedor
-- `devsforge-apache`: Nombre de la imagen
+**Parameters:**
+- `-d`: Runs in the background (detached mode)
+- `-p 8090:80`: Maps port 80 of the container to port 8090 of Windows
+- `--name devsforge-container`: Container name
+- `-v C:\devsforge\code:/var/www/html/devsforge/code`: **Mounts the local `code` folder as a volume** in the container
+- `devsforge-apache`: Image name
 
-**Explicación de comandos:**
-- `Remove-Item`: Elimina recursivamente toda la carpeta y su contenido
-- `-Force`: Fuerza la eliminación sin confirmar
-- `-ErrorAction SilentlyContinue`: No muestra error si la carpeta no existe
-- `Test-Path`: Verifica si la ruta existe
-- `New-Item`: Crea una nueva carpeta vacía
+**Command explanations:**
+- `Remove-Item`: Recursively deletes the entire folder and its contents
+- `-Force`: Forces deletion without confirmation
+- `-ErrorAction SilentlyContinue`: Does not show error if folder doesn't exist
+- `Test-Path`: Verifies if the path exists
+- `New-Item`: Creates a new empty folder
 
-**Nota importante**: Docker copiará automáticamente los archivos pre-poblados de la imagen cuando montes el volumen. El contenedor ejecuta un script de inicialización que detecta si la carpeta está vacía y copia los archivos desde un backup interno de la imagen.
+**Important note**: Docker will automatically copy the pre-populated files from the image when you mount the volume. The container runs an initialization script that detects if the folder is empty and copies files from an internal backup of the image.
 
-### Para Linux
+### For Linux
 
 ```bash
 docker run -d -p 8090:80 --name devsforge-container -v /path/to/devsforge/code:/var/www/html/devsforge/code devsforge-apache
@@ -68,9 +70,9 @@ docker run -d -p 8090:80 --name devsforge-container -v /path/to/devsforge/code:/
 
 ---
 
-## 🌐 Acceder a la Aplicación
+## 🌐 Access the Application
 
-Una vez que el contenedor esté en ejecución, abre tu navegador y accede a:
+Once the container is running, open your browser and access:
 
 ```
 http://localhost:8090/devsforge
@@ -78,77 +80,77 @@ http://localhost:8090/devsforge
 
 ---
 
-## 🛠️ Comandos Útiles
+## 🛠️ Useful Commands
 
-### Ver contenedores en ejecución
+### View running containers
 ```powershell
 docker ps
 ```
 
-### Ver todos los contenedores (incluidos los detenidos)
+### View all containers (including stopped ones)
 ```powershell
 docker ps -a
 ```
 
-### Ver logs del contenedor
+### View container logs
 ```powershell
 docker logs devsforge-container
 ```
 
-### Ver logs en tiempo real
+### View logs in real time
 ```powershell
 docker logs -f devsforge-container
 ```
 
-### Detener el contenedor
+### Stop the container
 ```powershell
 docker stop devsforge-container
 ```
 
-### Iniciar el contenedor detenido
+### Start the stopped container
 ```powershell
 docker start devsforge-container
 ```
 
-### Reiniciar el contenedor
+### Restart the container
 ```powershell
 docker restart devsforge-container
 ```
 
-### Eliminar el contenedor
+### Remove the container
 ```powershell
 docker stop devsforge-container
 docker rm devsforge-container
 ```
 
-### Eliminar la imagen
+### Remove the image
 ```powershell
 docker rmi devsforge-apache
 ```
 
-### Limpiar carpeta code completamente
+### Completely clean code folder
 
 ```powershell
-# Eliminar TODO (incluyendo la carpeta devsforge)
+# Remove EVERYTHING (including the devsforge folder)
 Remove-Item -Path C:\devsforge -Recurse -Force -ErrorAction SilentlyContinue
 
-# Crear carpeta vacía
+# Create empty folder
 New-Item -ItemType Directory -Path C:\devsforge\code -Force
 
-# Verificar que está vacía
+# Verify it's empty
 Get-ChildItem -Path C:\devsforge\code
 ```
 
 ---
 
-## 🔍 Depuración
+## 🔍 Debugging
 
-### Entrar al contenedor (modo interactivo)
+### Enter the container (interactive mode)
 ```powershell
 docker exec -it devsforge-container bash
 ```
 
-### Verificar versiones instaladas
+### Verify installed versions
 ```powershell
 # PHP
 docker exec devsforge-container php -v
@@ -162,7 +164,7 @@ docker exec devsforge-container java -version
 # Maven
 docker exec devsforge-container mvn -version
 
-# xDEVS para Java (verificar JAR)
+# xDEVS for Java (verify JAR)
 docker exec devsforge-container ls -lh /var/www/html/devsforge/bin/xdevs.jar
 
 # Rust
@@ -174,272 +176,272 @@ docker exec devsforge-container cargo --version
 # xdevs.py
 docker exec devsforge-container pip list | grep xdevs
 
-# xdevs.rs (verificar que el repositorio existe)
+# xdevs.rs (verify repository exists)
 docker exec devsforge-container ls -la /opt/xdevs.rs
 ```
 
-### Ver archivos en el contenedor
+### View files in the container
 ```powershell
-# Listar archivos en devsforge
+# List files in devsforge
 docker exec devsforge-container ls -la /var/www/html/devsforge
 
-# Listar archivos en carpeta code
+# List files in code folder
 docker exec devsforge-container ls -la /var/www/html/devsforge/code
 ```
 
-### Verificar permisos de la carpeta code
+### Verify code folder permissions
 ```powershell
 docker exec devsforge-container ls -la /var/www/html/devsforge/code
 ```
 
-### Ver estado de Apache
+### View Apache status
 ```powershell
 docker exec devsforge-container service apache2 status
 ```
 
 ---
 
-## 🔄 Reconstruir Después de Cambios
+## 🔄 Rebuild After Changes
 
-Si modificas archivos del proyecto:
+If you modify project files:
 
 ```powershell
-# 1. Detener y eliminar el contenedor actual
+# 1. Stop and remove the current container
 docker stop devsforge-container
 docker rm devsforge-container
 
-# 2. Eliminar la imagen anterior (opcional)
+# 2. Remove the previous image (optional)
 docker rmi devsforge-apache
 
-# 3. Reconstruir la imagen desde la carpeta raíz del proyecto
+# 3. Rebuild the image from the project root folder
 cd c:\xampp\htdocs\devsforge
 docker build -t devsforge-apache -f docker/Dockerfile .
 
-# 4. Ejecutar el nuevo contenedor con volumen compartido
+# 4. Run the new container with shared volume
 docker run -d -p 8090:80 --name devsforge-container -v C:\devsforge\code:/var/www/html/devsforge/code devsforge-apache
 ```
 
-**Importante**: El paso 4 incluye el volumen bind (`-v C:\devsforge\code:/var/www/html/devsforge/code`). Sin esta opción, la carpeta `code` no estará sincronizada con tu máquina base.
+**Important**: Step 4 includes the volume bind (`-v C:\devsforge\code:/var/www/html/devsforge/code`). Without this option, the `code` folder will not be synchronized with your host machine.
 
 ---
 
-## 📦 Contenido de la Imagen
+## 📦 Image Contents
 
-La imagen Docker incluye:
+The Docker image includes:
 
-- **Sistema Operativo**: Ubuntu 22.04
-- **Servidor Web**: Apache 2
-- **PHP**: Última versión con extensiones:
+- **Operating System**: Ubuntu 22.04
+- **Web Server**: Apache 2
+- **PHP**: Latest version with extensions:
   - php-cli
   - php-mbstring
   - php-xml
   - libapache2-mod-php
 - **Java**: OpenJDK (default-jdk) + Maven
-- **xDEVS para Java**: Framework DEVS compilado desde GitHub
-  - Compilado con Maven durante el build
-  - JAR ubicado en: `/var/www/html/devsforge/bin/xdevs.jar`
-  - Repositorio: https://github.com/iscar-ucm/xdevs
-- **Python 3**: Con pip
-- **xdevs.py**: Framework DEVS instalado desde GitHub
-- **Rust**: Última versión estable con Cargo (rustup)
-- **xdevs.rs**: Framework DEVS para Rust clonado desde GitHub (/opt/xdevs.rs)
-  - ⚠️ **Nota importante**: xdevs.rs se clona pero NO se compila durante el build de la imagen para evitar problemas SSL con crates.io en ambientes corporativos
-  - La compilación ocurre automáticamente en la primera ejecución de un proyecto Rust (cargo run)
-  - Primera ejecución: ~2-3 minutos (compilación + descarga de dependencias)
-  - Ejecuciones posteriores: < 5 segundos
-- **Herramientas de compilación**: build-essential, pkg-config, libssl-dev
-- **Herramientas**: git, curl, wget, unzip
+- **xDEVS for Java**: DEVS Framework compiled from GitHub
+  - Compiled with Maven during build
+  - JAR located at: `/var/www/html/devsforge/bin/xdevs.jar`
+  - Repository: https://github.com/iscar-ucm/xdevs
+- **Python 3**: With pip
+- **xdevs.py**: DEVS Framework installed from GitHub
+- **Rust**: Latest stable version with Cargo (rustup)
+- **xdevs.rs**: DEVS Framework for Rust cloned from GitHub (/opt/xdevs.rs)
+  - ⚠️ **Important note**: xdevs.rs is cloned but NOT compiled during image build to avoid SSL issues with crates.io in corporate environments
+  - Compilation occurs automatically on first execution of a Rust project (cargo run)
+  - First execution: ~2-3 minutes (compilation + dependency download)
+  - Subsequent executions: < 5 seconds
+- **Build tools**: build-essential, pkg-config, libssl-dev
+- **Tools**: git, curl, wget, unzip
 
 ---
 
-## 📁 Carpetas y Permisos
+## 📁 Folders and Permissions
 
-### Estructura en el contenedor:
+### Container structure:
 ```
 /var/www/html/devsforge/
 ├── app/
 ├── assets/
-├── bin/            # Contiene xdevs.jar para Java
-├── code/           # VOLUME - Sincronizado con máquina base (pre-poblado con archivos iniciales)
+├── bin/            # Contains xdevs.jar for Java
+├── code/           # VOLUME - Synchronized with host machine (pre-populated with initial files)
 ├── layout/
 ├── lib/
 └── *.php
 ```
 
-### Carpeta `code` como VOLUME:
-- **Tipo**: Volume Docker (sincronización bidireccional)
-- **Ruta en contenedor**: `/var/www/html/devsforge/code`
-- **Ruta en Windows**: `C:\devsforge\code` (o la que configures)
-- **Ruta en Linux**: `/path/to/devsforge/code` (o la que configures)
-- **Contenido inicial**: Se copia con todos los archivos del origen durante la construcción de la imagen (Generator.java, generator.py, etc.)
-- **Sincronización**: Bidireccional (archivos compartidos en tiempo real)
-- **Permisos**: Completos (777) para lectura, escritura y ejecución
-- **Uso**: 
-  - Guardar archivos desde la aplicación
-  - Editar archivos
-  - Eliminar archivos
-  - Ejecutar comandos Java y Python
-  - Crear archivos de logs
-  - Crear archivos compilados (.class)
+### `code` folder as VOLUME:
+- **Type**: Docker Volume (bidirectional synchronization)
+- **Path in container**: `/var/www/html/devsforge/code`
+- **Path on Windows**: `C:\devsforge\code` (or your configured path)
+- **Path on Linux**: `/path/to/devsforge/code` (or your configured path)
+- **Initial content**: Copied with all source files during image construction (Generator.java, generator.py, etc.)
+- **Synchronization**: Bidirectional (files shared in real time)
+- **Permissions**: Full (777) for read, write and execution
+- **Usage**: 
+  - Save files from the application
+  - Edit files
+  - Delete files
+  - Execute Java and Python commands
+  - Create log files
+  - Create compiled files (.class)
 
 ---
 
-## 🐛 Solución de Problemas
+## 🐛 Troubleshooting
 
-### El contenedor no inicia
+### Container won't start
 ```powershell
-# Ver logs de error
+# View error logs
 docker logs devsforge-container
 
-# Verificar que el puerto 8090 no esté en uso
+# Verify port 8090 is not in use
 netstat -ano | findstr :8090
 ```
 
-### No puedo acceder a http://localhost:8090/devsforge
-1. Verifica que el contenedor esté corriendo: `docker ps`
-2. Verifica los logs: `docker logs devsforge-container`
-3. Intenta acceder solo a: `http://localhost:8090`
-4. Reinicia el contenedor: `docker restart devsforge-container`
+### Cannot access http://localhost:8090/devsforge
+1. Verify the container is running: `docker ps`
+2. Check the logs: `docker logs devsforge-container`
+3. Try accessing just: `http://localhost:8090`
+4. Restart the container: `docker restart devsforge-container`
 
-### Errores de permisos en carpeta code
+### Permission errors in code folder
 ```powershell
-# Ajustar permisos manualmente
+# Manually adjust permissions
 docker exec devsforge-container chmod -R 777 /var/www/html/devsforge/code
 docker exec devsforge-container chown -R www-data:www-data /var/www/html/devsforge/code
 ```
 
-### Apache no responde
+### Apache not responding
 ```powershell
-# Reiniciar Apache dentro del contenedor
+# Restart Apache inside the container
 docker exec devsforge-container service apache2 restart
 ```
 
-### Error de certificados SSL durante el build (Rust)
+### SSL certificate error during build (Rust)
 
-**Error esperado (versiones antiguas del Dockerfile):**
+**Expected error (old Dockerfile versions):**
 ```
 curl: (60) SSL certificate problem: self-signed certificate in certificate chain
 error: failed to download from `https://index.crates.io/config.json`
 [77] Problem with the SSL CA cert (path? access rights?)
 ```
 
-**Causa:** El Dockerfile intentaba compilar xdevs.rs durante el build (`cargo build --release`), lo que requiere descargar dependencias de crates.io. Los proxies corporativos con certificados auto-firmados bloquean estas descargas.
+**Cause:** The Dockerfile attempted to compile xdevs.rs during build (`cargo build --release`), which requires downloading dependencies from crates.io. Corporate proxies with self-signed certificates block these downloads.
 
-**Solución implementada (versión actual):**
+**Implemented solution (current version):**
 
-El Dockerfile **ya NO compila xdevs.rs durante el build**. La estrategia actual es:
+The Dockerfile **NO longer compiles xdevs.rs during build**. The current strategy is:
 
-1. **Durante el build**: Solo se clona el repositorio xdevs.rs desde GitHub
-   - `git clone` funciona correctamente con `http.sslVerify false`
-   - NO se ejecuta `cargo build` → NO hay problemas SSL
+1. **During build**: Only clone the xdevs.rs repository from GitHub
+   - `git clone` works correctly with `http.sslVerify false`
+   - `cargo build` is NOT executed → NO SSL issues
    
-2. **Durante la primera ejecución**: La compilación ocurre automáticamente
-   - Cuando ejecutes un proyecto Rust por primera vez (`cargo run`)
-   - El contenedor está en ejecución → ambiente de red puede ser diferente
-   - Tarda ~2-3 minutos la primera vez
-   - Ejecuciones posteriores son rápidas (< 5 segundos)
+2. **During first execution**: Compilation occurs automatically
+   - When you run a Rust project for the first time (`cargo run`)
+   - The container is running → network environment may be different
+   - Takes ~2-3 minutes the first time
+   - Subsequent executions are fast (< 5 seconds)
 
-**Si el build sigue fallando:**
+**If the build still fails:**
 
-1. **Verificar conectividad en Docker:**
+1. **Check Docker connectivity:**
    ```powershell
    docker run --rm alpine ping -c 3 8.8.8.8
    ```
 
-2. **Verificar que solo clona (NO compila):**
-   - El Dockerfile NO debe tener `cargo build --release`
-   - Solo debe tener: `git clone https://github.com/iscar-ucm/xdevs.rs.git /opt/xdevs.rs`
+2. **Verify it only clones (NOT compiles):**
+   - The Dockerfile should NOT have `cargo build --release`
+   - Should only have: `git clone https://github.com/iscar-ucm/xdevs.rs.git /opt/xdevs.rs`
 
-3. **Limpiar caché y reconstruir:**
+3. **Clean cache and rebuild:**
    ```powershell
    docker system prune -a
    docker build -t devsforge-apache -f docker/Dockerfile .
    ```
 
-**Si la primera ejecución de Rust dentro del contenedor falla:**
+**If the first Rust execution inside the container fails:**
 
-1. **Ver logs del contenedor:**
+1. **View container logs:**
    ```powershell
    docker logs -f devsforge-container
    ```
 
-2. **Ejecutar manualmente dentro del contenedor:**
+2. **Manually execute inside the container:**
    ```powershell
    docker exec -it devsforge-container bash
    cd /opt/xdevs.rs
-   cargo build --release  # Ver el error completo
+   cargo build --release  # View the complete error
    ```
 
-3. **Configurar proxy dentro del contenedor** (si aplica):
+3. **Configure proxy inside the container** (if applicable):
    ```bash
-   export HTTP_PROXY=http://tu-proxy:puerto
-   export HTTPS_PROXY=http://tu-proxy:puerto
+   export HTTP_PROXY=http://your-proxy:port
+   export HTTPS_PROXY=http://your-proxy:port
    cargo build --release
    ```
 
-**Nota:** La versión actual del Dockerfile instala Rust desde binarios precompilados (.tar.gz) y configura Git temporalmente con `http.sslVerify false` solo para clonar repositorios, evitando todos los problemas SSL durante el build.
+**Note:** The current Dockerfile version installs Rust from precompiled binaries (.tar.gz) and temporarily configures Git with `http.sslVerify false` only for cloning repositories, avoiding all SSL issues during build.
 
 ---
 
-## 🧹 Limpieza Completa
+## 🧹 Complete Cleanup
 
-Para limpiar todo y empezar de cero:
+To clean everything and start from scratch:
 
 ```powershell
-# Detener y eliminar contenedor
+# Stop and remove container
 docker stop devsforge-container
 docker rm devsforge-container
 
-# Eliminar imagen
+# Remove image
 docker rmi devsforge-apache
 
-# Limpiar sistema Docker (opcional)
+# Clean Docker system (optional)
 docker system prune -a
 ```
 
 ---
 
-## 📝 Notas Importantes
+## 📝 Important Notes
 
-1. **Puerto**: La aplicación se ejecuta en `http://localhost:8090/devsforge` (no 8080)
-2. **Volumen Bind**: La carpeta `code` está configurada como VOLUME en el Dockerfile y se pre-puebla con archivos durante la construcción de la imagen.
-3. **Carpeta local requerida**: Crea la carpeta `C:\devsforge\code` (Windows) o `~/devsforge/code` (Linux) antes de ejecutar el contenedor.
-4. **Script de inicialización**: El contenedor ejecuta un script que copia automáticamente los archivos iniciales a la carpeta compartida si está vacía.
-5. **Archivos iniciales**: En la primera ejecución, los archivos se copiarán automáticamente. Verifica los logs si no aparecen: `docker logs -f devsforge-container`
-6. **Sincronización bidireccional**: Los cambios en `C:\devsforge\code` se reflejan en `/var/www/html/devsforge/code` del contenedor y viceversa en tiempo real.
-7. **Carpeta docker**: Esta carpeta NO se copia al contenedor, evitando duplicación innecesaria.
-8. **Actualizaciones**: Cada vez que reconstruyas la imagen, se instalará la última versión de xdevs.py y xdevs.rs desde GitHub.
-9. **Rust y Cargo**: Configurados para funcionar con el usuario www-data. Los proyectos Rust pueden usar xdevs.rs como dependencia local desde `/opt/xdevs.rs`.
-10. **Lenguajes soportados**: La imagen ahora soporta completamente Java, Python y Rust con sus respectivos frameworks DEVS.
-11. **Primera ejecución de Rust (⚠️ IMPORTANTE)**: xdevs.rs se clona durante el build pero NO se compila para evitar problemas SSL. La compilación ocurre automáticamente en la **primera ejecución** de un proyecto Rust dentro del contenedor (`cargo run`). Esto puede tardar **2-3 minutos** la primera vez (descarga dependencias de crates.io + compilación). Las ejecuciones posteriores serán rápidas (< 5 segundos).
-12. **Certificados SSL (Ambientes Corporativos)**: El Dockerfile instala Rust desde binarios precompilados (.tar.gz) usando `wget --no-check-certificate`, evitando rustup. Git se configura temporalmente con `http.sslVerify false` solo para clonar xdevs.rs. NO se ejecuta `cargo build` durante el build de la imagen para evitar problemas con certificados SSL al acceder a crates.io. La compilación se pospone hasta la primera ejecución dentro del contenedor donde el ambiente de red puede ser diferente.
+1. **Port**: The application runs on `http://localhost:8090/devsforge` (not 8080)
+2. **Bind Volume**: The `code` folder is configured as a VOLUME in the Dockerfile and is pre-populated with files during image construction.
+3. **Local folder required**: Create the folder `C:\devsforge\code` (Windows) or `~/devsforge/code` (Linux) before running the container.
+4. **Initialization script**: The container runs a script that automatically copies initial files to the shared folder if it's empty.
+5. **Initial files**: On first execution, files will be copied automatically. Check logs if they don't appear: `docker logs -f devsforge-container`
+6. **Bidirectional synchronization**: Changes in `C:\devsforge\code` are reflected in `/var/www/html/devsforge/code` of the container and vice versa in real time.
+7. **Docker folder**: This folder is NOT copied to the container, avoiding unnecessary duplication.
+8. **Updates**: Each time you rebuild the image, the latest version of xdevs.py and xdevs.rs will be installed from GitHub.
+9. **Rust and Cargo**: Configured to work with the www-data user. Rust projects can use xdevs.rs as a local dependency from `/opt/xdevs.rs`.
+10. **Supported languages**: The image now fully supports Java, Python and Rust with their respective DEVS frameworks.
+11. **First Rust execution (⚠️ IMPORTANT)**: xdevs.rs is cloned during build but NOT compiled to avoid SSL issues. Compilation occurs automatically on the **first execution** of a Rust project inside the container (`cargo run`). This may take **2-3 minutes** the first time (download dependencies from crates.io + compilation). Subsequent executions will be fast (< 5 seconds).
+12. **SSL Certificates (Corporate Environments)**: The Dockerfile installs Rust from precompiled binaries (.tar.gz) using `wget --no-check-certificate`, avoiding rustup. Git is temporarily configured with `http.sslVerify false` only for cloning xdevs.rs. `cargo build` is NOT executed during image build to avoid SSL certificate issues when accessing crates.io. Compilation is deferred until first execution inside the container where the network environment may be different.
 
 ---
 
-## 💾 Volumen Bind para Compartir Archivos
+## 💾 Bind Volume for File Sharing
 
-La carpeta `code` está configurada como un **VOLUME** en el Dockerfile, permitiendo sincronización bidireccional con tu máquina base. 
+The `code` folder is configured as a **VOLUME** in the Dockerfile, allowing bidirectional synchronization with your host machine. 
 
-**Importante**: Durante la construcción de la imagen Docker, la carpeta `code` se pre-pobla con todos los archivos del origen (Generator.java, generator.py, processor.py, transducer.py, etc.). El contenedor ejecuta un script de inicialización que:
+**Important**: During Docker image construction, the `code` folder is pre-populated with all source files (Generator.java, generator.py, processor.py, transducer.py, etc.). The container runs an initialization script that:
 
-1. **Detecta** si la carpeta compartida `/var/www/html/devsforge/code` está vacía
-2. **Copia automáticamente** los archivos desde un backup interno si la carpeta está vacía
-3. **Sincroniza** los cambios en tiempo real con tu máquina base (`C:\devsforge\code` o `~/devsforge/code`)
+1. **Detects** if the shared folder `/var/www/html/devsforge/code` is empty
+2. **Automatically copies** files from an internal backup if the folder is empty
+3. **Synchronizes** changes in real time with your host machine (`C:\devsforge\code` or `~/devsforge/code`)
 
-Esto garantiza que los archivos iniciales siempre estén disponibles en tu máquina base cuando montes el volumen por primera vez.
+This ensures initial files are always available on your host machine when you mount the volume for the first time.
 
-### ¿Qué es un Bind Volume?
+### What is a Bind Volume?
 
-Un Bind Volume monta una carpeta de tu máquina base directamente en el contenedor. Los cambios se sincronizan automáticamente en ambas direcciones.
+A Bind Volume mounts a folder from your host machine directly into the container. Changes are automatically synchronized in both directions.
 
-### Ventajas:
-- ✅ Los archivos iniciales se copian desde la imagen Docker al montar el volumen
-- ✅ Los archivos generados en el contenedor aparecen en tu máquina base
-- ✅ Los archivos que agregas en tu máquina base aparecen en el contenedor
-- ✅ Sin necesidad de copiar archivos manualmente
-- ✅ Perfecto para desarrollo y depuración
+### Advantages:
+- ✅ Initial files are copied from the Docker image when mounting the volume
+- ✅ Files generated in the container appear on your host machine
+- ✅ Files you add on your host machine appear in the container
+- ✅ No need to manually copy files
+- ✅ Perfect for development and debugging
 
-### Crear la carpeta en tu máquina (si no existe)
+### Create the folder on your machine (if it doesn't exist)
 
 **Windows (PowerShell):**
 ```powershell
@@ -451,7 +453,7 @@ New-Item -ItemType Directory -Path C:\devsforge\code -Force
 mkdir -p ~/devsforge/code
 ```
 
-### Ejecutar el contenedor con volumen compartido
+### Run the container with shared volume
 
 **Windows (PowerShell):**
 ```powershell
@@ -463,18 +465,18 @@ docker run -d -p 8090:80 --name devsforge-container -v C:\devsforge\code:/var/ww
 docker run -d -p 8090:80 --name devsforge-container -v ~/devsforge/code:/var/www/html/devsforge/code devsforge-apache
 ```
 
-### Primera ejecución: Copiar archivos iniciales
+### First execution: Copy initial files
 
-En la primera ejecución, el contenedor ejecuta un script de inicialización que:
+On first execution, the container runs an initialization script that:
 
-1. Detecta si la carpeta `/var/www/html/devsforge/code` está vacía
-2. Si está vacía, copia automáticamente los archivos desde un backup interno
-3. Ajusta los permisos correctamente
-4. Inicia Apache
+1. Detects if the `/var/www/html/devsforge/code` folder is empty
+2. If empty, automatically copies files from an internal backup
+3. Correctly adjusts permissions
+4. Starts Apache
 
-Los cambios se reflejarán automáticamente en `C:\devsforge\code` (o `~/devsforge/code` en Linux) gracias al volumen bind.
+Changes will automatically be reflected in `C:\devsforge\code` (or `~/devsforge/code` on Linux) thanks to the bind volume.
 
-**Para verificar que se copiaron correctamente (espera unos segundos después de iniciar el contenedor):**
+**To verify they were copied correctly (wait a few seconds after starting the container):**
 
 **Windows:**
 ```powershell
@@ -486,26 +488,26 @@ Get-ChildItem -Path C:\devsforge\code -Recurse
 ls -la ~/devsforge/code/
 ```
 
-Deberías ver archivos como:
+You should see files like:
 - Generator.java
 - generator.py
 - processor.py
 - transducer.py
-- Y todos los demás archivos del origen
+- And all other source files
 
-**Si no aparecen los archivos inmediatamente:**
+**If files don't appear immediately:**
 
-1. Verifica los logs del contenedor: `docker logs -f devsforge-container`
-2. Espera a que aparezca el mensaje "Archivos copiados exitosamente"
-3. Vuelve a listar la carpeta `C:\devsforge\code`
+1. Check container logs: `docker logs -f devsforge-container`
+2. Wait for the message "Files copied successfully to appear"
+3. List the `C:\devsforge\code` folder again
 
-### Verificar que el volumen está montado correctamente
+### Verify the volume is mounted correctly
 
 ```powershell
 docker inspect devsforge-container | findstr -A 5 "Mounts"
 ```
 
-Deberías ver algo como:
+You should see something like:
 ```
 "Mounts": [
     {
@@ -520,13 +522,13 @@ Deberías ver algo como:
 
 ---
 
-## ℹ️ Información Adicional
+## ℹ️ Additional Information
 
-- **Zona horaria**: America/Lima (configurable en Dockerfile)
-- **Usuario web**: www-data
-- **Logs de Apache**: `/var/log/apache2/access.log` y `/var/log/apache2/error.log`
-- **mod_rewrite**: Habilitado para .htaccess
+- **Timezone**: America/Lima (configurable in Dockerfile)
+- **Web user**: www-data
+- **Apache logs**: `/var/log/apache2/access.log` and `/var/log/apache2/error.log`
+- **mod_rewrite**: Enabled for .htaccess
 
 ---
 
-Para más información sobre Docker, visita: https://docs.docker.com/
+For more information about Docker, visit: https://docs.docker.com/
