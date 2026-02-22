@@ -909,28 +909,18 @@ export class Atomic {
             code += `        let ${port.getName()} = component.add_out_port::<${port.getDataType()}>("${port.getName()}");\n`;
         }
         
-        code += `        Self {\n`;
+        // code += `        Self {\n`;
         
         // Add custom constructor body
         if (this.#code.constructor.body) {
             const lines = this.#code.constructor.body.split('\n');
             for (const line of lines) {
                 if (line.trim() !== '') {
-                    code += `            ${line}\n`;
+                    code += `        ${line}\n`;
                 }
             }
         }
 
-        // Add ports to struct
-        for (const port of this.#inPorts) {
-            code += `            ${port.getName()},\n`;
-        }
-        for (const port of this.#outPorts) {
-            code += `            ${port.getName()},\n`;
-        }
-        
-        code += `            component,\n`;
-        code += `        }\n`;
         code += `    }\n`;
         code += `}\n\n`;
 

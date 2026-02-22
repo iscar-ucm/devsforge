@@ -1,4 +1,4 @@
-# Sistema operativo
+# Operating System
 Thumbs.db
 .DS_Store
 desktop.ini
@@ -6,7 +6,7 @@ desktop.ini
 *~
 .tmp
 
-# IDE y Editores
+# IDE and Editors
 .vscode/
 .idea/
 *.sublime-project
@@ -65,7 +65,7 @@ target/
 *.iml
 out/
 
-# Node.js (si se usa)
+# Node.js (if used)
 node_modules/
 npm-debug.log
 yarn-error.log
@@ -81,12 +81,12 @@ composer.phar
 *.log
 logs/
 
-# Base de datos
+# Database
 *.sqlite
 *.sqlite3
 *.db
 
-# Archivos temporales
+# Temporary files
 *.tmp
 *.temp
 .cache/
@@ -98,15 +98,21 @@ docker-compose.override.yml
 # Git
 .gitkeep
 
-# Archivos específicos de configuración local
+# Local configuration files
 config.local.php
 .env.local
 .env.*.local
 
-# Análisis de código
+# Code analysis
 .sonarqube/
 
-# Otros archivos del proyecto
+# Other project files
 *.bak
 *.orig
 .~lock.*
+
+# Example/test files and folders
+code/TrafficLight.xml
+code/Bloom.xml
+code/Bloom_Python/
+code/Traffic_Light_Rust/

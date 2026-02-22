@@ -238,7 +238,7 @@
                         <div class="col-12 mb-2">
                             <div class="card">
                                 <div class="card-header bg-light d-flex justify-content-between align-items-center collapsible-header" data-bs-toggle="collapse" data-bs-target="#libraries-content" aria-expanded="true">
-                                    <h6 class="m-0">Libraries</h6>
+                                    <h6 class="m-0">Libraries and other headers</h6>
                                     <i class="collapse-icon">-</i>
                                 </div>
                                 <div id="libraries-content" class="collapse show">
