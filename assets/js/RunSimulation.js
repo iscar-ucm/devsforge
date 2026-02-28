@@ -9,6 +9,7 @@ export class RunSimulation {
     #currentCode = null;
     #codeEditor = null; // Instancia de CodeMirror
     #modalShouldBeHidden = false; // Bandera para controlar el modal running
+    #isUpdatingUI = false; // Flag to prevent event listeners during programmatic UI updates
 
     constructor(diagram, diagramManager = null) {
         this.#diagram = diagram;
@@ -59,6 +60,12 @@ export class RunSimulation {
         const simulationTypeHelp = document.getElementById('simulationTypeHelp');
         if (!typeSimulationSelect) return;
 
+        // Save current value before clearing options
+        // When updating UI programmatically (e.g., loading from XML), prioritize data over select value
+        const currentValue = this.#isUpdatingUI 
+            ? this.#currentData.typeSimulation 
+            : (typeSimulationSelect.value || this.#currentData.typeSimulation);
+
         // Limpiar opciones existentes
         typeSimulationSelect.innerHTML = '';
 
@@ -77,22 +84,44 @@ export class RunSimulation {
             typeSimulationSelect.appendChild(option);
             simulationTypeHelp.textContent = 'Only Sequential simulation type is available for Python.';
         } else if (codeLanguage === 'Rust') {
-            const option = document.createElement('option');
-            option.value = 'Sequential';
-            option.textContent = 'Sequential';
-            typeSimulationSelect.appendChild(option);
-            simulationTypeHelp.textContent = 'Only Sequential simulation type is available for Rust.';
+            // Add Sequential option
+            const seqOption = document.createElement('option');
+            seqOption.value = 'Sequential';
+            seqOption.textContent = 'Sequential';
+            typeSimulationSelect.appendChild(seqOption);
+            
+            // Add Real Time option
+            const rtOption = document.createElement('option');
+            rtOption.value = 'Real Time';
+            rtOption.textContent = 'Real Time';
+            typeSimulationSelect.appendChild(rtOption);
+            
+            simulationTypeHelp.textContent = 'Both Sequential and Real Time simulation types are available for Rust.';
         }
 
-        // Actualizar el valor en currentData
-        this.#currentData.typeSimulation = 'Sequential';
+        // Try to restore previous value if it exists in new options
+        const availableOptions = Array.from(typeSimulationSelect.options).map(opt => opt.value);
+        
+        // Determine which value to use
+        let valueToRestore;
+        if (currentValue && availableOptions.includes(currentValue)) {
+            valueToRestore = currentValue;
+        } else {
+            // Default to first available option
+            valueToRestore = availableOptions[0] || 'Sequential';
+        }
         
         // Remover listeners anteriores para evitar duplicados
         const newSelect = typeSimulationSelect.cloneNode(true);
         typeSimulationSelect.parentNode.replaceChild(newSelect, typeSimulationSelect);
         
+        // NOW set the value AFTER cloning and replacing
+        const finalSelect = document.getElementById('typeSimulationSelect');
+        finalSelect.value = valueToRestore;
+        this.#currentData.typeSimulation = valueToRestore;
+        
         // Agregar listener para cambios en el nuevo select
-        document.getElementById('typeSimulationSelect').addEventListener('change', (e) => {
+        finalSelect.addEventListener('change', (e) => {
             this.#currentData.typeSimulation = e.target.value;
         });
     }
@@ -102,6 +131,9 @@ export class RunSimulation {
         const codeLanguageSelect = document.getElementById('codeLanguageSelect');
         if (codeLanguageSelect) {
             codeLanguageSelect.addEventListener('change', (e) => {
+                // Skip if we're updating UI programmatically (e.g., loading from XML)
+                if (this.#isUpdatingUI) return;
+                
                 this.#currentData.codeLanguage = e.target.value;
                 this.#updateSimulationTypeOptions(e.target.value);
             });
@@ -739,6 +771,7 @@ if __name__ == '__main__':
         // Get instances and couplings from Coupled diagram
         const instances = this.#getInstancesFromCoupledDiagram();
         const couplings = this.#getCouplingsFromCoupledDiagram();
+        const isRealTime = this.#currentData.typeSimulation === 'Real Time';
         
         // Generate description comment if exists
         let descriptionComment = '';
@@ -751,14 +784,25 @@ if __name__ == '__main__':
             descriptionComment += ' */\n\n';
         }
         
-        // Generate imports
-        let imports = `use xdevs::{
+        // Generate imports based on simulation type
+        let imports = '';
+        if (isRealTime) {
+            imports = `use xdevs::{
+    impl_coupled,
+    modeling::Coupled,
+    simulation::rt::{RootCoordinator, RootCoordinatorConfig},
+};
+
+`;
+        } else {
+            imports = `use xdevs::{
     impl_coupled,
     modeling::Coupled,
     simulation::RootCoordinator,
 };
 
 `;
+        }
 
         // Generate pub mod declarations for each unique atomic model
         let pubMods = '';
@@ -891,14 +935,49 @@ if __name__ == '__main__':
         // Generate impl_coupled! macro call
         let macroCall = `impl_coupled!(${structName});\n\n`;
         
-        // Generate main function (Sequential only, no Parallel support in xdevs.rs yet)
-        let mainFn = `fn main() {\n`;
-        mainFn += `    // TODO: Configure simulation parameters\n`;
-        mainFn += `    let ${this.#convertClassNameToSnakeCase(structName)} = ${structName}::new("${this.#convertClassNameToSnakeCase(structName)}");\n`;
-        mainFn += `    let coupled: Coupled = ${this.#convertClassNameToSnakeCase(structName)}.into();\n`;
-        mainFn += `    let mut simulator = RootCoordinator::new(coupled);\n`;
-        mainFn += `    simulator.simulate(f64::INFINITY)\n`;
-        mainFn += `}\n`;
+        // Generate main function based on simulation type
+        let mainFn = '';
+        
+        if (isRealTime) {
+            // Real Time simulation
+            mainFn = `#[tokio::main]\n`;
+            mainFn += `async fn main() {\n`;
+            mainFn += `    let subscriber = tracing_subscriber::fmt()\n`;
+            mainFn += `        .with_max_level(tracing::Level::DEBUG)\n`;
+            mainFn += `        .with_ansi(false)\n`;
+            mainFn += `        .finish();\n\n`;
+            mainFn += `    // Use that subscriber to process traces emitted after this point\n`;
+            mainFn += `    tracing::subscriber::set_global_default(subscriber).unwrap();\n\n`;
+            mainFn += `    // Real-time simulation configuration\n`;
+            mainFn += `    let time_scale = 1.;\n`;
+            mainFn += `    let max_jitter = None;\n`;
+            mainFn += `    let output_capacity = Some(10);\n`;
+            mainFn += `    let input_buffer = Some(10);\n`;
+            mainFn += `    let input_window = None;\n\n`;
+            mainFn += `    let config = RootCoordinatorConfig::new(\n`;
+            mainFn += `        time_scale,\n`;
+            mainFn += `        max_jitter,\n`;
+            mainFn += `        output_capacity,\n`;
+            mainFn += `        input_buffer,\n`;
+            mainFn += `        input_window,\n`;
+            mainFn += `    );\n\n`;
+            mainFn += `    // TODO: Configure simulation parameters\n`;
+            mainFn += `    let ${this.#convertClassNameToSnakeCase(structName)} = ${structName}::new("${this.#convertClassNameToSnakeCase(structName)}");\n`;
+            mainFn += `    let coupled: Coupled = ${this.#convertClassNameToSnakeCase(structName)}.into();\n\n`;
+            mainFn += `    let simulator = RootCoordinator::new(coupled, config);\n\n`;
+            mainFn += `    // TODO: Set appropriate simulation time\n`;
+            mainFn += `    simulator.simulate(f64::INFINITY).await;\n`;
+            mainFn += `}\n`;
+        } else {
+            // Sequential simulation
+            mainFn = `fn main() {\n`;
+            mainFn += `    // TODO: Configure simulation parameters\n`;
+            mainFn += `    let ${this.#convertClassNameToSnakeCase(structName)} = ${structName}::new("${this.#convertClassNameToSnakeCase(structName)}");\n`;
+            mainFn += `    let coupled: Coupled = ${this.#convertClassNameToSnakeCase(structName)}.into();\n`;
+            mainFn += `    let mut simulator = RootCoordinator::new(coupled);\n`;
+            mainFn += `    simulator.simulate(f64::INFINITY)\n`;
+            mainFn += `}\n`;
+        }
         
         return `${descriptionComment}${imports}${pubMods}${pubUses}${structDef}${implBlock}${macroCall}${mainFn}`;
     }
@@ -1252,7 +1331,26 @@ if __name__ == '__main__':
     }
 
     #generateCargoToml(projectName, mainFileName) {
-        return `[package]
+        const isRealTime = this.#currentData.typeSimulation === 'Real Time';
+        
+        if (isRealTime) {
+            return `[package]
+name = "${projectName}"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "${projectName}"
+path = "src/${mainFileName}"
+
+[dependencies]
+xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main", features = ["rt"] }
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"
+`;
+        } else {
+            return `[package]
 name = "${projectName}"
 version = "0.1.0"
 edition = "2021"
@@ -1264,6 +1362,7 @@ path = "src/${mainFileName}"
 [dependencies]
 xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
 `;
+        }
     }
 
     async #saveCargoToml(subfolder, baseName) {
@@ -1363,7 +1462,7 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
             return;
         }
 
-        // Run the simulation
+        // Run the simulation with streaming
         const formData = new FormData();
         
         // For Rust, the file is in src/ subdirectory
@@ -1374,12 +1473,16 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
         
         formData.append('fileName', fileNameToRun);
         formData.append('language', this.#currentData.codeLanguage.toLowerCase());
+        formData.append('typeSimulation', this.#currentData.typeSimulation);
         
         // Obtener la carpeta del proyecto
         const subfolder = this.#diagram.getProjectCodeFolder();
         formData.append('subfolder', subfolder);
 
-        fetch('run_simulation', {
+        // Show result modal immediately with streaming output
+        this.#showStreamingResultModal();
+        
+        fetch('run_simulation_stream', {
             method: 'POST',
             body: formData
         })
@@ -1387,18 +1490,47 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
-            return response.json();
+            return response.body;
         })
-        .then(data => {
-            this.#showRunResultModal(data);
+        .then(body => {
+            const reader = body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            
+            const processStream = ({done, value}) => {
+                if (done) {
+                    return;
+                }
+                
+                const chunk = decoder.decode(value, {stream: true});
+                buffer += chunk;
+                const lines = buffer.split('\n\n');
+                buffer = lines.pop(); // Keep incomplete line in buffer
+                
+                for (const line of lines) {
+                    if (line.trim() === '') continue;
+                    
+                    const eventMatch = line.match(/^event: (.+)$/m);
+                    const dataMatch = line.match(/^data: (.+)$/m);
+                    
+                    if (eventMatch && dataMatch) {
+                        const event = eventMatch[1];
+                        const data = JSON.parse(dataMatch[1]);
+                        this.#handleStreamEvent(event, data);
+                    } else {
+                        console.warn('Could not parse SSE line:', line); // DEBUG
+                    }
+                }
+                
+                return reader.read().then(processStream);
+            };
+            
+            return reader.read().then(processStream);
         })
         .catch(error => {
             console.error('Error running simulation:', error);
-            // Cerrar el modal "Running" y mostrar error
-            this.#hideRunningModal();
-            setTimeout(() => {
-                this.#showModalWithoutRunning('Error', 'Error running simulation: ' + error.message);
-            }, 250);
+            this.#appendStreamOutput('❌ Error: ' + error.message, 'error');
+            this.#finalizeStreamingResult(false, 'Connection error: ' + error.message);
         });
     }
 
@@ -1555,6 +1687,108 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
             document.body.classList.remove('modal-open');
             document.body.style.overflow = '';
             document.body.style.paddingRight = '';
+        }
+    }
+
+    #showStreamingResultModal() {
+        // Hide running modal first
+        this.#hideRunningModal();
+
+        const modal = document.getElementById('runResultModal');
+        const title = document.getElementById('runResultModalTitle');
+        const body = document.getElementById('runResultContent');
+
+        if (!modal || !title || !body) {
+            console.error('RunSimulation: Modal elements not found');
+            return;
+        }
+
+        title.textContent = `Running ${this.#currentData.className} simulation...`;
+        
+        body.innerHTML = `<div class="alert alert-info mb-3">
+    <h6 class="mb-0">⏳ Simulation in progress...</h6>
+</div>
+<h6>📋 Simulation Output:</h6>
+<pre id="streamingOutput" class="bg-light p-3 border rounded" style="max-height: 400px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 12px; white-space: pre-wrap;"></pre>`;
+
+        const bootstrapModal = new bootstrap.Modal(modal, {
+            backdrop: 'static',
+            keyboard: false
+        });
+        bootstrapModal.show();
+    }
+
+    #handleStreamEvent(event, data) {
+        if (event === 'status') {
+            this.#appendStreamOutput('📢 ' + data.message, 'status');
+        } else if (event === 'output') {
+            this.#appendStreamOutput(data.line, 'output');
+        } else if (event === 'complete') {
+            this.#finalizeStreamingResult(data.success, data.message);
+        } else if (event === 'error') {
+            this.#appendStreamOutput('❌ Error: ' + data.message, 'error');
+            this.#finalizeStreamingResult(false, data.message);
+        }
+    }
+
+    #appendStreamOutput(line, type = 'output') {
+        const outputElement = document.getElementById('streamingOutput');
+        if (outputElement) {
+            const span = document.createElement('span');
+            
+            if (type === 'status') {
+                span.style.color = '#0066cc';
+                span.style.fontWeight = 'bold';
+            } else if (type === 'error') {
+                span.style.color = '#dc3545';
+                span.style.fontWeight = 'bold';
+            }
+            
+            span.textContent = line + '\n';
+            outputElement.appendChild(span);
+            
+            // Auto-scroll to bottom
+            outputElement.scrollTop = outputElement.scrollHeight;
+        }
+    }
+
+    #finalizeStreamingResult(success, message) {
+        const modal = document.getElementById('runResultModal');
+        const title = document.getElementById('runResultModalTitle');
+        const body = document.getElementById('runResultContent');
+
+        if (!title || !body) return;
+
+        // Update title
+        if (success) {
+            title.textContent = `Result of the ${this.#currentData.className} simulation - Success`;
+        } else {
+            title.textContent = `Result of the ${this.#currentData.className} simulation - Error`;
+        }
+
+        // Update header in body
+        const alertDiv = body.querySelector('.alert');
+        if (alertDiv) {
+            if (success) {
+                alertDiv.className = 'alert alert-success mb-3';
+                alertDiv.innerHTML = '<h6 class="mb-0">✅ Simulation completed successfully!</h6>';
+            } else {
+                alertDiv.className = 'alert alert-danger mb-3';
+                alertDiv.innerHTML = `<h6 class="mb-0">❌ Simulation failed!</h6>
+<div class="mt-2"><strong>${this.#escapeHtml(message)}</strong></div>`;
+            }
+        }
+
+        // Enable backdrop dismiss now that execution is complete
+        const bootstrapModal = bootstrap.Modal.getInstance(modal);
+        if (bootstrapModal) {
+            // Re-create modal to remove backdrop: static
+            bootstrapModal.dispose();
+            const newModal = new bootstrap.Modal(modal, {
+                backdrop: true,
+                keyboard: true
+            });
+            newModal.show();
         }
     }
 
@@ -1844,8 +2078,6 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
     async loadSimulationDataFromXML(simulationData) {
         if (!simulationData) return;
         
-
-        
         // Update internal data
         if (simulationData.codeLanguage) {
             this.#currentData.codeLanguage = simulationData.codeLanguage;
@@ -1892,33 +2124,35 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
 
     // Private method to update UI elements from current data
     #updateUIFromData() {
-        // Update Code Language
-        const codeLanguageSelect = document.getElementById('codeLanguageSelect');
-        if (codeLanguageSelect && this.#currentData.codeLanguage) {
-            codeLanguageSelect.value = this.#currentData.codeLanguage;
-            this.#updateSimulationTypeOptions(this.#currentData.codeLanguage);
-        }
+        // Set flag to prevent event listeners from executing during programmatic updates
+        this.#isUpdatingUI = true;
         
-        // Update Class Name
-        const classNameInput = document.getElementById('classNameInput');
-        if (classNameInput && this.#currentData.className) {
-            classNameInput.value = this.#currentData.className;
-            this.#validateClassName(classNameInput);
-        }
-        
-        // Update Description
-        const descriptionInput = document.getElementById('descriptionInput');
-        if (descriptionInput) {
-            descriptionInput.value = this.#currentData.description || '';
-        }
-        
-        // Update Type Simulation (after updating options)
-        setTimeout(() => {
-            const typeSimulationSelect = document.getElementById('typeSimulationSelect');
-            if (typeSimulationSelect && this.#currentData.typeSimulation) {
-                typeSimulationSelect.value = this.#currentData.typeSimulation;
+        try {
+            // Update Code Language
+            const codeLanguageSelect = document.getElementById('codeLanguageSelect');
+            if (codeLanguageSelect && this.#currentData.codeLanguage) {
+                codeLanguageSelect.value = this.#currentData.codeLanguage;
             }
-        }, 100);
+            
+            // Update simulation type options based on language (this will also restore the typeSimulation value)
+            this.#updateSimulationTypeOptions(this.#currentData.codeLanguage);
+            
+            // Update Class Name
+            const classNameInput = document.getElementById('classNameInput');
+            if (classNameInput && this.#currentData.className) {
+                classNameInput.value = this.#currentData.className;
+                this.#validateClassName(classNameInput);
+            }
+            
+            // Update Description
+            const descriptionInput = document.getElementById('descriptionInput');
+            if (descriptionInput) {
+                descriptionInput.value = this.#currentData.description || '';
+            }
+        } finally {
+            // Always reset flag, even if there's an error
+            this.#isUpdatingUI = false;
+        }
     }
 
     // Debug method to examine diagram structure

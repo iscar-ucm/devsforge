@@ -248,10 +248,14 @@ The Docker image includes:
 - **Rust**: Latest stable version with Cargo (rustup)
 - **xdevs.rs**: DEVS Framework for Rust cloned from GitHub (/opt/xdevs.rs)
   - ⚠️ **Important note**: xdevs.rs is cloned but NOT compiled during image build to avoid SSL issues with crates.io in corporate environments
+  - **Supports two simulation types**:
+    * **Sequential**: Uses basic xdevs (single dependency)
+    * **Real Time**: Uses xdevs[rt] + tokio + tracing + tracing-subscriber
   - Compilation occurs automatically on first execution of a Rust project (cargo run)
-  - First execution: ~2-3 minutes (compilation + dependency download)
-  - Subsequent executions: < 5 seconds
-- **Build tools**: build-essential, pkg-config, libssl-dev
+  - First Sequential execution: ~2-3 minutes (xdevs download + compilation)
+  - First Real Time execution: ~3-4 minutes (more dependencies: tokio, tracing)
+  - Subsequent executions: < 5 seconds (both types)
+- **Build tools**: build-essential, pkg-config, libssl-dev (required for tokio)
 - **Tools**: git, curl, wget, unzip
 
 ---
@@ -415,7 +419,10 @@ docker system prune -a
 8. **Updates**: Each time you rebuild the image, the latest version of xdevs.py and xdevs.rs will be installed from GitHub.
 9. **Rust and Cargo**: Configured to work with the www-data user. Rust projects can use xdevs.rs as a local dependency from `/opt/xdevs.rs`.
 10. **Supported languages**: The image now fully supports Java, Python and Rust with their respective DEVS frameworks.
-11. **First Rust execution (⚠️ IMPORTANT)**: xdevs.rs is cloned during build but NOT compiled to avoid SSL issues. Compilation occurs automatically on the **first execution** of a Rust project inside the container (`cargo run`). This may take **2-3 minutes** the first time (download dependencies from crates.io + compilation). Subsequent executions will be fast (< 5 seconds).
+11. **First Rust execution (⚠️ IMPORTANT)**: xdevs.rs is cloned during build but NOT compiled to avoid SSL issues. Compilation occurs automatically on the **first execution** of a Rust project inside the container (`cargo run`). Times by simulation type:
+    - **Sequential**: ~2-3 minutes the first time (download xdevs + compilation)
+    - **Real Time**: ~3-4 minutes the first time (download xdevs[rt] + tokio + tracing + tracing-subscriber + compilation)
+    - **Subsequent executions**: < 5 seconds (both types)
 12. **SSL Certificates (Corporate Environments)**: The Dockerfile installs Rust from precompiled binaries (.tar.gz) using `wget --no-check-certificate`, avoiding rustup. Git is temporarily configured with `http.sslVerify false` only for cloning xdevs.rs. `cargo build` is NOT executed during image build to avoid SSL certificate issues when accessing crates.io. Compilation is deferred until first execution inside the container where the network environment may be different.
 
 ---

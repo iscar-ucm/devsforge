@@ -44,10 +44,10 @@ $objRouteMan->addRoute('structure_create_folder', [
     'content' => 'application/json'
 ]);
 
-$objRouteMan->addRoute('run_simulation', [
-    'file' => 'run_simulation.php',
+$objRouteMan->addRoute('run_simulation_stream', [
+    'file' => 'run_simulation_stream.php',
     'layout' => 'json.php',
-    'content' => 'application/json'
+    'content' => 'text/event-stream'
 ]);
 
 $objRouteMan->addRoute('help_about_modeling', [
@@ -60,32 +60,6 @@ $objRouteMan->addRoute('help_about_simulation', [
     'file' => 'help_about_simulation.php',
     'layout' => 'json.php',
     'content' => 'application/json'
-]);
-
-$objRouteMan->addRoute('json', [
-    'file' => 'testjson.php',
-    'layout' => 'json.php',
-    'content' => 'application/json'
-]);
-
-$objRouteMan->addRoute('testfunct', [
-    'function' => function () {
-        echo "<!DOCTYPE html>
-        <html>
-        
-        <head>
-            <title>About</title>
-        </head>
-        
-        <body>
-        
-            <h1>This is a function generated content</h1>
-            <p>Great!.</p>
-        
-        </body>
-        
-        </html>";
-    }
 ]);
 
 //Manage the routes.
