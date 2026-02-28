@@ -365,13 +365,15 @@ try {
                     sendSSE('status', ['message' => 'Execution completed', 'phase' => 'run']);
                     
                     // Check if simulation completed successfully by looking for success indicators
-                    // Java simulations that complete successfully typically have output in stdout
-                    // and no Java exceptions in stderr
+                    // Java simulations use logging that outputs to stderr (not errors)
+                    // Real errors have specific patterns like "Exception in thread"
                     $hasJavaErrors = (stripos($stderr_content, 'Exception in thread') !== false) ||
                                     (stripos($stderr_content, 'Error:') !== false) ||
                                     (stripos($stderr_content, 'at java.') !== false && stripos($stderr_content, 'Exception') !== false);
                     
-                    $isSuccess = ($runStatus === 0) || (!$hasJavaErrors && !empty($stdout_content));
+                    // Success = exit code 0 OR (no Java exceptions AND has output in stdout or stderr)
+                    $hasOutput = !empty($stdout_content) || !empty($stderr_content);
+                    $isSuccess = ($runStatus === 0) || (!$hasJavaErrors && $hasOutput);
                     
                     if ($isSuccess) {
                         sendSSE('complete', ['success' => true, 'message' => 'Simulation completed successfully']);
