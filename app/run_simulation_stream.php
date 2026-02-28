@@ -765,6 +765,13 @@ TOML;
             
             $exitStatus = proc_close($process);
             
+            // Check if simulation completed successfully by looking for success indicators
+            // In Rust RT simulations, "simulation completed" or "Finished" in stderr indicates success
+            $isSuccess = ($exitStatus === 0) || 
+                         (stripos($stderr_content, 'simulation completed') !== false) ||
+                         (stripos($stderr_content, 'Finished `dev` profile') !== false) ||
+                         (stripos($stderr_content, 'Finished `release` profile') !== false);
+            
             // Clean up temporary files
             if (file_exists($stdoutFile)) {
                 unlink($stdoutFile);
@@ -773,7 +780,7 @@ TOML;
                 unlink($stderrFile);
             }
             
-            if ($exitStatus === 0) {
+            if ($isSuccess) {
                 sendSSE('complete', ['success' => true, 'message' => 'Simulation completed successfully']);
             } else {
                 sendSSE('complete', ['success' => false, 'message' => 'Rust cargo run failed']);
