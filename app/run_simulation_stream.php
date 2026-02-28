@@ -345,7 +345,16 @@ try {
                     
                     sendSSE('status', ['message' => 'Execution completed', 'phase' => 'run']);
                     
-                    if ($runStatus === 0) {
+                    // Check if simulation completed successfully by looking for success indicators
+                    // Java simulations that complete successfully typically have output in stdout
+                    // and no Java exceptions in stderr
+                    $hasJavaErrors = (stripos($stderr_content, 'Exception in thread') !== false) ||
+                                    (stripos($stderr_content, 'Error:') !== false) ||
+                                    (stripos($stderr_content, 'at java.') !== false && stripos($stderr_content, 'Exception') !== false);
+                    
+                    $isSuccess = ($runStatus === 0) || (!$hasJavaErrors && !empty($stdout_content));
+                    
+                    if ($isSuccess) {
                         sendSSE('complete', ['success' => true, 'message' => 'Simulation completed successfully']);
                     } else {
                         sendSSE('complete', ['success' => false, 'message' => 'Execution failed']);
@@ -521,6 +530,20 @@ try {
             
             $exitStatus = proc_close($process);
             
+            // Check if simulation completed successfully by looking for success indicators
+            // Python simulations that complete successfully often print statistics like "Throughput", "Average TA", etc.
+            // Also check for absence of Python errors
+            $hasSuccessIndicators = (stripos($stdout_content, 'Throughput') !== false) ||
+                                   (stripos($stdout_content, 'Average TA') !== false) ||
+                                   (stripos($stdout_content, 'Jobs solved') !== false) ||
+                                   (stripos($stdout_content, 'End time') !== false);
+            
+            $hasPythonErrors = (stripos($stderr_content, 'Traceback') !== false) ||
+                              (stripos($stderr_content, 'Error:') !== false) ||
+                              (stripos($stderr_content, 'Exception') !== false);
+            
+            $isSuccess = ($exitStatus === 0) || ($hasSuccessIndicators && !$hasPythonErrors);
+            
             // Clean up temporary files
             if (file_exists($stdoutFile)) {
                 unlink($stdoutFile);
@@ -529,7 +552,7 @@ try {
                 unlink($stderrFile);
             }
             
-            if ($exitStatus === 0) {
+            if ($isSuccess) {
                 sendSSE('complete', ['success' => true, 'message' => 'Simulation completed successfully']);
             } else {
                 sendSSE('complete', ['success' => false, 'message' => 'Python execution failed']);
