@@ -97,15 +97,21 @@ try {
             stream_set_blocking($pipes[1], false);
             stream_set_blocking($pipes[2], false);
             
+            // Capture compilation output for error checking
+            $compileStdout = '';
+            $compileStderr = '';
+            
             while (true) {
                 $stdout = fgets($pipes[1]);
                 $stderr = fgets($pipes[2]);
                 
                 if ($stdout !== false && trim($stdout) !== '') {
+                    $compileStdout .= $stdout;
                     sendSSE('output', ['line' => rtrim($stdout), 'phase' => 'compile']);
                 }
                 
                 if ($stderr !== false && trim($stderr) !== '') {
+                    $compileStderr .= $stderr;
                     sendSSE('output', ['line' => rtrim($stderr), 'phase' => 'compile']);
                 }
                 
@@ -124,6 +130,7 @@ try {
             while (!feof($pipes[1])) {
                 $stdout = fgets($pipes[1]);
                 if ($stdout !== false && trim($stdout) !== '') {
+                    $compileStdout .= $stdout;
                     sendSSE('output', ['line' => rtrim($stdout), 'phase' => 'compile']);
                 }
             }
@@ -131,6 +138,7 @@ try {
             while (!feof($pipes[2])) {
                 $stderr = fgets($pipes[2]);
                 if ($stderr !== false && trim($stderr) !== '') {
+                    $compileStderr .= $stderr;
                     sendSSE('output', ['line' => rtrim($stderr), 'phase' => 'compile']);
                 }
             }
@@ -140,7 +148,18 @@ try {
             
             $compileStatus = proc_close($process);
             
-            if ($compileStatus === 0) {
+            // Check if compilation was successful by looking for indicators
+            // Success = .class file exists AND no compilation errors
+            $classFile = $codeDir . DIRECTORY_SEPARATOR . $className . '.class';
+            $classFileExists = file_exists($classFile);
+            
+            $hasCompileErrors = (stripos($compileStderr, 'error:') !== false) ||
+                               (stripos($compileStderr, 'cannot find symbol') !== false) ||
+                               (stripos($compileStderr, 'class, interface, or enum expected') !== false);
+            
+            $compileSuccess = ($compileStatus === 0) || ($classFileExists && !$hasCompileErrors);
+            
+            if ($compileSuccess) {
                 sendSSE('status', ['message' => 'Compilation successful. Running simulation...', 'phase' => 'run']);
                 
                 // Use temporary files for stdout/stderr - pipes don't work reliably on Windows
@@ -363,6 +382,12 @@ try {
                     sendSSE('error', ['message' => 'Failed to start execution']);
                 }
             } else {
+                // Provide more diagnostic information for compilation failure
+                $debugInfo = "Compile exit code: {$compileStatus}, .class exists: " . ($classFileExists ? 'yes' : 'no');
+                if ($hasCompileErrors) {
+                    $debugInfo .= ", has errors: yes";
+                }
+                sendSSE('status', ['message' => $debugInfo, 'phase' => 'compile']);
                 sendSSE('complete', ['success' => false, 'message' => 'Compilation failed']);
             }
         } else {
