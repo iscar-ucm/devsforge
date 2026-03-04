@@ -9,6 +9,7 @@ export class ToolBar {
     #title = 'Title';
     #description = 'Description';
     #atomicIcons = new Map(); // Map to store atomic icons (name -> element)
+    #abbreviationMap = new Map(); // Map to store abbreviations (abbreviation -> atomicName)
 
     // Constructor
     constructor(graph, toolbar, type = null, attrToolbar = {}) {
@@ -80,7 +81,7 @@ export class ToolBar {
         // Remove empty message if exists
         this.#removeEmptyMessage();
         
-        // Create icon with name letters (first uppercase, last lowercase)
+        // Create icon with name letters (3-letter abbreviation with smart generation)
         const iconText = this.#getAtomicIconText(atomicName);
         const iconDataUrl = this.#createAtomicModelIcon(iconText);
         
@@ -98,6 +99,9 @@ export class ToolBar {
         
         this.#toolbar.appendChild(element);
         this.#atomicIcons.set(atomicName, { element, atomicObject });
+        
+        // Registrar la abreviatura generada
+        this.#abbreviationMap.set(iconText, atomicName);
 
         // Reorder icons alphabetically
         this.#sortAtomicIcons();
@@ -114,6 +118,14 @@ export class ToolBar {
         if (iconData && iconData.element && iconData.element.parentNode) {
             iconData.element.parentNode.removeChild(iconData.element);
             this.#atomicIcons.delete(atomicName);
+            
+            // Eliminar la abreviatura del mapa
+            for (const [abbr, name] of this.#abbreviationMap.entries()) {
+                if (name === atomicName) {
+                    this.#abbreviationMap.delete(abbr);
+                    break;
+                }
+            }
         }
         
         // If no icons remain, show empty message
@@ -171,6 +183,7 @@ export class ToolBar {
             }
         });
         this.#atomicIcons.clear();
+        this.#abbreviationMap.clear(); // Limpiar también las abreviaturas
     }
 
     /**
@@ -195,25 +208,156 @@ export class ToolBar {
     }
 
     /**
-     * Genera el texto del icono basado en el nombre del modelo atómico
-     * - Si tiene 1 carácter: muestra solo esa letra (mayúscula)
-     * - Si tiene más de 1 carácter: primera letra mayúscula + última letra minúscula
-     * Ej: G -> G, GENERATOR -> Gr, PROCESSOR -> Pr, Transducer -> Tr
+     * Genera el texto del icono basado en el nombre del modelo atómico (3 letras)
+     * Reglas:
+     * - PascalCase con múltiples palabras: Primera letra de las primeras 3 palabras (LightYellow -> LYw)
+     * - Una palabra: Primera + Segunda + Última letra (Generator -> Ger)
+     * - Conflictos: Variar la última letra con caracteres anteriores del nombre
      * @param {string} name - Nombre del modelo atómico
-     * @returns {string} Texto para el icono (1 o 2 caracteres)
+     * @returns {string} Texto para el icono (3 caracteres)
      */
     #getAtomicIconText(name) {
-        if (!name || name.length === 0) return 'At';
+        if (!name || name.length === 0) return 'Ato';
         
-        // If it's a single character, show only that letter
+        // Si es un solo carácter, repetirlo 3 veces
         if (name.length === 1) {
-            return name.toUpperCase();
+            return (name + name + name).toUpperCase();
         }
         
-        const firstLetter = name.charAt(0).toUpperCase();
-        const lastLetter = name.charAt(name.length - 1).toLowerCase();
+        // Si tiene 2 caracteres
+        if (name.length === 2) {
+            return (name.charAt(0) + name.charAt(1) + name.charAt(1)).toUpperCase();
+        }
         
-        return firstLetter + lastLetter;
+        // Intentar generar abreviatura base
+        let abbreviation = this.#generateBaseAbbreviation(name);
+        
+        // Si hay conflicto, intentar variantes
+        let finalAbbreviation = abbreviation;
+        let variant = 0;
+        while (this.#hasAbbreviationConflict(finalAbbreviation, name)) {
+            variant++;
+            finalAbbreviation = this.#generateVariantAbbreviation(name, abbreviation, variant);
+            // Prevenir bucle infinito
+            if (variant > 20) {
+                finalAbbreviation = abbreviation + variant;
+                break;
+            }
+        }
+        
+        return finalAbbreviation;
+    }
+
+    /**
+     * Genera la abreviatura base según el formato del nombre
+     * @param {string} name - Nombre del modelo atómico
+     * @returns {string} Abreviatura base (3 caracteres)
+     * @private
+     */
+    #generateBaseAbbreviation(name) {
+        // Detectar posiciones de letras mayúsculas (para identificar PascalCase)
+        const upperCasePositions = [];
+        for (let i = 0; i < name.length; i++) {
+            if (name[i] === name[i].toUpperCase() && name[i] !== name[i].toLowerCase()) {
+                upperCasePositions.push(i);
+            }
+        }
+        
+        // Si hay 3 o más mayúsculas (múltiples palabras en PascalCase)
+        // Ejemplo: LightYellow (L, Y), TotalCommanderWindow (T, C, W)
+        if (upperCasePositions.length >= 3) {
+            // Tomar las primeras 3 letras mayúsculas
+            return name.charAt(upperCasePositions[0]) +
+                   name.charAt(upperCasePositions[1]) +
+                   name.charAt(upperCasePositions[2]);
+        }
+        
+        // Si hay exactamente 2 mayúsculas (2 palabras en PascalCase)
+        // Ejemplo: LightYellow -> LYw (L de Light, Y de Yellow, w última de Yellow)
+        if (upperCasePositions.length === 2) {
+            const secondWordStart = upperCasePositions[1];
+            const secondWord = name.substring(secondWordStart);
+            return name.charAt(upperCasePositions[0]) + 
+                   name.charAt(upperCasePositions[1]) + 
+                   secondWord.charAt(secondWord.length - 1).toLowerCase();
+        }
+        
+        // Una sola palabra: primera + segunda + última
+        // Ejemplo: Generator -> Ger, Processor -> Prr
+        return name.charAt(0).toUpperCase() + 
+               name.charAt(1).toLowerCase() + 
+               name.charAt(name.length - 1).toLowerCase();
+    }
+
+    /**
+     * Genera una variante de la abreviatura para resolver conflictos
+     * @param {string} name - Nombre del modelo atómico
+     * @param {string} baseAbbr - Abreviatura base original
+     * @param {number} variant - Número de variante (1, 2, 3...)
+     * @returns {string} Abreviatura variante (3 caracteres)
+     * @private
+     */
+    #generateVariantAbbreviation(name, baseAbbr, variant) {
+        // Detectar formato del nombre
+        const upperCasePositions = [];
+        for (let i = 0; i < name.length; i++) {
+            if (name[i] === name[i].toUpperCase() && name[i] !== name[i].toLowerCase()) {
+                upperCasePositions.push(i);
+            }
+        }
+        
+        // Para múltiples palabras (ej: TomateConWawa vs TotalCommanderWindow)
+        // Variar la última letra: TCW -> TCa (última), TCw (antepenúltima), etc.
+        if (upperCasePositions.length >= 3) {
+            const thirdWordStart = upperCasePositions[2];
+            const thirdWord = name.substring(thirdWordStart);
+            
+            // variant 1: última letra, variant 2: penúltima, variant 3: antepenúltima...
+            const charIndex = thirdWord.length - 1 - variant;
+            if (charIndex >= 0) {
+                return name.charAt(upperCasePositions[0]) + 
+                       name.charAt(upperCasePositions[1]) + 
+                       thirdWord.charAt(charIndex).toLowerCase();
+            }
+        }
+        
+        // Para 2 palabras, variar el último carácter de la segunda palabra
+        if (upperCasePositions.length === 2) {
+            const secondWordStart = upperCasePositions[1];
+            const secondWord = name.substring(secondWordStart);
+            
+            const charIndex = secondWord.length - 1 - variant;
+            if (charIndex >= 0) {
+                return name.charAt(upperCasePositions[0]) + 
+                       name.charAt(upperCasePositions[1]) + 
+                       secondWord.charAt(charIndex).toLowerCase();
+            }
+        }
+        
+        // Para palabras simples (ej: Programmer -> Prr, luego Pre, Prm, etc.)
+        // variant 1: primera + segunda + penúltima
+        // variant 2: primera + segunda + antepenúltima
+        const charIndex = name.length - 1 - variant;
+        if (charIndex > 1) {
+            return name.charAt(0).toUpperCase() + 
+                   name.charAt(1).toLowerCase() + 
+                   name.charAt(charIndex).toLowerCase();
+        }
+        
+        // Si nos quedamos sin variantes, usar números
+        return baseAbbr.substring(0, 2) + variant;
+    }
+
+    /**
+     * Verifica si una abreviatura ya está en uso por otro atómico
+     * @param {string} abbr - Abreviatura a verificar
+     * @param {string} currentName - Nombre del atómico actual (para excluirlo)
+     * @returns {boolean} true si hay conflicto
+     * @private
+     */
+    #hasAbbreviationConflict(abbr, currentName) {
+        const existingName = this.#abbreviationMap.get(abbr);
+        return existingName && existingName !== currentName;
     }
 
     /**
@@ -248,8 +392,8 @@ export class ToolBar {
         ctx.fill();
         ctx.stroke();
 
-        // Texto centrado
-        ctx.font = 'bold 12px Arial';
+        // Texto centrado (fuente ajustada para 3 letras)
+        ctx.font = 'bold 10px Arial';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#1976D2';
