@@ -258,7 +258,12 @@ export class FileSimulation {
             if (!this.#hasUnsavedChanges) return true;
             
             return new Promise(resolve => {
-                const modal = new bootstrap.Modal(document.getElementById('confirmUnsavedModal'));
+                const modalElement = document.getElementById('confirmUnsavedModal');
+                if (!modalElement) {
+                    resolve(true);
+                    return;
+                }
+                const modal = new bootstrap.Modal(modalElement);
                 document.getElementById('confirmUnsavedYes').onclick = () => {
                     modal.hide();
                     resolve(true);

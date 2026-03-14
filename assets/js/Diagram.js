@@ -255,7 +255,9 @@ export class Diagram {
         // Configure Reset with confirmation modal
         document.getElementById('atomic-reset').onclick = () => {
             // Show confirmation modal
-            const confirmModal = new bootstrap.Modal(document.getElementById('confirmAtomicResetModal'));
+            const modalElement = document.getElementById('confirmAtomicResetModal');
+            if (!modalElement) return;
+            const confirmModal = new bootstrap.Modal(modalElement);
             
             // Configure the confirm reset button
             document.getElementById('confirm-atomic-reset-btn').onclick = () => {
@@ -370,7 +372,9 @@ export class Diagram {
 
         // Configure Reset with confirmation modal
         document.getElementById('port-reset').onclick = () => {
-            const confirmModal = new bootstrap.Modal(document.getElementById('confirmPortResetModal'));
+            const modalElement = document.getElementById('confirmPortResetModal');
+            if (!modalElement) return;
+            const confirmModal = new bootstrap.Modal(modalElement);
             
             document.getElementById('confirm-port-reset-btn').onclick = () => {
                 portNameInput.value = port.getName();
@@ -444,7 +448,9 @@ export class Diagram {
 
         // Configure Reset with confirmation modal
         document.getElementById('instance-reset').onclick = () => {
-            const confirmModal = new bootstrap.Modal(document.getElementById('confirmInstanceResetModal'));
+            const modalElement = document.getElementById('confirmInstanceResetModal');
+            if (!modalElement) return;
+            const confirmModal = new bootstrap.Modal(modalElement);
             
             document.getElementById('confirm-instance-reset-btn').onclick = () => {
                 instanceNameInput.value = instance.getName();
@@ -982,10 +988,11 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             scrollbarStyle: 'native' // Ensure native scroll bars are shown
         });
         
-        const codeViewModal = new bootstrap.Modal(document.getElementById('codeViewModal'));
+        const modalElement = document.getElementById('codeViewModal');
+        if (!modalElement) return;
+        const codeViewModal = new bootstrap.Modal(modalElement);
         
         // Add event to resize CodeMirror when modal is fully visible
-        const modalElement = document.getElementById('codeViewModal');
         modalElement.addEventListener('shown.bs.modal', function() {
             codeViewer.refresh();
             codeViewer.setSize('100%', '100%');
@@ -1900,7 +1907,12 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
 
     // Method to show success message
     #showSuccessMessage(message) {
-        const successModal = new bootstrap.Modal(document.getElementById('successModal'));
+        const modalElement = document.getElementById('successModal');
+        if (!modalElement) {
+            console.warn('Success modal element not found');
+            return;
+        }
+        const successModal = new bootstrap.Modal(modalElement);
         document.getElementById('success-message').textContent = message;
         successModal.show();
     }

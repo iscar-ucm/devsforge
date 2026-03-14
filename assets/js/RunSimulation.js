@@ -1537,6 +1537,10 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
     #showCodeModal(code, fileName) {
         // Use the modal that is already in the HTML
         const modal = document.getElementById('codeViewSimulationModal');
+        if (!modal) {
+            console.error('Code view modal element not found');
+            return;
+        }
         const title = document.getElementById('codeViewSimulationModalTitle');
         const content = document.getElementById('codeViewSimulationContent');
         
@@ -1986,7 +1990,12 @@ xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main" }
 
     // Function to show overwrite confirmation modal
     #showOverwriteConfirmation(fileName) {
-        const modal = new bootstrap.Modal(document.getElementById('confirmOverwriteRunSimulationModal'));
+        const modalElement = document.getElementById('confirmOverwriteRunSimulationModal');
+        if (!modalElement) {
+            console.warn('Overwrite confirmation modal element not found');
+            return;
+        }
+        const modal = new bootstrap.Modal(modalElement);
         const messageElement = document.getElementById('overwrite-run-simulation-message');
         
         messageElement.textContent = `The file "${fileName}" already exists. Do you want to overwrite it?`;

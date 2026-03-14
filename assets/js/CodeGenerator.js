@@ -41,12 +41,60 @@ export class CodeGenerator {
     }
 
     #initializeModals() {
-        this.#newFileModal = new bootstrap.Modal(document.getElementById('newFileModal'));
-        this.#overwriteFileModal = new bootstrap.Modal(document.getElementById('overwriteFileModal'));
-        this.#editImpModal = new bootstrap.Modal(document.getElementById('editImpModal'));
-        this.#confirmCloseModal = new bootstrap.Modal(document.getElementById('confirmCloseModal'));
-        this.#confirmResetModal = new bootstrap.Modal(document.getElementById('confirmResetModal'));
+        // No inicializar los modales aquí, se inicializarán de forma "lazy"
+        // Solo guardamos referencias a los elementos
         this.#codeSaveBtn = document.getElementById('code-save');
+    }
+
+    // Métodos helper para obtener instancias de modales solo cuando se necesiten
+    #getNewFileModal() {
+        if (!this.#newFileModal) {
+            const element = document.getElementById('newFileModal');
+            if (element) {
+                this.#newFileModal = new bootstrap.Modal(element);
+            }
+        }
+        return this.#newFileModal;
+    }
+
+    #getOverwriteFileModal() {
+        if (!this.#overwriteFileModal) {
+            const element = document.getElementById('overwriteFileModal');
+            if (element) {
+                this.#overwriteFileModal = new bootstrap.Modal(element);
+            }
+        }
+        return this.#overwriteFileModal;
+    }
+
+    #getEditImpModal() {
+        if (!this.#editImpModal) {
+            const element = document.getElementById('editImpModal');
+            if (element) {
+                this.#editImpModal = new bootstrap.Modal(element);
+            }
+        }
+        return this.#editImpModal;
+    }
+
+    #getConfirmCloseModal() {
+        if (!this.#confirmCloseModal) {
+            const element = document.getElementById('confirmCloseModal');
+            if (element) {
+                this.#confirmCloseModal = new bootstrap.Modal(element);
+            }
+        }
+        return this.#confirmCloseModal;
+    }
+
+    #getConfirmResetModal() {
+        if (!this.#confirmResetModal) {
+            const element = document.getElementById('confirmResetModal');
+            if (element) {
+                this.#confirmResetModal = new bootstrap.Modal(element);
+            }
+        }
+        return this.#confirmResetModal;
     }
 
     #setupEventListeners() {
@@ -132,7 +180,7 @@ export class CodeGenerator {
                     const content = await this.#readImpFile(atomic.getName());
                     if (content !== null) {
                         this.#initImpEditor(content);
-                        this.#editImpModal.show();
+                        this.#getEditImpModal()?.show();
                     }
                 } catch (error) {
                     console.error('Error loading implementation file:', error);
@@ -151,15 +199,15 @@ export class CodeGenerator {
 
         document.getElementById('cancel-close-btn')?.addEventListener('click', 
             () => {
-                this.#confirmCloseModal.hide();
-                this.#editImpModal.show();
+                this.#getConfirmCloseModal()?.hide();
+                this.#getEditImpModal()?.show();
             });
 
         document.getElementById('confirm-close-btn')?.addEventListener('click', 
             () => {
-                this.#confirmCloseModal.hide();
+                this.#getConfirmCloseModal()?.hide();
                 this.#hasUnsavedChanges = false;
-                this.#editImpModal.hide();
+                this.#getEditImpModal()?.hide();
             });
 
         document.getElementById('save-close-btn')?.addEventListener('click', 
@@ -171,7 +219,7 @@ export class CodeGenerator {
                 const atomic = this.#diagram.getSelectedAtomic();
                 if (!atomic) return;
                 
-                this.#newFileModal.hide();
+                this.#getNewFileModal()?.hide();
                 await this.#saveMainFile(atomic);
             });
 
@@ -181,13 +229,13 @@ export class CodeGenerator {
                 const atomic = this.#diagram.getSelectedAtomic();
                 if (!atomic) return;
                 
-                this.#overwriteFileModal.hide();
+                this.#getOverwriteFileModal()?.hide();
                 await this.#saveMainFile(atomic);
             });
     }
 
     #handleResetClick() {
-        this.#confirmResetModal.show();
+        this.#getConfirmResetModal()?.show();
     }
 
     #handleConfirmReset() {
@@ -219,7 +267,7 @@ export class CodeGenerator {
         });
 
         // Hide confirmation modal
-        this.#confirmResetModal.hide();
+        this.#getConfirmResetModal()?.hide();
 
         // Show success message
         this.#showSuccessMessage('Code parts have been reset to their original state.');
@@ -498,7 +546,7 @@ export class CodeGenerator {
         document.getElementById('new-file-message').textContent = 
             `The ${language} file ${fileName} does not exist, Are you sure you want to save the changes to the ${fileName} file?`;
         
-        this.#newFileModal.show();
+        this.#getNewFileModal()?.show();
     }
 
     #showOverwriteDialog(atomic) {
@@ -510,7 +558,7 @@ export class CodeGenerator {
         document.getElementById('overwrite-file-message').textContent = 
             `The ${language} file ${fileName} already exists. Are you sure you want to save your changes and overwrite the ${fileName} file?`;
         
-        this.#overwriteFileModal.show();
+        this.#getOverwriteFileModal()?.show();
     }
 
     #showImpOverwriteDialog(atomic) {
@@ -589,8 +637,10 @@ export class CodeGenerator {
             
         const saved = await this.#saveFile(atomic.getName(), code);
         if (saved) {
-            if (this.#newFileModal._isShown) this.#newFileModal.hide();
-            if (this.#overwriteFileModal._isShown) this.#overwriteFileModal.hide();
+            const newFileModal = this.#getNewFileModal();
+            const overwriteFileModal = this.#getOverwriteFileModal();
+            if (newFileModal && newFileModal._isShown) newFileModal.hide();
+            if (overwriteFileModal && overwriteFileModal._isShown) overwriteFileModal.hide();
             this.#showSuccessMessage(`The file ${fileName} has been saved successfully.`);
 
             // Wait for success modal to close
@@ -702,7 +752,7 @@ export class CodeGenerator {
         }
 
         // Show modal
-        this.#editImpModal.show();
+        this.#getEditImpModal()?.show();
 
         // Ensure editor refreshes when modal is shown
         const modalElement = document.getElementById('editImpModal');
@@ -802,17 +852,17 @@ pub fn lambda(${paramName}: &${modelName}) {
             }, { once: true });
             
             // Close edit modal
-            this.#editImpModal.hide();
+            this.#getEditImpModal()?.hide();
         }
     }
 
     #handleImpClose() {
         if (this.#hasUnsavedChanges) {
-            this.#editImpModal.hide();
-            this.#confirmCloseModal.show();
+            this.#getEditImpModal()?.hide();
+            this.#getConfirmCloseModal()?.show();
         } else {
             this.#cleanupEditor();
-            this.#editImpModal.hide();
+            this.#getEditImpModal()?.hide();
         }
     }
 
@@ -825,8 +875,8 @@ pub fn lambda(${paramName}: &${modelName}) {
         
         if (saved) {
             this.#hasUnsavedChanges = false;
-            this.#confirmCloseModal.hide();
-            this.#editImpModal.hide();
+            this.#getConfirmCloseModal()?.hide();
+            this.#getEditImpModal()?.hide();
             this.#cleanupEditor();
         }
     }
