@@ -1,0 +1,122 @@
+<devsforge>
+  <metadata filename="Nanosat_Sil_PD-RW.xml" date="2026-09-20T22:24:31.488Z"/>
+  <project codeFolder="Nanosat_Sil_PD-RW" description="SIL: entirely software-based; establishes the fundamental logic (models, interfaces, couplings, control loop).&#10;Iteration 1."/>
+  <simulation codeLanguage="Rust" className="PdRwSimulationSequential" description="Simulation Rust PD-RW" typeSimulation="Sequential"/>
+  <atomics>
+    <atomic id="2" name="Controller" description="" codeLanguage="Rust" x="20" y="60" width="130" height="80">
+      <ports>
+        <port id="3" name="i_w" type="IN" description="" dataType="Vec3" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="4" name="i_q" type="IN" description="" dataType="Quaternion" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="5" name="o_torque" type="OUT" description="" dataType="Vec3" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="6" name="o_q_error" type="OUT" description="" dataType="Quaternion" x="1" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::controller_imp;&#10;use crate::types::{Quaternion, Vec3};&#10;use xdevs::modeling::{Atomic, Component, InPort, OutPort};"/>
+        <attributes declare="pub sigma: f64, /// Time until the next controller activation.&#10;pub time: f64, /// Control period.&#10;pub q_target: Quaternion, /// Target attitude (reference).&#10;pub kp: f64, /// Proportional gain.&#10;pub kd: f64, /// Derivative gain.&#10;pub max_torque_rw: f64, /// Maximum torque saturation of the reaction wheels.&#10;pub w: Option&lt;Vec3&gt;, /// Last angular velocity received.&#10;pub q: Option&lt;Quaternion&gt;, /// Last attitude received.&#10;pub torque: Option&lt;Vec3&gt;, /// Torque computed by the controller.&#10;pub q_error: Option&lt;Quaternion&gt;, /// Computed attitude error."/>
+        <constructor declare="time: f64, q_target: Quaternion, kp: f64, kd: f64, max_torque_rw: f64," body="Self {&#10;    sigma: f64::INFINITY, // Passive state until attitude and angular velocity are received&#10;    time,&#10;    q_target,&#10;    kp,&#10;    kd,&#10;    max_torque_rw,&#10;    w: None,&#10;    q: None,&#10;    torque: None,&#10;    q_error: None,&#10;    i_w,&#10;    i_q,&#10;    o_torque,&#10;    o_q_error,&#10;    component,&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="// deltint implementation for Rust&#10;controller_imp::delta_int(self);"/>
+        <deltext declare="e: f64" body="// deltext implementation for Rust&#10;controller_imp::delta_ext(self, e);"/>
+        <lambda declare="" body="// lambda implementation for Rust&#10;controller_imp::lambda(self);"/>
+      </code>
+    </atomic>
+    <atomic id="7" name="ReactionWheel" description="" codeLanguage="Rust" x="220" y="59.99999771118164" width="130" height="80">
+      <ports>
+        <port id="8" name="i_torque" type="IN" description="" dataType="Vec3" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="9" name="o_h_rw" type="OUT" description="" dataType="Vec3" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="10" name="o_rw_speeds" type="OUT" description="" dataType="Vec3" x="1" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::types::Vec3;&#10;use nalgebra::Matrix3;"/>
+        <attributes declare="pub sigma: f64, /// Time until the next update.&#10;pub time: f64, /// Model integration period.&#10;pub rw_speeds: Vec3, /// Current wheel speeds.&#10;pub rw_speeds_dot: Vec3, /// Wheel speed derivative (angular acceleration).&#10;pub h_rw: Vec3, /// Current wheel angular momentum.&#10;pub torque: Option&lt;Vec3&gt;, /// Torque received from the controller.&#10;pub inertia_rw: Matrix3&lt;f64&gt;, /// Reaction wheel inertia.&#10;pub max_speed_rw: f64, /// Maximum allowed wheel speed.&#10;pub h: f64, /// Integration step (explicit Euler)."/>
+        <constructor declare="time: f64, rw_speeds_initial: Vec3, i_rw: Matrix3&lt;f64&gt;, max_speed_rw: f64, h: f64," body="Self {   &#10;    sigma: f64::INFINITY, // Passive state until a torque is received&#10;    time,&#10;    rw_speeds: rw_speeds_initial,&#10;    rw_speeds_dot: Vec3::zeros(),&#10;    h_rw: Vec3(i_rw * rw_speeds_initial.0), // Initial angular momentum of the reaction wheels&#10;    torque: None,&#10;    inertia_rw: i_rw,&#10;    max_speed_rw,&#10;    h,&#10;    i_torque,&#10;    o_h_rw,&#10;    o_rw_speeds,&#10;    component,&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="// deltint implementation for Rust&#10;reaction_wheel_imp::delta_int(self);"/>
+        <deltext declare="e: f64" body="// deltext implementation for Rust&#10;reaction_wheel_imp::delta_ext(self, e);"/>
+        <lambda declare="" body="// lambda implementation for Rust&#10;reaction_wheel_imp::lambda(self);"/>
+      </code>
+    </atomic>
+    <atomic id="11" name="SatelliteDynamics" description="" codeLanguage="Rust" x="420" y="60" width="150" height="80">
+      <ports>
+        <port id="12" name="i_h_rw" type="IN" description="" dataType="Vec3" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="13" name="i_torque" type="IN" description="" dataType="Vec3" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="14" name="o_w" type="OUT" description="" dataType="Vec3" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="15" name="o_q" type="OUT" description="" dataType="Quaternion" x="1" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::types::{Quaternion, Vec3};&#10;use nalgebra::Matrix3;"/>
+        <attributes declare="pub sigma: f64, /// Time until the next integration.&#10;pub w: Vec3, /// Current angular velocity.&#10;pub q: Quaternion, /// Current attitude.&#10;pub wdot: Vec3, /// Angular velocity derivative.&#10;pub qdot: Quaternion, /// Attitude quaternion derivative.&#10;pub h_rw: Option&lt;Vec3&gt;, /// Wheel angular momentum (external input).&#10;pub torque: Option&lt;Vec3&gt;, /// Torque applied to the satellite.&#10;pub h: f64, /// Integration step (explicit Euler).&#10;pub i_sat: Matrix3&lt;f64&gt;, /// Satellite inertia matrix."/>
+        <constructor declare="time: f64, w0: Vec3, q0: Quaternion, h: f64, i_sat: Matrix3&lt;f64&gt;," body="Self {&#10;&#9;sigma: time, // Publishes the initial state immediately and starts the loop&#10;    w: w0,&#10;    q: q0,&#10;    wdot: Vec3::zeros(),&#10;    qdot: Quaternion::identity(),&#10;    h_rw: None,&#10;    torque: None,&#10;    h,&#10;    i_sat,&#10;    i_h_rw,&#10;    i_torque,&#10;    o_w,&#10;    o_q,&#10;    component,&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="// deltint implementation for Rust&#10;satellite_dynamics_imp::delta_int(self);"/>
+        <deltext declare="e: f64" body="// deltext implementation for Rust&#10;satellite_dynamics_imp::delta_ext(self, e);"/>
+        <lambda declare="" body="// lambda implementation for Rust&#10;satellite_dynamics_imp::lambda(self);"/>
+      </code>
+    </atomic>
+    <atomic id="17" name="Transducer" description="" codeLanguage="Rust" x="640" y="59.99999771118164" width="130" height="105">
+      <ports>
+        <port id="18" name="i_w" type="IN" description="" dataType="Vec3" x="0" y="0.14285714285714285" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="19" name="i_qerror" type="IN" description="" dataType="Quaternion" x="0" y="0.38095238095238093" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="20" name="i_rw_speeds" type="IN" description="" dataType="Vec3" x="0" y="0.6190476190476191" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::types::{Quaternion, Vec3};&#10;use std::cell::RefCell;&#10;use std::rc::Rc;&#10;&#10;/// Telemetry history shared between the model and the plotting code.&#10;pub type SharedHistory = Rc&lt;RefCell&lt;TransducerHistory&gt;&gt;;&#10;&#10;/// Creates a shared history with the given range expansion margin.&#10;pub fn new_shared_history(range_margin: f64) -&gt; SharedHistory {&#10;    Rc::new(RefCell::new(TransducerHistory::new(range_margin)))&#10;}&#10;&#10;/// Store for the variables monitored during the simulation.&#10;///&#10;/// Lives outside the coupled model so it can be read once the&#10;/// simulation has finished, since `Coupled` takes ownership of the atomic components.&#10;#[derive(Debug)]&#10;pub struct TransducerHistory {&#10;    q_error_history: Vec&lt;Quaternion&gt;,&#10;    w_history: Vec&lt;Vec3&gt;,&#10;    rw_speeds_history: Vec&lt;Vec3&gt;,&#10;    q_error_range: (f64, f64),&#10;    w_history_range: (f64, f64),&#10;    rw_speeds_history_range: (f64, f64),&#10;    range_margin: f64,&#10;}&#10;&#10;impl TransducerHistory {&#10;    pub fn new(range_margin: f64) -&gt; Self {&#10;        Self {&#10;            q_error_history: Vec::new(),&#10;            w_history: Vec::new(),&#10;            rw_speeds_history: Vec::new(),&#10;            q_error_range: (0.0, 0.0),&#10;            w_history_range: (0.0, 0.0),&#10;            rw_speeds_history_range: (0.0, 0.0),&#10;            range_margin,&#10;        }&#10;    }&#10;&#10;    /// Attitude error history.&#10;    pub fn get_q_error_history(&amp;self) -&gt; &amp;[Quaternion] {&#10;        self.q_error_history.as_slice()&#10;    }&#10;&#10;    /// Satellite angular velocity history.&#10;    pub fn get_w_history(&amp;self) -&gt; &amp;[Vec3] {&#10;        self.w_history.as_slice()&#10;    }&#10;&#10;    /// Reaction wheel speeds history.&#10;    pub fn get_rw_speeds_history(&amp;self) -&gt; &amp;[Vec3] {&#10;        self.rw_speeds_history.as_slice()&#10;    }&#10;&#10;    /// Expanded attitude error range.&#10;    pub fn get_q_error_range_with_margin(&amp;self) -&gt; (f64, f64) {&#10;        self.with_margin(self.q_error_range)&#10;    }&#10;&#10;    /// Expanded angular velocity range.&#10;    pub fn get_w_history_range_with_margin(&amp;self) -&gt; (f64, f64) {&#10;        self.with_margin(self.w_history_range)&#10;    }&#10;&#10;    /// Expanded wheel speeds range.&#10;    pub fn get_rw_speeds_range_with_margin(&amp;self) -&gt; (f64, f64) {&#10;        self.with_margin(self.rw_speeds_history_range)&#10;    }&#10;&#10;    fn with_margin(&amp;self, range: (f64, f64)) -&gt; (f64, f64) {&#10;        let margin = (range.1 - range.0).abs() * self.range_margin;&#10;        (range.0 - margin, range.1 + margin)&#10;    }&#10;&#10;    /// Records an attitude error sample and updates its range.&#10;    pub fn push_q_error(&amp;mut self, q_error: Quaternion) {&#10;        self.q_error_history.push(q_error);&#10;        let values = [q_error.0.i, q_error.0.j, q_error.0.k];&#10;        self.q_error_range = update_range(self.q_error_range, &amp;values);&#10;    }&#10;&#10;    /// Records an angular velocity sample and updates its range.&#10;    pub fn push_w(&amp;mut self, w: Vec3) {&#10;        self.w_history.push(w);&#10;        let values = [w.0.x, w.0.y, w.0.z];&#10;        self.w_history_range = update_range(self.w_history_range, &amp;values);&#10;    }&#10;&#10;    /// Records a wheel speeds sample and updates its range.&#10;    pub fn push_rw_speeds(&amp;mut self, rw_speeds: Vec3) {&#10;        self.rw_speeds_history.push(rw_speeds);&#10;        let values = [rw_speeds.0.x, rw_speeds.0.y, rw_speeds.0.z];&#10;        self.rw_speeds_history_range = update_range(self.rw_speeds_history_range, &amp;values);&#10;    }&#10;}&#10;&#10;/// Updates the observed minimum and maximum with a set of values.&#10;fn update_range(compare: (f64, f64), values: &amp;[f64]) -&gt; (f64, f64) {&#10;    values.iter().fold(compare, |(min_v, max_v), &amp;val| {&#10;        (f64::min(min_v, val), f64::max(max_v, val))&#10;    })&#10;}&#10;&#10;/// Simulation monitoring component.&#10;///&#10;/// It takes no part in the dynamics or the control: it only records the attitude&#10;/// error, the angular velocity and the reaction wheel speeds."/>
+        <attributes declare="pub sigma: f64, /// Time until the next activation.&#10;pub history: SharedHistory, /// Shared telemetry history."/>
+        <constructor declare="history: SharedHistory" body="Self {&#10;    sigma: f64::INFINITY, // The transducer is passive: it only reacts to external events&#10;    history,&#10;    i_w,&#10;    i_qerror,&#10;    i_rw_speeds,&#10;    component,&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="// deltint implementation for Rust&#10;transducer_imp::delta_int(self);"/>
+        <deltext declare="e: f64" body="// deltext implementation for Rust&#10;transducer_imp::delta_ext(self, e);"/>
+        <lambda declare="" body="// lambda implementation for Rust&#10;transducer_imp::lambda(self);"/>
+      </code>
+    </atomic>
+  </atomics>
+  <connections/>
+  <coupled>
+    <instances>
+      <instance id="2" name="controller" description="" atomic-ref="Controller" x="400" y="279.99999771118166" width="130" height="80">
+        <instance-ports>
+          <instance-port id="3" type="IN" name="i_w" index="0"/>
+          <instance-port id="4" type="IN" name="i_q" index="1"/>
+          <instance-port id="5" type="OUT" name="o_torque" index="0"/>
+          <instance-port id="6" type="OUT" name="o_q_error" index="1"/>
+        </instance-ports>
+      </instance>
+      <instance id="7" name="reactionwheel" description="" atomic-ref="ReactionWheel" x="430" y="59.999997711181635" width="130" height="80">
+        <instance-ports>
+          <instance-port id="8" type="IN" name="i_torque" index="0"/>
+          <instance-port id="9" type="OUT" name="o_h_rw" index="0"/>
+          <instance-port id="10" type="OUT" name="o_rw_speeds" index="1"/>
+        </instance-ports>
+      </instance>
+      <instance id="11" name="satellitedynamics" description="" atomic-ref="SatelliteDynamics" x="100" y="149.99999771118163" width="150" height="80">
+        <instance-ports>
+          <instance-port id="12" type="IN" name="i_h_rw" index="0"/>
+          <instance-port id="13" type="IN" name="i_torque" index="1"/>
+          <instance-port id="14" type="OUT" name="o_w" index="0"/>
+          <instance-port id="15" type="OUT" name="o_q" index="1"/>
+        </instance-ports>
+      </instance>
+      <instance id="16" name="transducer" description="" atomic-ref="Transducer" x="700" y="149.99999771118163" width="130" height="105">
+        <instance-ports>
+          <instance-port id="17" type="IN" name="i_w" index="0"/>
+          <instance-port id="18" type="IN" name="i_qerror" index="1"/>
+          <instance-port id="19" type="IN" name="i_rw_speeds" index="2"/>
+        </instance-ports>
+      </instance>
+    </instances>
+    <coupled-connections>
+      <coupled-connection id="20" source-port-id="15" target-port-id="4" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="350,198;350,120;10,120;10,330"/>
+      <coupled-connection id="21" source-port-id="14" target-port-id="3" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="300,173;300,140;40,140;40,300"/>
+      <coupled-connection id="22" source-port-id="5" target-port-id="13" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="580,303;580,260;70,260;70,198"/>
+      <coupled-connection id="23" source-port-id="5" target-port-id="8" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="600,303;600,193;400,193;400,83"/>
+      <coupled-connection id="24" source-port-id="9" target-port-id="12" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="600,83;600,50;80,50;80,173"/>
+      <coupled-connection id="25" source-port-id="6" target-port-id="18" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="26" source-port-id="10" target-port-id="19" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="850,108;850,290;660,290;660,220"/>
+      <coupled-connection id="27" source-port-id="14" target-port-id="17" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+    </coupled-connections>
+  </coupled>
+</devsforge>

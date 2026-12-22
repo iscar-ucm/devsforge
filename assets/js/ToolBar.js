@@ -2,6 +2,9 @@ import { Atomic } from "./Atomic.js";
 import { DragShapeTool } from "./DragShapeTool.js";
 
 export class ToolBar {
+    // Full inner width of the 60px toolbox; must match .toolbox-section img in style.css
+    static SECTION_ICON_WIDTH = 52;
+
     // Private Attributes
     #graph = null;
     #toolbar = null;
@@ -10,6 +13,18 @@ export class ToolBar {
     #description = 'Description';
     #atomicIcons = new Map(); // Map to store atomic icons (name -> element)
     #abbreviationMap = new Map(); // Map to store abbreviations (abbreviation -> atomicName)
+    #iconContainer = null; // Where atomic instance icons go (the "Atomics" section in Coupled mode)
+
+    // Titled group of tools, shared by every section of the Coupled toolbox
+    static createSection(title) {
+        const section = document.createElement('div');
+        section.className = 'toolbox-section';
+        const heading = document.createElement('div');
+        heading.className = 'toolbox-section-title';
+        heading.textContent = title;
+        section.appendChild(heading);
+        return section;
+    }
 
     // Constructor
     constructor(graph, toolbar, type = null, attrToolbar = {}) {
@@ -23,6 +38,7 @@ export class ToolBar {
 
     // Private Methods
     #init() {
+        this.#iconContainer = this.#toolbar;
         let shapes = null;        
         if (this.#type === 'atomic') { // Atomic
             shapes = [
@@ -39,6 +55,8 @@ export class ToolBar {
         } else if (this.#type === 'coupled') { // coupled - Dynamic
             // In coupled mode, icons are added dynamically
             // from created atomic models
+            this.#iconContainer = ToolBar.createSection('Atomics');
+            this.#toolbar.appendChild(this.#iconContainer);
             this.#showEmptyMessage();
             return;
         } else if (this.#type === 'state') { // state
@@ -62,19 +80,19 @@ export class ToolBar {
     }
 
     /**
-     * Agrega un icono de modelo atómico al toolbox
-     * @param {string} atomicName - Nombre del modelo atómico
-     * @param {Atomic} atomicObject - Objeto Atomic para referencia (requerido para crear instancias)
+     * Adds an atomic model icon to the toolbox
+     * @param {string} atomicName - Atomic model name
+     * @param {Atomic} atomicObject - Atomic object for reference (required to create instances)
      */
     addAtomicIcon(atomicName, atomicObject) {
         if (this.#type !== 'coupled') return;
         
-        // Si ya existe un icono con este nombre, no agregarlo
+        // Skip if an icon with this name already exists
         if (this.#atomicIcons.has(atomicName)) return;
 
-        // Si no se proporciona el objeto Atomic, no podemos crear instancias
+        // Without the Atomic object we cannot create instances
         if (!atomicObject) {
-            console.warn(`addAtomicIcon: No se proporcionó objeto Atomic para "${atomicName}"`);
+            console.warn(`addAtomicIcon: no Atomic object provided for "${atomicName}"`);
             return;
         }
         
@@ -85,22 +103,22 @@ export class ToolBar {
         const iconText = this.#getAtomicIconText(atomicName);
         const iconDataUrl = this.#createAtomicModelIcon(iconText);
         
-        // Crear el elemento del icono - pasar atomicObject para crear instancias
+        // Create the icon element - pass atomicObject to create instances
         const shapeTool = new DragShapeTool(
             this.#graph, 
-            atomicName, // El nombre completo del atomic
+            atomicName, // Full atomic name
             iconDataUrl, 
-            'shape=rectangle;rounded=1;arcSize=20;', // Estilo objeto UML (esquinas redondeadas)
-            atomicObject // Pasar el objeto Atomic para crear AtomicInstance
+            'shape=rectangle;rounded=1;arcSize=20;', // UML object style (rounded corners)
+            atomicObject // Pass the Atomic object to create AtomicInstance
         );
         
         const element = shapeTool.getElement();
-        element.dataset.atomicName = atomicName; // Guardar referencia al nombre
+        element.dataset.atomicName = atomicName; // Store the name reference
         
-        this.#toolbar.appendChild(element);
+        this.#iconContainer.appendChild(element);
         this.#atomicIcons.set(atomicName, { element, atomicObject });
         
-        // Registrar la abreviatura generada
+        // Register the generated abbreviation
         this.#abbreviationMap.set(iconText, atomicName);
 
         // Reorder icons alphabetically
@@ -108,8 +126,8 @@ export class ToolBar {
     }
 
     /**
-     * Elimina un icono de modelo atómico del toolbox
-     * @param {string} atomicName - Nombre del modelo atómico a eliminar
+     * Removes an atomic model icon from the toolbox
+     * @param {string} atomicName - Name of the atomic model to remove
      */
     removeAtomicIcon(atomicName) {
         if (this.#type !== 'coupled') return;
@@ -119,7 +137,7 @@ export class ToolBar {
             iconData.element.parentNode.removeChild(iconData.element);
             this.#atomicIcons.delete(atomicName);
             
-            // Eliminar la abreviatura del mapa
+            // Remove the abbreviation from the map
             for (const [abbr, name] of this.#abbreviationMap.entries()) {
                 if (name === atomicName) {
                     this.#abbreviationMap.delete(abbr);
@@ -135,34 +153,34 @@ export class ToolBar {
     }
 
     /**
-     * Actualiza un icono cuando cambia el nombre del atómico
-     * @param {string} oldName - Nombre anterior del atómico
-     * @param {string} newName - Nuevo nombre del atómico
+     * Updates an icon when the atomic name changes
+     * @param {string} oldName - Previous atomic name
+     * @param {string} newName - New atomic name
      */
     updateAtomicIcon(oldName, newName) {
         if (this.#type !== 'coupled') return;
         
-        // Obtener el objeto Atomic antes de eliminar
+        // Get the Atomic object before removing
         const iconData = this.#atomicIcons.get(oldName);
         const atomicObject = iconData ? iconData.atomicObject : null;
         
-        // Remover el icono antiguo
+        // Remove the old icon
         this.removeAtomicIcon(oldName);
         
-        // Agregar el nuevo icono con el objeto Atomic
+        // Add the new icon with the Atomic object
         if (atomicObject) {
             this.addAtomicIcon(newName, atomicObject);
         }
     }
 
     /**
-     * Actualiza el toolbox con todos los atómicos actuales
-     * @param {Array<Atomic>} atomics - Array de objetos Atomic
+     * Updates the toolbox with all current atomics
+     * @param {Array<Atomic>} atomics - Array of Atomic objects
      */
     updateFromAtomics(atomics) {
         if (this.#type !== 'coupled') return;
         
-        // Limpiar iconos existentes
+        // Clear existing icons
         this.clearAtomicIcons();
         
         // Add icons for each atomic
@@ -172,7 +190,7 @@ export class ToolBar {
     }
 
     /**
-     * Limpia todos los iconos de modelos atómicos
+     * Clears all atomic model icons
      */
     clearAtomicIcons() {
         if (this.#type !== 'coupled') return;
@@ -183,11 +201,11 @@ export class ToolBar {
             }
         });
         this.#atomicIcons.clear();
-        this.#abbreviationMap.clear(); // Limpiar también las abreviaturas
+        this.#abbreviationMap.clear(); // Also clear the abbreviations
     }
 
     /**
-     * Ordena los iconos de modelos atómicos alfabéticamente por nombre
+     * Sorts the atomic model icons alphabetically by name
      * @private
      */
     #sortAtomicIcons() {
@@ -198,64 +216,48 @@ export class ToolBar {
             a.toLowerCase().localeCompare(b.toLowerCase())
         );
 
-        // Reordenar elementos en el DOM
+        // Reorder the DOM elements
         sortedNames.forEach(name => {
             const iconData = this.#atomicIcons.get(name);
             if (iconData && iconData.element) {
-                this.#toolbar.appendChild(iconData.element);
+                this.#iconContainer.appendChild(iconData.element);
             }
         });
     }
 
     /**
-     * Genera el texto del icono basado en el nombre del modelo atómico (3 letras)
-     * Reglas:
-     * - PascalCase con múltiples palabras: Primera letra de las primeras 3 palabras (LightYellow -> LYw)
-     * - Una palabra: Primera + Segunda + Última letra (Generator -> Ger)
-     * - Conflictos: Variar la última letra con caracteres anteriores del nombre
-     * @param {string} name - Nombre del modelo atómico
-     * @returns {string} Texto para el icono (3 caracteres)
+     * Generates the icon text from the atomic model name
+     * Rules:
+     * - Up to 4 characters: the full name (Led -> Led)
+     * - More than 4: 2-letter prefix + ".." + last 2 letters
+     *   - PascalCase: first letters of the first 2 words (LightSensor -> LS..or)
+     *   - Single word: first + second letter (Controller -> Co..er)
+     * - Conflicts: the ending shifts towards earlier letters of the name
+     * @param {string} name - Atomic model name
+     * @returns {string} Icon text (max. 6 characters)
      */
     #getAtomicIconText(name) {
         if (!name || name.length === 0) return 'Ato';
-        
-        // Si es un solo carácter, repetirlo 3 veces
-        if (name.length === 1) {
-            return (name + name + name).toUpperCase();
+        if (name.length <= 4) return name;
+
+        const prefix = this.#generateBasePrefix(name) + '..';
+        for (let end = name.length; end - 2 >= 2; end--) {
+            const abbreviation = prefix + name.slice(end - 2, end).toLowerCase();
+            if (!this.#hasAbbreviationConflict(abbreviation, name)) return abbreviation;
         }
-        
-        // Si tiene 2 caracteres
-        if (name.length === 2) {
-            return (name.charAt(0) + name.charAt(1) + name.charAt(1)).toUpperCase();
-        }
-        
-        // Intentar generar abreviatura base
-        let abbreviation = this.#generateBaseAbbreviation(name);
-        
-        // Si hay conflicto, intentar variantes
-        let finalAbbreviation = abbreviation;
-        let variant = 0;
-        while (this.#hasAbbreviationConflict(finalAbbreviation, name)) {
-            variant++;
-            finalAbbreviation = this.#generateVariantAbbreviation(name, abbreviation, variant);
-            // Prevenir bucle infinito
-            if (variant > 20) {
-                finalAbbreviation = abbreviation + variant;
-                break;
-            }
-        }
-        
-        return finalAbbreviation;
+        let variant = 1;
+        while (this.#hasAbbreviationConflict(prefix + variant, name)) variant++;
+        return prefix + variant;
     }
 
     /**
-     * Genera la abreviatura base según el formato del nombre
-     * @param {string} name - Nombre del modelo atómico
-     * @returns {string} Abreviatura base (3 caracteres)
+     * Generates the 2-letter prefix according to the name format
+     * @param {string} name - Atomic model name
+     * @returns {string} Prefix (2 characters)
      * @private
      */
-    #generateBaseAbbreviation(name) {
-        // Detectar posiciones de letras mayúsculas (para identificar PascalCase)
+    #generateBasePrefix(name) {
+        // Detect uppercase letter positions (to identify PascalCase)
         const upperCasePositions = [];
         for (let i = 0; i < name.length; i++) {
             if (name[i] === name[i].toUpperCase() && name[i] !== name[i].toLowerCase()) {
@@ -263,96 +265,20 @@ export class ToolBar {
             }
         }
         
-        // Si hay 3 o más mayúsculas (múltiples palabras en PascalCase)
-        // Ejemplo: LightYellow (L, Y), TotalCommanderWindow (T, C, W)
-        if (upperCasePositions.length >= 3) {
-            // Tomar las primeras 3 letras mayúsculas
-            return name.charAt(upperCasePositions[0]) +
-                   name.charAt(upperCasePositions[1]) +
-                   name.charAt(upperCasePositions[2]);
+        // PascalCase with 2 or more words: first letters of the first 2 (LightYellow -> LY)
+        if (upperCasePositions.length >= 2) {
+            return name.charAt(upperCasePositions[0]) + name.charAt(upperCasePositions[1]);
         }
         
-        // Si hay exactamente 2 mayúsculas (2 palabras en PascalCase)
-        // Ejemplo: LightYellow -> LYw (L de Light, Y de Yellow, w última de Yellow)
-        if (upperCasePositions.length === 2) {
-            const secondWordStart = upperCasePositions[1];
-            const secondWord = name.substring(secondWordStart);
-            return name.charAt(upperCasePositions[0]) + 
-                   name.charAt(upperCasePositions[1]) + 
-                   secondWord.charAt(secondWord.length - 1).toLowerCase();
-        }
-        
-        // Una sola palabra: primera + segunda + última
-        // Ejemplo: Generator -> Ger, Processor -> Prr
-        return name.charAt(0).toUpperCase() + 
-               name.charAt(1).toLowerCase() + 
-               name.charAt(name.length - 1).toLowerCase();
+        // Single word: first + second (Generator -> Ge)
+        return name.charAt(0).toUpperCase() + name.charAt(1).toLowerCase();
     }
 
     /**
-     * Genera una variante de la abreviatura para resolver conflictos
-     * @param {string} name - Nombre del modelo atómico
-     * @param {string} baseAbbr - Abreviatura base original
-     * @param {number} variant - Número de variante (1, 2, 3...)
-     * @returns {string} Abreviatura variante (3 caracteres)
-     * @private
-     */
-    #generateVariantAbbreviation(name, baseAbbr, variant) {
-        // Detectar formato del nombre
-        const upperCasePositions = [];
-        for (let i = 0; i < name.length; i++) {
-            if (name[i] === name[i].toUpperCase() && name[i] !== name[i].toLowerCase()) {
-                upperCasePositions.push(i);
-            }
-        }
-        
-        // Para múltiples palabras (ej: TomateConWawa vs TotalCommanderWindow)
-        // Variar la última letra: TCW -> TCa (última), TCw (antepenúltima), etc.
-        if (upperCasePositions.length >= 3) {
-            const thirdWordStart = upperCasePositions[2];
-            const thirdWord = name.substring(thirdWordStart);
-            
-            // variant 1: última letra, variant 2: penúltima, variant 3: antepenúltima...
-            const charIndex = thirdWord.length - 1 - variant;
-            if (charIndex >= 0) {
-                return name.charAt(upperCasePositions[0]) + 
-                       name.charAt(upperCasePositions[1]) + 
-                       thirdWord.charAt(charIndex).toLowerCase();
-            }
-        }
-        
-        // Para 2 palabras, variar el último carácter de la segunda palabra
-        if (upperCasePositions.length === 2) {
-            const secondWordStart = upperCasePositions[1];
-            const secondWord = name.substring(secondWordStart);
-            
-            const charIndex = secondWord.length - 1 - variant;
-            if (charIndex >= 0) {
-                return name.charAt(upperCasePositions[0]) + 
-                       name.charAt(upperCasePositions[1]) + 
-                       secondWord.charAt(charIndex).toLowerCase();
-            }
-        }
-        
-        // Para palabras simples (ej: Programmer -> Prr, luego Pre, Prm, etc.)
-        // variant 1: primera + segunda + penúltima
-        // variant 2: primera + segunda + antepenúltima
-        const charIndex = name.length - 1 - variant;
-        if (charIndex > 1) {
-            return name.charAt(0).toUpperCase() + 
-                   name.charAt(1).toLowerCase() + 
-                   name.charAt(charIndex).toLowerCase();
-        }
-        
-        // Si nos quedamos sin variantes, usar números
-        return baseAbbr.substring(0, 2) + variant;
-    }
-
-    /**
-     * Verifica si una abreviatura ya está en uso por otro atómico
-     * @param {string} abbr - Abreviatura a verificar
-     * @param {string} currentName - Nombre del atómico actual (para excluirlo)
-     * @returns {boolean} true si hay conflicto
+     * Checks whether an abbreviation is already used by another atomic
+     * @param {string} abbr - Abbreviation to check
+     * @param {string} currentName - Current atomic name (to exclude it)
+     * @returns {boolean} true if there is a conflict
      * @private
      */
     #hasAbbreviationConflict(abbr, currentName) {
@@ -361,23 +287,23 @@ export class ToolBar {
     }
 
     /**
-     * Crea un icono específico para modelos atómicos en el toolbox Coupled
-     * @param {string} text - Texto a mostrar en el icono (2 caracteres)
-     * @returns {string} Data URL del icono
+     * Creates an icon specific to atomic models in the Coupled toolbox
+     * @param {string} text - Text to show in the icon (max. 6 characters)
+     * @returns {string} Icon data URL
      */
     #createAtomicModelIcon(text) {
         const canvas = document.createElement('canvas');
-        canvas.width = 40;
+        canvas.width = ToolBar.SECTION_ICON_WIDTH;
         canvas.height = 40;
         const ctx = canvas.getContext('2d');
         
-        // Fondo blanco con borde
-        ctx.fillStyle = '#E3F2FD'; // Azul claro para distinguir de los iconos del toolbox atomic
-        ctx.strokeStyle = '#1976D2'; // Azul oscuro
+        // White background with border
+        ctx.fillStyle = '#E3F2FD'; // Light blue to distinguish from the atomic toolbox icons
+        ctx.strokeStyle = '#1976D2'; // Dark blue
         ctx.lineWidth = 2;
         
         // Rectangle with rounded corners (UML object style)
-        const x = 5, y = 10, width = 30, height = 20, radius = 5;
+        const x = 3, y = 10, width = canvas.width - 6, height = 20, radius = 5;
         ctx.beginPath();
         ctx.moveTo(x + radius, y);
         ctx.lineTo(x + width - radius, y);
@@ -392,22 +318,22 @@ export class ToolBar {
         ctx.fill();
         ctx.stroke();
 
-        // Texto centrado (fuente ajustada para 3 letras)
-        ctx.font = 'bold 10px Arial';
+        // Centered text
+        ctx.font = 'bold 11px Arial';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#1976D2';
-        ctx.fillText(text, 20, 20);
+        ctx.fillText(text, canvas.width / 2, 20);
         
         return canvas.toDataURL();
     }
 
     /**
-     * Muestra un mensaje cuando el toolbox está vacío
+     * Shows a message when the toolbox is empty
      * @private
      */
     #showEmptyMessage() {
-        // Verificar si ya existe el mensaje
+        // Check whether the message already exists
         if (this.#toolbar.querySelector('.toolbox-empty-message')) return;
         
         const emptyMsg = document.createElement('div');
@@ -418,11 +344,11 @@ export class ToolBar {
                 <span>Create Atomic models first</span>
             </div>
         `;
-        this.#toolbar.appendChild(emptyMsg);
+        this.#iconContainer.appendChild(emptyMsg);
     }
 
     /**
-     * Remueve el mensaje de vacío si existe
+     * Removes the empty message if it exists
      * @private
      */
     #removeEmptyMessage() {
@@ -465,7 +391,7 @@ export class ToolBar {
         ctx.fill();
         ctx.stroke();
 
-        // Agregar letra centrada
+        // Add centered letter
         ctx.font = 'bold 14px Arial';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -476,7 +402,7 @@ export class ToolBar {
     }
 
     /**
-     * Obtiene el tipo de toolbar
+     * Gets the toolbar type
      * @returns {string}
      */
     getType() {
@@ -484,7 +410,7 @@ export class ToolBar {
     }
 
     /**
-     * Obtiene el mapa de iconos atómicos
+     * Gets the map of atomic icons
      * @returns {Map}
      */
     getAtomicIcons() {

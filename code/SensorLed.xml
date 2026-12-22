@@ -1,0 +1,55 @@
+<devsforge>
+  <metadata filename="SensorLed.xml" date="2026-05-17T15:37:52.540Z"/>
+  <project codeFolder="SensorLed_ESP32_C3_DevKit_Rust_1_WS2812" description="ESP32-C3-DevKit-Rust-1 board. This board does have a built-in LED, but it is a WS2812 (addressable) type."/>
+  <simulation codeLanguage="Rust" className="SensorLedSimulationRtEsp32C3DevKitRust1Ws2812" description="DEVS Board-Level Model: Sensor and LED System with ESP32_C3_DevKit_Rust_1_WS2812" typeSimulation="Real Time ESP32-C3"/>
+  <atomics>
+    <atomic id="2" name="Sensor" description="Temperature sensor." codeLanguage="Rust" x="160" y="70" width="130" height="80">
+      <ports>
+        <port id="3" name="o_tmp" type="OUT" description="" dataType="f64" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare=""/>
+        <attributes declare="pub sigma: f64,&#10;pub period: f64,&#10;pub temperature: f64,"/>
+        <constructor declare="period: f64" body="Self {&#10;    sigma: 0.0, // Immediate transition at start&#10;    period,&#10;    temperature: 0.0,&#10;    o_tmp,&#10;    component,&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="// deltint implementation for Rust&#10;sensor_imp::delta_int(self);"/>
+        <deltext declare="e: f64" body="// deltext implementation for Rust&#10;sensor_imp::delta_ext(self, e);"/>
+        <lambda declare="" body="// lambda implementation for Rust&#10;sensor_imp::lambda(self);"/>
+      </code>
+    </atomic>
+    <atomic id="4" name="Led" description="" codeLanguage="Rust" x="400" y="70" width="130" height="80">
+      <ports>
+        <port id="5" name="i_tmp" type="IN" description="" dataType="f64" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare=""/>
+        <attributes declare="pub sigma: f64,&#10;pub threshold_warm: f64,&#10;pub threshold_hot: f64,&#10;pub current_color: LedColor,"/>
+        <constructor declare="threshold_warm: f64, threshold_hot: f64" body="Self {&#10;    sigma: f64::INFINITY, // Passive model, only reacts to inputs&#10;    threshold_warm,&#10;    threshold_hot,&#10;    current_color: LedColor::Off,&#10;    i_tmp,&#10;    component,&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="// deltint implementation for Rust&#10;led_imp::delta_int(self);"/>
+        <deltext declare="e: f64" body="// deltext implementation for Rust&#10;led_imp::delta_ext(self, e);"/>
+        <lambda declare="" body="// lambda implementation for Rust&#10;led_imp::lambda(self);"/>
+      </code>
+    </atomic>
+  </atomics>
+  <connections/>
+  <coupled>
+    <instances>
+      <instance id="2" name="led" description="" atomic-ref="Led" x="370" y="90" width="130" height="80">
+        <instance-ports>
+          <instance-port id="3" type="IN" name="i_tmp" index="0"/>
+        </instance-ports>
+      </instance>
+      <instance id="4" name="sensor" description="" atomic-ref="Sensor" x="80" y="90" width="130" height="80">
+        <instance-ports>
+          <instance-port id="5" type="OUT" name="o_tmp" index="0"/>
+        </instance-ports>
+      </instance>
+    </instances>
+    <coupled-connections>
+      <coupled-connection id="6" source-port-id="5" target-port-id="3" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+    </coupled-connections>
+  </coupled>
+</devsforge>

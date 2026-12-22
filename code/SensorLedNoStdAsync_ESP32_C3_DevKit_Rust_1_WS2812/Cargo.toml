@@ -1,0 +1,32 @@
+[package]
+edition = "2024"
+name = "async_sensor_led_simulation"
+rust-version = "1.88"
+version = "0.1.0"
+
+[[bin]]
+name = "async_sensor_led_simulation"
+path = "src/bin/async_sensor_led_simulation.rs"
+
+[dependencies]
+esp-hal = { version = "~1.1.0", features = ["esp32c3", "unstable"] }
+esp-rtos = { version = "0.3.0", features = ["embassy", "esp32c3"] }
+esp-bootloader-esp-idf = { version = "0.5.0", features = ["esp32c3"] }
+embassy-executor = { version = "0.10.0" }
+embassy-time = "0.5.0"
+rtt-target = "0.6.2"
+critical-section = "1.2.0"
+static_cell = "2.1.1"
+xdevs-no-std = { version = "=0.3.0", features = ["embassy"] }
+
+# Additional dependencies from model libraries
+shtcx = "*"
+
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+lto = 'fat'
+opt-level = 's'

@@ -1,0 +1,227 @@
+<devsforge>
+  <metadata filename="Nanosat_Deploy_PD-RW-NO-STD_Async.xml" date="2026-11-12T10:45:23.569Z" formatVersion="2"/>
+  <project codeFolder="Nanosat_Deploy_PD-RW-NO-STD_Async" description="Deployment layer on ESP32-C6: same digital twin as the DT (Controller, ReactionWheel, ImuSw, CCU and DPC). imu_in reads the BNO055, cmd_in receives the MQTT commands /nanosat/..., motor_out writes the BL4825O duty and telemetry_out publishes the telemetry over MQTT (hardware.rs: WiFi, embassy-net and rust-mqtt)."/>
+  <simulation codeLanguage="Rust No-Std" className="AsyncPdRwDtSimulation" description="" typeSimulation="Real Time Async" targetBoard="ESP32-C6"/>
+  <atomics>
+    <atomic id="10" name="Controller" description="Yaw PD law of the digital twin: q_target, kp and kd are configurable at run time." codeLanguage="Rust No-Std" x="10" y="60" width="150" height="155">
+      <ports>
+        <port id="11" name="i_w" type="IN" description="" dataType="Vec3" x="0" y="0.0967741935483871" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="12" name="i_q" type="IN" description="" dataType="Quaternion" x="0" y="0.25806451612903225" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="13" name="i_q_target" type="IN" description="" dataType="Quaternion" x="0" y="0.41935483870967744" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="14" name="i_kp" type="IN" description="" dataType="f64" x="0" y="0.5806451612903226" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="15" name="i_kd" type="IN" description="" dataType="f64" x="0" y="0.7419354838709677" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="16" name="o_torque" type="OUT" description="" dataType="Vec3" x="1" y="0.0967741935483871" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="17" name="o_q_error" type="OUT" description="" dataType="Quaternion" x="1" y="0.25806451612903225" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::types::{Quaternion, Vec3};"/>
+        <attributes declare="/// Last angular velocity received.&#10;pub w: Option&lt;Vec3&gt;,&#10;/// Last attitude received.&#10;pub q: Option&lt;Quaternion&gt;,&#10;/// Computed torque (z axis only, in PWM duty units).&#10;pub torque: Option&lt;Vec3&gt;,&#10;/// Computed attitude error.&#10;pub q_error: Option&lt;Quaternion&gt;,&#10;/// Time until the next controller activation.&#10;pub sigma: f64,&#10;/// Control period.&#10;pub time: f64,&#10;/// Target attitude (configurable via i_q_target).&#10;pub q_target: Quaternion,&#10;/// Proportional gain (configurable via i_kp).&#10;pub kp: f64,&#10;/// Derivative gain (configurable via i_kd).&#10;pub kd: f64,"/>
+        <constructor declare="" body="pub fn new(time: f64, q_target: Quaternion, kp: f64, kd: f64) -&gt; Self {&#10;    Self {&#10;        w: None,&#10;        q: None,&#10;        torque: None,&#10;        q_error: None,&#10;        // Passive until attitude and angular velocity arrive&#10;        sigma: f64::INFINITY,&#10;        time,&#10;        q_target,&#10;        kp,&#10;        kd,&#10;    }&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="controller_imp::delta_int(state);"/>
+        <deltext declare="e: f64" body="controller_imp::delta_ext(state, x, e);"/>
+        <lambda declare="" body="controller_imp::lambda(state, output);"/>
+      </code>
+    </atomic>
+    <atomic id="20" name="ReactionWheel" description="Reaction wheel dynamics (same as in the SIL/HIL models)." codeLanguage="Rust No-Std" x="210" y="60" width="150" height="80">
+      <ports>
+        <port id="21" name="i_torque" type="IN" description="" dataType="Vec3" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="22" name="o_h_rw" type="OUT" description="" dataType="Vec3" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="23" name="o_rw_speeds" type="OUT" description="" dataType="Vec3" x="1" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::types::Vec3;&#10;use nalgebra::Matrix3;"/>
+        <attributes declare="/// Current wheel speeds.&#10;pub rw_speeds: Vec3,&#10;/// Wheel speed derivative (angular acceleration).&#10;pub rw_speeds_dot: Vec3,&#10;/// Current wheel angular momentum.&#10;pub h_rw: Vec3,&#10;/// Torque received from the controller.&#10;pub torque: Option&lt;Vec3&gt;,&#10;/// Time until the next update.&#10;pub sigma: f64,&#10;/// Model integration period.&#10;pub time: f64,&#10;/// Reaction wheel inertia.&#10;pub inertia_rw: Matrix3&lt;f64&gt;,&#10;/// Maximum allowed wheel speed.&#10;pub max_speed_rw: f64,&#10;/// Integration step (explicit Euler).&#10;pub h: f64,"/>
+        <constructor declare="" body="pub fn new(time: f64, rw_speeds_initial: Vec3, i_rw: Matrix3&lt;f64&gt;, max_speed_rw: f64, h: f64) -&gt; Self {&#10;    Self {&#10;        rw_speeds: rw_speeds_initial,&#10;        rw_speeds_dot: Vec3::zeros(),&#10;        // Initial angular momentum of the reaction wheels&#10;        h_rw: Vec3(i_rw * rw_speeds_initial.0),&#10;        torque: None,&#10;        // Passive until a torque arrives&#10;        sigma: f64::INFINITY,&#10;        time,&#10;        inertia_rw: i_rw,&#10;        max_speed_rw,&#10;        h,&#10;    }&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="reaction_wheel_imp::delta_int(state);"/>
+        <deltext declare="e: f64" body="reaction_wheel_imp::delta_ext(state, x, e);"/>
+        <lambda declare="" body="reaction_wheel_imp::lambda(state, output);"/>
+      </code>
+    </atomic>
+    <atomic id="30" name="ImuSw" description="Software twin of the IMU: rotational dynamics of the satellite (formerly SatelliteDynamics)." codeLanguage="Rust No-Std" x="420" y="60" width="150" height="80">
+      <ports>
+        <port id="31" name="i_h_rw" type="IN" description="" dataType="Vec3" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="32" name="i_torque" type="IN" description="" dataType="Vec3" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="33" name="o_w" type="OUT" description="" dataType="Vec3" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="34" name="o_q" type="OUT" description="" dataType="Quaternion" x="1" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::types::{Quaternion, Vec3};&#10;use nalgebra::Matrix3;"/>
+        <attributes declare="/// Time until the next integration.&#10;pub sigma: f64,&#10;/// Estimated angular velocity.&#10;pub w: Vec3,&#10;/// Estimated attitude.&#10;pub q: Quaternion,&#10;/// Angular velocity derivative.&#10;pub wdot: Vec3,&#10;/// Quaternion derivative.&#10;pub qdot: Quaternion,&#10;/// Wheel angular momentum (external input).&#10;pub h_rw: Option&lt;Vec3&gt;,&#10;/// Applied torque.&#10;pub torque: Option&lt;Vec3&gt;,&#10;/// Integration step (explicit Euler).&#10;pub h: f64,&#10;/// Satellite inertia.&#10;pub i_sat: Matrix3&lt;f64&gt;,"/>
+        <constructor declare="" body="pub fn new(time: f64, w0: Vec3, q0: Quaternion, h: f64, i_sat: Matrix3&lt;f64&gt;) -&gt; Self {&#10;    Self {&#10;        // Publishes the initial state immediately and starts the loop&#10;        sigma: time,&#10;        w: w0,&#10;        q: q0,&#10;        wdot: Vec3::zeros(),&#10;        qdot: Quaternion::identity(),&#10;        h_rw: None,&#10;        torque: None,&#10;        h,&#10;        i_sat,&#10;    }&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="imu_sw_imp::delta_int(state);"/>
+        <deltext declare="e: f64" body="imu_sw_imp::delta_ext(state, x, e);"/>
+        <lambda declare="" body="imu_sw_imp::lambda(state, output);"/>
+      </code>
+    </atomic>
+    <atomic id="40" name="Ccu" description="Control and Calibration Unit (CCU): feeds the controller with either the real IMU (Hardware) or the ImuSw twin (Simulation)." codeLanguage="Rust No-Std" x="630" y="60" width="150" height="130">
+      <ports>
+        <port id="41" name="i_q_hw" type="IN" description="" dataType="Quaternion" x="0" y="0.11538461538461539" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="42" name="i_w_hw" type="IN" description="" dataType="Vec3" x="0" y="0.3076923076923077" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="43" name="i_q_sw" type="IN" description="" dataType="Quaternion" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="44" name="i_w_sw" type="IN" description="" dataType="Vec3" x="0" y="0.6923076923076923" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="45" name="o_w" type="OUT" description="" dataType="Vec3" x="1" y="0.11538461538461539" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="46" name="o_q" type="OUT" description="" dataType="Quaternion" x="1" y="0.3076923076923077" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::types::{FeedbackSource, Quaternion, Vec3};"/>
+        <attributes declare="/// Time until the next internal event.&#10;pub sigma: f64,&#10;/// Control period.&#10;pub time: f64,&#10;/// Selected feedback source.&#10;pub source: FeedbackSource,&#10;/// Angular velocity pending to be forwarded.&#10;pub w: Option&lt;Vec3&gt;,&#10;/// Attitude pending to be forwarded.&#10;pub q: Option&lt;Quaternion&gt;,"/>
+        <constructor declare="" body="pub fn new(time: f64, source: FeedbackSource) -&gt; Self {&#10;    Self {&#10;        // Passive until attitude and angular velocity arrive from the selected source&#10;        sigma: f64::INFINITY,&#10;        time,&#10;        source,&#10;        w: None,&#10;        q: None,&#10;    }&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="ccu_imp::delta_int(state);"/>
+        <deltext declare="e: f64" body="ccu_imp::delta_ext(state, x, e);"/>
+        <lambda declare="" body="ccu_imp::lambda(state, output);"/>
+      </code>
+    </atomic>
+    <atomic id="50" name="Dpc" description="Digital-to-Physical Converter (DPC): converts torque into PWM, integrating it as a duty increment saturated to [pwm_min, pwm_max]." codeLanguage="Rust No-Std" x="830" y="60" width="150" height="80">
+      <ports>
+        <port id="51" name="i_torque" type="IN" description="" dataType="Vec3" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="52" name="i_pwm" type="IN" description="" dataType="Vec3" x="0" y="0.5" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="53" name="o_pwm" type="OUT" description="" dataType="Vec3" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::types::Vec3;"/>
+        <attributes declare="/// Time until the next internal event.&#10;pub sigma: f64,&#10;/// Control period.&#10;pub time: f64,&#10;/// Current PWM duty of each wheel [%].&#10;pub pwm: Vec3,&#10;/// Minimum safe duty [%].&#10;pub pwm_min: f64,&#10;/// Maximum safe duty [%].&#10;pub pwm_max: f64,"/>
+        <constructor declare="" body="pub fn new(time: f64, pwm0: f64, pwm_min: f64, pwm_max: f64) -&gt; Self {&#10;    Self {&#10;        // Passive until a torque or a base duty arrives&#10;        sigma: f64::INFINITY,&#10;        time,&#10;        pwm: Vec3::splat(pwm0).clamp(pwm_min, pwm_max),&#10;        pwm_min,&#10;        pwm_max,&#10;    }&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="dpc_imp::delta_int(state);"/>
+        <deltext declare="e: f64" body="dpc_imp::delta_ext(state, x, e);"/>
+        <lambda declare="" body="dpc_imp::lambda(state, output);"/>
+      </code>
+    </atomic>
+  </atomics>
+  <connections/>
+  <coupled>
+    <boundary id="104" x="200" y="16" width="820" height="524"/>
+    <ports>
+      <port id="201" name="i_q" type="IN" dataType="Quaternion" side="left" offset="0.14285714285714285"/>
+      <port id="202" name="i_w" type="IN" dataType="Vec3" side="left" offset="0.2857142857142857"/>
+      <port id="203" name="i_q_target" type="IN" dataType="Quaternion" side="left" offset="0.42857142857142855"/>
+      <port id="204" name="i_kp" type="IN" dataType="f64" side="left" offset="0.5714285714285714"/>
+      <port id="205" name="i_kd" type="IN" dataType="f64" side="left" offset="0.7142857142857143"/>
+      <port id="206" name="i_pwm" type="IN" dataType="Vec3" side="left" offset="0.8571428571428571"/>
+      <port id="207" name="o_q_error" type="OUT" dataType="Quaternion" side="right" offset="0.25"/>
+      <port id="208" name="o_pwm" type="OUT" dataType="Vec3" side="right" offset="0.5"/>
+      <port id="209" name="o_torque" type="OUT" dataType="Vec3" side="right" offset="0.75"/>
+    </ports>
+    <instances>
+      <instance id="60" name="controller" description="" atomic-ref="Controller" x="480" y="260" width="150" height="155">
+        <instance-ports>
+          <instance-port id="61" type="IN" name="i_w" index="0"/>
+          <instance-port id="62" type="IN" name="i_q" index="1"/>
+          <instance-port id="63" type="IN" name="i_q_target" index="2"/>
+          <instance-port id="64" type="IN" name="i_kp" index="3"/>
+          <instance-port id="65" type="IN" name="i_kd" index="4"/>
+          <instance-port id="66" type="OUT" name="o_torque" index="0"/>
+          <instance-port id="67" type="OUT" name="o_q_error" index="1"/>
+        </instance-ports>
+      </instance>
+      <instance id="70" name="rw" description="" atomic-ref="ReactionWheel" x="720" y="80" width="150" height="80">
+        <instance-ports>
+          <instance-port id="71" type="IN" name="i_torque" index="0"/>
+          <instance-port id="72" type="OUT" name="o_h_rw" index="0"/>
+          <instance-port id="73" type="OUT" name="o_rw_speeds" index="1"/>
+        </instance-ports>
+      </instance>
+      <instance id="80" name="imu_sw" description="" atomic-ref="ImuSw" x="720" y="240" width="150" height="80">
+        <instance-ports>
+          <instance-port id="81" type="IN" name="i_h_rw" index="0"/>
+          <instance-port id="82" type="IN" name="i_torque" index="1"/>
+          <instance-port id="83" type="OUT" name="o_w" index="0"/>
+          <instance-port id="84" type="OUT" name="o_q" index="1"/>
+        </instance-ports>
+      </instance>
+      <instance id="90" name="ccu" description="" atomic-ref="Ccu" x="270" y="80" width="150" height="130">
+        <instance-ports>
+          <instance-port id="91" type="IN" name="i_q_hw" index="0"/>
+          <instance-port id="92" type="IN" name="i_w_hw" index="1"/>
+          <instance-port id="93" type="IN" name="i_q_sw" index="2"/>
+          <instance-port id="94" type="IN" name="i_w_sw" index="3"/>
+          <instance-port id="95" type="OUT" name="o_w" index="0"/>
+          <instance-port id="96" type="OUT" name="o_q" index="1"/>
+        </instance-ports>
+      </instance>
+      <instance id="100" name="dpc" description="" atomic-ref="Dpc" x="720" y="400" width="150" height="80">
+        <instance-ports>
+          <instance-port id="101" type="IN" name="i_torque" index="0"/>
+          <instance-port id="102" type="IN" name="i_pwm" index="1"/>
+          <instance-port id="103" type="OUT" name="o_pwm" index="0"/>
+        </instance-ports>
+      </instance>
+    </instances>
+    <coupled-connections>
+      <coupled-connection id="501" source-port-id="201" target-port-id="91" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="502" source-port-id="202" target-port-id="92" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="230,166;230,128"/>
+      <coupled-connection id="503" source-port-id="203" target-port-id="63" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="504" source-port-id="204" target-port-id="64" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="505" source-port-id="205" target-port-id="65" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="506" source-port-id="206" target-port-id="102" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="470,465;470,448"/>
+      <coupled-connection id="507" source-port-id="66" target-port-id="71" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="680,283;680,103"/>
+      <coupled-connection id="508" source-port-id="66" target-port-id="82" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="509" source-port-id="66" target-port-id="101" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="680,283;680,423"/>
+      <coupled-connection id="510" source-port-id="72" target-port-id="81" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="910,103;910,183;700,183;700,263"/>
+      <coupled-connection id="511" source-port-id="83" target-port-id="94" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="910,263;910,220;250,220;250,178"/>
+      <coupled-connection id="512" source-port-id="84" target-port-id="93" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="930,288;930,230;240,230;240,153"/>
+      <coupled-connection id="513" source-port-id="95" target-port-id="61" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="514" source-port-id="96" target-port-id="62" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="440,308"/>
+      <coupled-connection id="515" source-port-id="67" target-port-id="207" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="645,350;960,350;960,147"/>
+      <coupled-connection id="516" source-port-id="103" target-port-id="208" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="970,423;970,278"/>
+      <coupled-connection id="517" source-port-id="66" target-port-id="209" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="680,283;680,380;940,380;940,409"/>
+    </coupled-connections>
+  </coupled>
+  <handlers>
+    <handler id="301" name="imu_in" direction="IN" kind="embedded-channel" x="10" y="80" width="120" height="64">
+      <params>
+        <param name="queueSize" value="1"/>
+      </params>
+      <port-map>
+        <map root-port-ref="201"/>
+        <map root-port-ref="202"/>
+      </port-map>
+      <code/>
+    </handler>
+    <handler id="302" name="cmd_in" direction="IN" kind="function" x="10" y="320" width="120" height="64">
+      <params/>
+      <port-map>
+        <map root-port-ref="203"/>
+        <map root-port-ref="204"/>
+        <map root-port-ref="205"/>
+        <map root-port-ref="206"/>
+      </port-map>
+      <code/>
+    </handler>
+    <handler id="303" name="motor_out" direction="OUT" kind="callback" x="1090" y="250" width="120" height="64">
+      <params/>
+      <port-map>
+        <map root-port-ref="208"/>
+      </port-map>
+      <code/>
+    </handler>
+    <handler id="304" name="telemetry_out" direction="OUT" kind="function" x="1100" y="380" width="120" height="64">
+      <params/>
+      <port-map>
+        <map root-port-ref="207"/>
+        <map root-port-ref="209"/>
+      </port-map>
+      <code/>
+    </handler>
+  </handlers>
+  <handler-links>
+    <handler-link id="522" handler-ref="301" root-port-ref="201" points="160,112;160,91"/>
+    <handler-link id="523" handler-ref="301" root-port-ref="202" points="160,112;160,166"/>
+    <handler-link id="524" handler-ref="302" root-port-ref="203" points="150,352;150,241"/>
+    <handler-link id="525" handler-ref="302" root-port-ref="204" points="150,352;150,315"/>
+    <handler-link id="526" handler-ref="302" root-port-ref="205" points="160,352;160,390"/>
+    <handler-link id="527" handler-ref="302" root-port-ref="206" points="150,352;150,465"/>
+    <handler-link id="528" handler-ref="303" root-port-ref="208"/>
+    <handler-link id="529" handler-ref="304" root-port-ref="207" points="1050,147;1050,390;1100,390"/>
+    <handler-link id="530" handler-ref="304" root-port-ref="209"/>
+  </handler-links>
+</devsforge>

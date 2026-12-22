@@ -4,6 +4,11 @@ export class Port {
     static IN = 'IN';
     static OUT = 'OUT';
 
+    // Display name of a port: up to 6 characters as is, longer names cut to 5 plus ".."
+    static shortName(name) {
+        return name && name.length > 6 ? `${name.slice(0, 5)}..` : name;
+    }
+
     // Private Attributes
     #graph = null;
     #parent = null;

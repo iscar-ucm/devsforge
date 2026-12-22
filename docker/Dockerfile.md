@@ -1,57 +1,223 @@
-# 🐳 Docker - devsforge
+# 🐳 Docker - DevsForge
 
-# Steps to Build and Run the Docker Image
+# Architecture Overview
 
-## 🏗️ Build the Docker Image
+DevsForge uses **Docker Compose** to deploy 3 integrated services:
 
-### Step 1: Navigate to the project root folder
+| Service | Container | Description |
+|---------|-----------|-------------|
+| `devsforge-web` | `devsforge-container` | PHP/Apache web app + Java/Python/Rust build tools |
+| `ai-orchestrator` | `devsforge-ai` | FastAPI AI service (LangGraph + Ollama client) |
+| `ollama` | `devsforge-ollama` | Local LLM server for AI text generation |
 
-Open PowerShell and execute:
-
-```powershell
-cd c:\..\devsforge
-```
-
-### Step 2: Build the image
-
-**Important**: The build is executed from the `devsforge` root folder, but using the Dockerfile from the `docker` folder:
-
-```powershell
-docker build -t devsforge-apache -f docker/Dockerfile .
-```
-
-**Parameters:**
-- `-t devsforge-apache`: Image name
-- `-f docker/Dockerfile`: Dockerfile location
-- `.`: Build context (current folder = devsforge)
-
-**Note**: The build may take several minutes the first time (downloads Ubuntu, installs Apache, PHP, Java, Python, Rust and their respective DEVS frameworks: xdevs.py and xdevs.rs).
+All services are managed via the `docker/docker-compose.yml` file, which is invoked automatically by the `run_devsforge*` scripts.
 
 ---
 
-## 🚀 Run the Container
+## 🚀 Recommended Deployment (Unified Scripts)
 
-### Start the container with shared Volume
+The simplest way to deploy is using the provided scripts from the project root:
 
-**Clean the folder and create empty (recommended for first execution)**
+| Platform | Script |
+|----------|--------|
+| Windows (PowerShell) | `.\run_devsforge.ps1` |
+| Windows (CMD) | `run_devsforge_init.cmd` |
+| Linux / macOS | `./run_devsforge.sh` |
+
+These scripts automatically:
+1. Verify Docker and Docker Compose are installed
+2. Build all 3 service images
+3. Start all containers
+4. Pull the configured LLM model into Ollama
+5. Verify service health
+
+---
+
+## 🏗️ Manual Build (Advanced)
+
+If you prefer to run Docker Compose manually:
+
+### Step 1: Navigate to the project root folder
 
 ```powershell
-# Remove the devsforge folder if it exists (including parent folder)
-Remove-Item -Path C:\devsforge -Recurse -Force -ErrorAction SilentlyContinue
-
-# Create empty folder
-New-Item -ItemType Directory -Path C:\devsforge\code -Force
-
-# Run the container
-docker run -d -p 8090:80 --name devsforge-container -v C:\devsforge\code:/var/www/html/devsforge/code devsforge-apache
+cd c:\path\to\devsforge
 ```
 
-**Parameters:**
-- `-d`: Runs in the background (detached mode)
-- `-p 8090:80`: Maps port 80 of the container to port 8090 of Windows
-- `--name devsforge-container`: Container name
-- `-v C:\devsforge\code:/var/www/html/devsforge/code`: **Mounts the local `code` folder as a volume** in the container
-- `devsforge-apache`: Image name
+### Step 2: Build and start all services
+
+```powershell
+docker compose -f docker/docker-compose.yml build
+docker compose -f docker/docker-compose.yml up -d
+```
+
+### Step 3: Pull the LLM model
+
+```powershell
+docker exec devsforge-ollama ollama pull qwen3:8b
+```
+
+### Step 4: Verify services
+
+```powershell
+# Web app
+curl http://localhost:8090
+
+# AI service health
+curl http://localhost:8100/health
+
+# Ollama
+curl http://localhost:11434/api/tags
+```
+
+---
+
+## ⚙️ Configuration (Environment Variables)
+
+These can be set before running the scripts or `docker compose`:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DOCKER_PORT` | `8090` | Host port for the web app |
+| `AI_PORT` | `8100` | Host port for the AI service API |
+| `OLLAMA_PORT` | `11434` | Host port for Ollama |
+| `OLLAMA_MODEL` | `qwen3:8b` | LLM model to use (see README.md for full comparison) |
+| `OLLAMA_VISION_MODEL` | `gemma4:12b` | Vision model for image analysis (IBD/STM diagrams) |
+| `OLLAMA_TIMEOUT` | `900` | Timeout (seconds) for each LLM request |
+| `HOST_CODE_PATH` | `../code` | Path to shared code directory |
+| `HOST_BIN_PATH` | `../bin` | Path to binary/JAR directory |
+| `ESP32_PORT` | `/dev/ttyACM0` | ESP32 serial device |
+
+---
+
+## 📂 Docker Files Structure
+
+```
+docker/
+├── Dockerfile              # Web service image (Ubuntu + Apache + PHP + Java + Python + Rust)
+├── docker-compose.yml      # All 3 services definition
+├── Dockerfile.md           # This documentation (English)
+└── Dockerfile_ES.md        # This documentation (Spanish)
+ai_service/
+└── Dockerfile              # AI orchestrator image (Python 3.12 + FastAPI)
+```
+
+---
+
+## 🔌 ESP32 USB Passthrough
+
+### With ESP32 Serial (for ESP-IDF Real Time simulation)
+
+#### Linux:
+```bash
+# Add device flag before running, or edit docker-compose.yml
+docker compose -f docker/docker-compose.yml up -d
+docker exec devsforge-container ls /dev/ttyACM0
+```
+
+To pass the USB device, add to the `devsforge-web` service in `docker-compose.yml`:
+```yaml
+devices:
+  - "/dev/ttyACM0:/dev/ttyACM0"
+```
+
+#### Windows (WSL2 + usbipd):
+```powershell
+# 1. Install usbipd (one time)
+winget install usbipd
+
+# 2. List USB devices and find the ESP32 bus ID
+usbipd list
+
+# 3. Attach the ESP32 to WSL2 (run each time you connect)
+usbipd bind --busid <BUS_ID>
+usbipd attach --wsl --busid <BUS_ID>
+```
+
+### With USB JTAG (for Rust No-Std bare-metal via probe-rs)
+
+Rust No-Std simulations use `probe-rs` to flash via the board's built-in USB JTAG interface (ESP32-C3 or ESP32-C6, both VID:PID `303a:1001`). This requires full USB bus access. On the ESP32-C6-DevKit use the USB-C port labelled **USB** (native USB-Serial-JTAG), not the one labelled **UART**.
+
+#### Linux:
+Add to `docker-compose.yml` under `devsforge-web`:
+```yaml
+privileged: true
+volumes:
+  - /dev/bus/usb:/dev/bus/usb
+```
+
+#### Windows (WSL2 + usbipd):
+```powershell
+# 1. Attach the board's USB JTAG interface to WSL2 (PowerShell as administrator)
+usbipd list                                   # "USB JTAG/serial debug unit" (303a:1001)
+usbipd bind --busid <BUS_ID>                  # first time only
+usbipd attach --wsl --busid <BUS_ID> --auto-attach
+```
+
+> **Note**: Unlike ESP-IDF simulations that use serial (`/dev/ttyACM0` with `--device`), Rust No-Std uses JTAG and needs `--privileged -v /dev/bus/usb:/dev/bus/usb`.
+
+> **Permissions**: when the board is attached (and on every chip reset while flashing) a new root-only node appears under `/dev/bus/usb`. There is no udev in the container, so the start script keeps a loop that grants read/write on `/dev/bus/usb` every second, letting `probe-rs` (running as `www-data`) open the board. Keep the `usbipd attach ... --auto-attach` window open: if it is closed, the board leaves WSL after the first reset and you get `Failed to open probe ... device disconnected`.
+
+Check from the container:
+
+```powershell
+docker exec devsforge-container probe-rs list    # must list the board's "ESP JTAG"
+```
+
+### HIL test with an ESP32-C6 board
+
+1. Rebuild the image so it includes the latest changes (target `riscv32imac-unknown-none-elf` and the **Target Board** selector): `.\run_devsforge.ps1` or `docker compose -f docker/docker-compose.yml build --no-cache devsforge-web`. If you use the AI Project, rebuild its service too (`ai_service` has its own image): `docker compose -f docker/docker-compose.yml build ai-orchestrator`.
+2. Connect the board through its **USB** port and run `usbipd attach` (above); restart the container if it was already running.
+3. Copy your project (without `target/`) to `code/MyHilProject` and its `MyHilProject.xml` to `code/`.
+4. In DEVSForge, open `MyHilProject.xml`. **Run** shows *Rust No-Std* · *Real Time Async (Embassy)* · **Target Board = ESP32-C6** and the **Run Mode**.
+5. Without regenerating `main` (it is user code), depending on the **Run Mode**:
+   * **Run Compile**: only `cargo build --release`.
+   * **Run Flash**: builds, flashes with `probe-rs download --chip esp32c6` and resets the board; the program keeps running without the monitor (to unplug USB and go on battery).
+   * **Run Simulation**: builds with `cargo run --release`, flashes with `probe-rs --chip=esp32c6` and streams RTT into the modal.
+6. To test generation, use another code folder: *Generate new simulation file* writes `Cargo.toml` with the `esp32c6` feature, `.cargo/config.toml` with `--chip=esp32c6` and `rust-toolchain.toml` with `riscv32imac-unknown-none-elf`.
+
+> ⚠️ If the circuit is powered from battery cell 1 into the 3V3 pin, disconnect it **before** plugging in USB: never both supplies at once.
+
+---
+
+## 🛑 Stopping and Cleaning
+
+```powershell
+# Stop all services
+docker compose -f docker/docker-compose.yml down
+
+# Stop and remove volumes (deletes downloaded LLM models)
+docker compose -f docker/docker-compose.yml down -v
+
+# Remove built images
+docker compose -f docker/docker-compose.yml down --rmi all
+```
+
+---
+
+## 🐛 Troubleshooting
+
+| Problem | Solution |
+|---------|----------|
+| AI service not responding | Check `docker logs devsforge-ai` |
+| Ollama model not found | Run `docker exec devsforge-ollama ollama pull qwen3:8b` |
+| Port conflict | Change `DOCKER_PORT`, `AI_PORT`, or `OLLAMA_PORT` env vars |
+| Build fails on Rust | Ensure network access for `rustup` and crate downloads |
+| PHP curl errors | Verify `php-curl` is installed in the web container |
+
+**Additional ESP32 parameters:**
+- `--device=/dev/ttyACM0:/dev/ttyACM0`: Passes the USB serial device to the container
+- `-e ESP32_PORT=/dev/ttyACM0`: Sets the serial port environment variable
+
+> **⚠️ Important**: The `--device` flag only works at container creation time (`docker run`). If you connect the ESP32 **after** the container is already running, you must stop, remove, and recreate the container. There is no hot-plug support in Docker.
+
+#### macOS (Alternative: Native Flash):
+> **⚠️ macOS does NOT support** USB passthrough inside Docker (HyperKit/Apple Virtualization VMs lack `--device` support).
+>
+> **Alternative**: DevsForge compiles the ESP32 binary inside Docker. The compiled binary is accessible from macOS via the shared `code/` volume. Install `espflash` natively (`cargo install espflash`) and flash directly:
+> ```bash
+> espflash flash --monitor -p /dev/cu.usbmodem* code/<Project>/target/riscv32imc-esp-espidf/release/<binary>
+> ```
+> All other simulation types (Java, Python, Rust Sequential, Rust Real Time) work normally without any workaround.
 
 **Command explanations:**
 - `Remove-Item`: Recursively deletes the entire folder and its contents
@@ -60,7 +226,7 @@ docker run -d -p 8090:80 --name devsforge-container -v C:\devsforge\code:/var/ww
 - `Test-Path`: Verifies if the path exists
 - `New-Item`: Creates a new empty folder
 
-**Important note**: Docker will automatically copy the pre-populated files from the image when you mount the volume. The container runs an initialization script that detects if the folder is empty and copies files from an internal backup of the image.
+**Important note**: Docker will automatically copy the pre-populated files from the image when you mount the volume. On every start, the container runs an initialization script that adds to the shared folder the example projects it is missing, copying them from an internal backup of the image **without overwriting** existing files.
 
 ### For Linux
 
@@ -173,11 +339,19 @@ docker exec devsforge-container rustc --version
 # Cargo
 docker exec devsforge-container cargo --version
 
+# ESP32 toolchain
+docker exec devsforge-container espflash --version
+docker exec devsforge-container ldproxy --version
+
+# Rust No-Std toolchain (bare-metal)
+docker exec devsforge-container probe-rs --version
+docker exec devsforge-container rustup target list --installed | grep unknown-none-elf   # riscv32imc (C3) and riscv32imac (C6)
+
 # xdevs.py
 docker exec devsforge-container pip list | grep xdevs
 
-# xdevs.rs (verify repository exists)
-docker exec devsforge-container ls -la /opt/xdevs.rs
+# xdevs.rs (verify the crate is in the cargo cache)
+docker exec devsforge-container ls /var/www/.cargo/registry/cache
 ```
 
 ### View files in the container
@@ -246,15 +420,38 @@ The Docker image includes:
 - **Python 3**: With pip
 - **xdevs.py**: DEVS Framework installed from GitHub
 - **Rust**: Latest stable version with Cargo (rustup)
-- **xdevs.rs**: DEVS Framework for Rust cloned from GitHub (/opt/xdevs.rs)
+- **xdevs.rs**: DEVS Framework for Rust, pulled from crates.io and kept in the cargo cache volume
   - ⚠️ **Important note**: xdevs.rs is cloned but NOT compiled during image build to avoid SSL issues with crates.io in corporate environments
-  - **Supports two simulation types**:
+  - **Supports three simulation types**:
     * **Sequential**: Uses basic xdevs (single dependency)
     * **Real Time**: Uses xdevs[rt] + tokio + tracing + tracing-subscriber
+    * **Real Time ESP32-C3-DevKitC-RUST-1 WS2812**: Cross-compiles for ESP32-C3 and flashes via USB
   - Compilation occurs automatically on first execution of a Rust project (cargo run)
   - First Sequential execution: ~2-3 minutes (xdevs download + compilation)
   - First Real Time execution: ~3-4 minutes (more dependencies: tokio, tracing)
+  - First ESP32 execution: ~5-10 minutes (downloads ESP-IDF components)
   - Subsequent executions: < 5 seconds (both types)
+- **ESP32-C3 Rust Toolchain** (for Real Time ESP32-C3 simulation):
+  - `espup`: ESP32 Rust toolchain manager (installs riscv32imc-esp-espidf target + Xtensa LLVM)
+  - `espflash 3.2.0`: Flash and monitor tool for ESP32 devices
+  - `ldproxy`: Linker proxy required by ESP-IDF build system
+  - `libudev-dev`: System dependency for USB serial device access
+  - Target: `riscv32imc-esp-espidf` (RISC-V for ESP32-C3)
+  - Build command: `cargo build --release --target riscv32imc-esp-espidf`
+  - Flash command: `espflash flash --monitor -p /dev/ttyACM0 target/riscv32imc-esp-espidf/release/<name>`
+- **Rust No-Std Bare-Metal Toolchain** (for Rust No-Std simulations on ESP32-C3 and ESP32-C6):
+  - `probe-rs`: Flash and RTT monitor tool for bare-metal targets via JTAG
+  - Targets: `riscv32imc-unknown-none-elf` (ESP32-C3) and `riscv32imac-unknown-none-elf` (ESP32-C6), RISC-V bare-metal, no OS. Installed in the image because `www-data` cannot write the toolchain
+  - Component: `rust-src` (required for `build-std = ["core"]`)
+  - `xdevs-no-std`: no_std DEVS framework using `xdevs::component!()` macro (crates.io, `=0.3.0`)
+  - Build command: `cargo build --release` (target defined in `.cargo/config.toml` from the **Target Board**)
+  - Flash command: `cargo run --release --bin <name>` (runner `probe-rs run --chip=esp32c3` or `--chip=esp32c6`). With **Run Mode = Flash**: `probe-rs download --chip <chip> <elf>` + `probe-rs reset`
+  - **Supports two simulation types**:
+    * **Real Time Blocking**: Uses `simulate_rt()` with busy-wait loop
+    * **Real Time Async**: Uses `simulate_rt_async()` with Embassy framework
+  - Docker requires: `--privileged -v /dev/bus/usb:/dev/bus/usb` for JTAG access
+  - First execution: ~2-3 minutes (download dependencies + compile)
+  - Subsequent executions: < 30 seconds
 - **Build tools**: build-essential, pkg-config, libssl-dev (required for tokio)
 - **Tools**: git, curl, wget, unzip
 
@@ -354,9 +551,9 @@ The Dockerfile **NO longer compiles xdevs.rs during build**. The current strateg
    docker run --rm alpine ping -c 3 8.8.8.8
    ```
 
-2. **Verify it only clones (NOT compiles):**
+2. **Verify it does NOT compile at build time:**
    - The Dockerfile should NOT have `cargo build --release`
-   - Should only have: `git clone https://github.com/iscar-ucm/xdevs.rs.git /opt/xdevs.rs`
+   - xdevs is pulled from crates.io on first execution, not cloned during the build
 
 3. **Clean cache and rebuild:**
    ```powershell
@@ -374,8 +571,8 @@ The Dockerfile **NO longer compiles xdevs.rs during build**. The current strateg
 2. **Manually execute inside the container:**
    ```powershell
    docker exec -it devsforge-container bash
-   cd /opt/xdevs.rs
-   cargo build --release  # View the complete error
+   cd /var/www/html/devsforge/code/<your_project>
+   cargo build  # View the complete error
    ```
 
 3. **Configure proxy inside the container** (if applicable):
@@ -417,7 +614,7 @@ docker system prune -a
 6. **Bidirectional synchronization**: Changes in `C:\devsforge\code` are reflected in `/var/www/html/devsforge/code` of the container and vice versa in real time.
 7. **Docker folder**: This folder is NOT copied to the container, avoiding unnecessary duplication.
 8. **Updates**: Each time you rebuild the image, the latest version of xdevs.py and xdevs.rs will be installed from GitHub.
-9. **Rust and Cargo**: Configured to work with the www-data user. Rust projects can use xdevs.rs as a local dependency from `/opt/xdevs.rs`.
+9. **Rust and Cargo**: Configured to work with the www-data user. Rust projects declare xdevs as a crates.io dependency; the downloaded crates persist in the `cargo-registry` and `cargo-git` volumes.
 10. **Supported languages**: The image now fully supports Java, Python and Rust with their respective DEVS frameworks.
 11. **First Rust execution (⚠️ IMPORTANT)**: xdevs.rs is cloned during build but NOT compiled to avoid SSL issues. Compilation occurs automatically on the **first execution** of a Rust project inside the container (`cargo run`). Times by simulation type:
     - **Sequential**: ~2-3 minutes the first time (download xdevs + compilation)
@@ -433,11 +630,11 @@ The `code` folder is configured as a **VOLUME** in the Dockerfile, allowing bidi
 
 **Important**: During Docker image construction, the `code` folder is pre-populated with all source files (Generator.java, generator.py, processor.py, transducer.py, etc.). The container runs an initialization script that:
 
-1. **Detects** if the shared folder `/var/www/html/devsforge/code` is empty
-2. **Automatically copies** files from an internal backup if the folder is empty
+1. **Compares** the shared folder `/var/www/html/devsforge/code` with an internal backup of the image
+2. **Copies** only the missing files and folders (`cp -rn`): it never overwrites what you already have
 3. **Synchronizes** changes in real time with your host machine (`C:\devsforge\code` or `~/devsforge/code`)
 
-This ensures initial files are always available on your host machine when you mount the volume for the first time.
+So after rebuilding the image with new projects, they show up in your folder even if it already had content. `target/` directories are not included in the image (`.dockerignore`): they are built inside the container.
 
 ### What is a Bind Volume?
 
@@ -478,8 +675,8 @@ docker run -d -p 8090:80 --name devsforge-container -v ~/devsforge/code:/var/www
 
 On first execution, the container runs an initialization script that:
 
-1. Detects if the `/var/www/html/devsforge/code` folder is empty
-2. If empty, automatically copies files from an internal backup
+1. Compares the `/var/www/html/devsforge/code` folder with the internal backup of the image
+2. Copies the missing files, without overwriting existing ones
 3. Correctly adjusts permissions
 4. Starts Apache
 

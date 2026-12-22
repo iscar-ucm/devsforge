@@ -8,7 +8,7 @@ name = "gpt_rust_simulation_rt"
 path = "src/gpt_rust_simulation_rt.rs"
 
 [dependencies]
-xdevs = { git = "https://github.com/iscar-ucm/xdevs.rs", branch = "main", features = ["rt"] }
+xdevs = { version = "=0.4.0", features = ["rt"] }
 tokio = { version = "1", features = ["full"] }
 tracing = "0.1"
 tracing-subscriber = "0.3"

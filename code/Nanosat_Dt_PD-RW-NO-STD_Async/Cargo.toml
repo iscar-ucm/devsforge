@@ -1,0 +1,38 @@
+[package]
+edition = "2024"
+name = "async_pd_rw_dt_simulation"
+rust-version = "1.88"
+version = "0.1.0"
+
+[[bin]]
+name = "async_pd_rw_dt_simulation"
+path = "src/bin/async_pd_rw_dt_simulation.rs"
+
+[dependencies]
+esp-hal = { version = "~1.1.0", features = ["esp32c6", "unstable"] }
+esp-rtos = { version = "0.3.0", features = ["embassy", "esp32c6"] }
+esp-bootloader-esp-idf = { version = "0.5.0", features = ["esp32c6"] }
+embassy-executor = { version = "0.10.0" }
+embassy-time = "0.5.0"
+rtt-target = "0.6.2"
+critical-section = "1.2.0"
+static_cell = "2.1.1"
+xdevs-no-std = { version = "=0.3.0", features = ["embassy"] }
+
+# Additional dependencies
+embassy-futures = "0.1"
+embassy-sync = "0.7.2"
+nalgebra = { version = "0.34", default-features = false, features = ["libm"] }
+
+# Added by the user: BNO055 driver (imu_in_imp.rs) and libm (types.rs)
+bno055 = "=0.4.0"
+libm = "0.2"
+
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+lto = 'fat'
+opt-level = 's'

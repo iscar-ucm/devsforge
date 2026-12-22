@@ -7,18 +7,18 @@ html {
 
 body {
     margin: 0 !important;
-    padding: 2px !important; /* Reducir de 3px a 2px */
+    padding: 2px !important; /* Reduce from 3px to 2px */
     height: 100vh !important;
     box-sizing: border-box !important;
     background-color: white;
     overflow: hidden;
 }
 
-/* El contenedor principal ocupa toda la altura disponible menos el padding */
+/* The main container takes all available height minus the padding */
 .d-flex.flex-column.vh-100 {
     display: flex !important;
     flex-direction: column !important;
-    height: calc(100vh - 6px) !important; /* Menos los 6px de padding (3px arriba + 3px abajo) */
+    height: calc(100vh - 6px) !important; /* Minus the 6px of padding (3px top + 3px bottom) */
     margin: 0 !important;
     padding: 0 !important;
     overflow: hidden !important;
@@ -30,38 +30,38 @@ body {
 
 .menu-bar {
     background-color: #f8f9fa; 
-    border-radius: 6px; /* Reducir border-radius */
+    border-radius: 6px; /* Reduce border-radius */
     padding: 0px;
-    margin-bottom: 2px; /* Reducir de 5px a 2px */
+    margin-bottom: 2px; /* Reduce from 5px to 2px */
     width: 100%;
     margin-left: auto;
     margin-right: auto;
     border: 1px solid #ccc;
-    min-height: 45px; /* Establecer altura mínima más compacta */
+    min-height: 45px; /* Set a more compact minimum height */
 }
 
 .menu-container {
     display: flex;
     justify-content: center;
-    gap: 15px; /* Reducir de 20px a 15px */
+    gap: 15px; /* Reduce from 20px to 15px */
 }
 
-/* Optimizar botones del navbar para ser más compactos */
+/* Make the navbar buttons more compact */
 .navbar .btn {
-    font-size: 13px; /* Texto más pequeño */
-    padding: 4px 12px; /* Padding más compacto */
+    font-size: 13px; /* Smaller text */
+    padding: 4px 12px; /* More compact padding */
     border-radius: 4px;
 }
 
 .navbar .dropdown-menu {
-    font-size: 13px; /* Texto más pequeño en dropdowns */
+    font-size: 13px; /* Smaller text in dropdowns */
 }
 
 .navbar .dropdown-item {
-    padding: 4px 12px; /* Items de dropdown más compactos */
+    padding: 4px 12px; /* More compact dropdown items */
 }
 
-/* Hacer el navbar-brand más compacto */
+/* Make the navbar-brand more compact */
 .navbar-brand {
     padding-top: 0.25rem !important;
     padding-bottom: 0.25rem !important;
@@ -76,7 +76,7 @@ body {
     border-radius: 6px;
 }
 
-/* Estilos para el modo fullscreen */
+/* Fullscreen mode styles */
 .fullscreen-mode .menu-bar {
     transform: translateY(-100%);
     opacity: 0;
@@ -93,12 +93,12 @@ body {
     transition: all 0.4s ease;
 }
 
-/* Ajustar el contenedor principal en fullscreen */
+/* Adjust the main container in fullscreen */
 .fullscreen-mode .d-flex.flex-column.vh-100 {
-    height: 100vh !important; /* Usar toda la altura cuando no hay footer */
+    height: 100vh !important; /* Use the full height when there is no footer */
 }
 
-/* Proteger el toolbox en modo fullscreen */
+/* Protect the toolbox in fullscreen mode */
 .fullscreen-mode #toolbar_diagram {
     position: relative !important;
     width: auto !important;
@@ -107,7 +107,7 @@ body {
     padding: 0 !important;
 }
 
-/* Mini navbar flotante en modo fullscreen */
+/* Floating mini navbar in fullscreen mode */
 .mini-navbar {
     position: fixed;
     top: 8px;
@@ -120,14 +120,14 @@ body {
     backdrop-filter: blur(10px);
     box-shadow: 0 4px 12px rgba(0,0,0,0.25);
     transition: all 0.3s ease;
-    display: none; /* Oculto por defecto */
+    display: none; /* Hidden by default */
     cursor: pointer;
     visibility: hidden;
     opacity: 0;
 }
 
 .fullscreen-mode .mini-navbar {
-    display: flex !important; /* Mostrar solo en modo fullscreen */
+    display: flex !important; /* Show only in fullscreen mode */
     align-items: center;
     gap: 6px;
     visibility: visible !important;
@@ -140,7 +140,7 @@ body {
     box-shadow: 0 6px 16px rgba(0,0,0,0.3);
 }
 
-/* Animación de entrada para el mini navbar */
+/* Entry animation for the mini navbar */
 .mini-navbar {
     animation: slideInTopRight 0.4s ease when visible;
 }
@@ -156,12 +156,12 @@ body {
     }
 }
 
-/* Transiciones suaves para el layout */
+/* Smooth transitions for the layout */
 .d-flex.flex-column.vh-100 {
     transition: all 0.4s ease;
 }
 
-/* Indicador visual para el modo fullscreen */
+/* Visual indicator for fullscreen mode */
 #fullscreen-icon {
     transition: transform 0.3s ease;
 }
@@ -172,26 +172,26 @@ body {
 
 footer {
     text-align: center;
-    font-size: 12px; /* Reducir de 14px a 12px */
+    font-size: 12px; /* Reduce from 14px to 12px */
     color: #fff;
     background-color: #343a40;
-    padding: 6px; /* Reducir de 10px a 6px */
+    padding: 6px; /* Reduce from 10px to 6px */
     margin-top: auto;
     margin-bottom: 0;
-    border-radius: 6px; /* Reducir border-radius */
-    flex-shrink: 0; /* Evitar que el footer se encoja */
+    border-radius: 6px; /* Reduce border-radius */
+    flex-shrink: 0; /* Prevent the footer from shrinking */
 }
 
-/* Estilos para hacer el logo responsivo - más compacto */
+/* Responsive logo styles - more compact */
 .logo {
-    width: 35px; /* Reducir de 50px a 35px */
-    height: 35px; /* Reducir de 50px a 35px */
+    width: 35px; /* Reduce from 50px to 35px */
+    height: 35px; /* Reduce from 50px to 35px */
     object-fit: cover;
     margin-right: 5px;
 }
 
 .logo-text {
-    font-size: 18px; /* Reducir de 24px a 18px */
+    font-size: 18px; /* Reduce from 24px to 18px */
     font-weight: bold;
     line-height: 50px;
 }
@@ -207,7 +207,7 @@ footer {
     }
 }
 
-/* Layout principal de área de trabajo */
+/* Main workspace layout */
 .flex-grow-1.position-relative {
     display: flex;
     flex-direction: row;
@@ -217,7 +217,7 @@ footer {
     min-width: 0;
 }
 
-/* Toolbar a la izquierda */
+/* Toolbar on the left */
 #toolbar_diagram {
     position: relative;
     width: 60px;
@@ -233,7 +233,7 @@ footer {
     margin-right: 5px;
 }
 
-/* Contenido del toolbox (para Atomic y Coupled) */
+/* Toolbox content (for Atomic and Coupled) */
 .toolbox-content {
     display: flex;
     flex-direction: column;
@@ -253,6 +253,28 @@ footer {
     border: 1px solid #000;
 }
 
+/* Wide icons of the Coupled toolbox: use the whole toolbox width (ToolBar.SECTION_ICON_WIDTH) */
+#toolbar_diagram .toolbox-section img {
+    width: 52px;
+}
+
+/* Titled group of tools inside a toolbox (Coupled: Atomics, Handlers) */
+.toolbox-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #ccc;
+}
+
+.toolbox-section-title {
+    font-size: 9px;
+    font-weight: bold;
+    color: #555;
+}
+
 /* Canvas container */
 #canvas_container {
     position: relative;
@@ -263,7 +285,7 @@ footer {
     min-height: 0;
 }
 
-/* Toggle buttons para Atomic/Coupled */
+/* Toggle buttons for Atomic/Coupled */
 .diagram-mode-toggle {
     position: absolute;
     top: 3px;
@@ -330,7 +352,7 @@ footer {
     letter-spacing: 0.2px;
 }
 
-/* Canvas ocupa el resto */
+/* Canvas takes the rest */
 .canvas-diagram {
     position: relative;
     flex-grow: 1;
@@ -346,13 +368,13 @@ footer {
     display: block;
 }
 
-/* Mantener compatibilidad con ID existente */
+/* Keep compatibility with the existing ID */
 #canvas_diagram {
     position: relative;
     flex-grow: 1;
     width: 100%;
-    min-width: 0; /* Permite que flex funcione correctamente con scroll */
-    min-height: 0; /* Permite que flex funcione correctamente con scroll */
+    min-width: 0; /* Lets flex work correctly with scroll */
+    min-height: 0; /* Lets flex work correctly with scroll */
     background: url('../img/grid.gif') repeat;
     overflow: auto;
 }
@@ -418,31 +440,31 @@ footer {
 
 #tabs-container.container-fluid {
     position: relative !important;
-    overflow: hidden; /* Cambiar a hidden para que el scroll esté en tab-content */
+    overflow: hidden; /* Change to hidden so scrolling happens in tab-content */
     transition: height 0.1s ease;
     background: #fff;
-    border-top: none !important; /* Quitar el borde superior */
+    border-top: none !important; /* Remove the top border */
     box-shadow: 0 -2px 8px rgba(0,0,0,0.03);
-    /* Usar el mismo enfoque que el canvas - ancho completo sin márgenes manuales */
+    /* Use the same approach as the canvas - full width without manual margins */
     width: 100% !important;
     margin: 0 !important;
-    padding: 0 !important; /* Sobrescribir padding de Bootstrap container-fluid */
+    padding: 0 !important; /* Override Bootstrap container-fluid padding */
     box-sizing: border-box !important;
     min-height: 300px;
     max-height: 700px;
-    height: 400px; /* Altura inicial */
-    /* Específicamente anular el padding de container-fluid */
+    height: 400px; /* Initial height */
+    /* Specifically override the container-fluid padding */
     padding-left: 0 !important;
     padding-right: 0 !important;
     margin-left: 0 !important;
     margin-right: 0 !important;
-    margin-bottom: 3px !important; /* Reducir margen inferior de 5px a 3px */
-    /* Configurar flexbox para que tab-content pueda expandirse */
+    margin-bottom: 3px !important; /* Reduce bottom margin from 5px to 3px */
+    /* Configure flexbox so tab-content can expand */
     display: flex !important;
     flex-direction: column !important;
 }
 
-/* Manija para redimensionar */
+/* Resize handle */
 .resize-handle {
     width: 100%;
     height: 8px;
@@ -459,22 +481,22 @@ footer {
     background: #ced4da;
 }
 
-/* Reducir el tamaño de todo el contenido en las pestañas y configurar scroll */
+/* Reduce the size of all content in the tabs and configure scrolling */
 .tab-content {
     font-size: 14px;
     padding: 8px !important;
     overflow: auto !important;
-    height: calc(100% - 42px) !important; /* Altura completa menos altura exacta de las pestañas nav-tabs */
+    height: calc(100% - 42px) !important; /* Full height minus the exact height of the nav-tabs */
     width: 100% !important;
     margin: 0 !important;
     box-sizing: border-box !important;
-    /* Agregar bordes en izquierda, derecha y abajo */
+    /* Add borders on the left, right and bottom */
     border-left: 1px solid #dee2e6 !important;
     border-right: 1px solid #dee2e6 !important;
     border-bottom: 1px solid #dee2e6 !important;
-    border-top: none !important; /* Sin borde superior para que se conecte con las pestañas */
+    border-top: none !important; /* No top border so it connects with the tabs */
     border-radius: 4px;
-    flex-grow: 1 !important; /* Permite que crezca para ocupar todo el espacio disponible */
+    flex-grow: 1 !important; /* Lets it grow to fill all the available space */
 }
 
 .tab-content .form-control {
@@ -487,7 +509,7 @@ footer {
     padding: 2px 10px;
 }
 
-/* Estilos para el formulario de propiedades */
+/* Properties form styles */
 #atomic-properties-form {
     background: #f8f9fa;
     border-radius: 6px;
@@ -527,7 +549,7 @@ footer {
     font-size: 13px;
 }
 
-/* Estilos para el formulario de propiedades de Port */
+/* Port properties form styles */
 #port-properties-form {
     background: #f8f9fa;
     border-radius: 6px;
@@ -561,7 +583,7 @@ footer {
     cursor: not-allowed;
 }
 
-/* Estilos para el editor de código */
+/* Code editor styles */
 .code-declare {
     min-height: 24px;
     background: #f8f9fa;
@@ -612,25 +634,25 @@ footer {
     font-size: 12px;
 }
 
-/* Estilo específico para modal code-viewer que aprovecha todo el espacio */
+/* Specific style for the code-viewer modal that uses all the space */
 #codeViewModal .modal-body {
     padding: 1rem;
     display: flex;
     flex-direction: column;
-    min-height: 0; /* Permite que flex funcione correctamente */
-    overflow: hidden; /* Evita scroll doble */
+    min-height: 0; /* Lets flex work correctly */
+    overflow: hidden; /* Avoids double scrolling */
 }
 
 #codeViewModal .code-viewer {
     height: auto;
     min-height: 0;
     flex: 1;
-    overflow: hidden; /* CodeMirror maneja su propio scroll */
+    overflow: hidden; /* CodeMirror handles its own scrolling */
     display: flex;
     flex-direction: column;
 }
 
-/* Asegurar que CodeMirror use todo el espacio disponible */
+/* Make sure CodeMirror uses all the available space */
 #codeViewModal .code-viewer .CodeMirror,
 #codeViewSimulationModal .code-viewer .CodeMirror,
 #editImpModal .code-viewer .CodeMirror {
@@ -644,7 +666,7 @@ footer {
     min-height: 0;
 }
 
-/* Estilo específico para modal de simulación e implementación */
+/* Specific style for the simulation and implementation modal */
 #codeViewSimulationModal .modal-body,
 #editImpModal .modal-body {
     padding: 1rem;
@@ -664,7 +686,7 @@ footer {
     flex-direction: column;
 }
 
-/* Estilos para las tarjetas de código */
+/* Code card styles */
 #atomic-code-form .card-header {
     padding: 6px 12px;
     cursor: pointer;
@@ -680,7 +702,7 @@ footer {
     font-weight: 500;
 }
 
-/* Personalización de CodeMirror */
+/* CodeMirror customization */
 .cm-s-default .cm-keyword {
     color: #0000FF;
     font-weight: bold;
@@ -710,19 +732,19 @@ footer {
     color: #000000;
 }
 
-/* Estilos para modales más grandes */
+/* Larger modal styles */
 .modal-lg {
     max-width: 90vw;
 }
 
-/* Estilos para el título dinámico de la clase */
+/* Dynamic class title styles */
 #code-class-title {
     font-size: 18px;
     font-weight: bold;
     margin-bottom: 10px;
 }
 
-/* Estilos para las cabeceras colapsables */
+/* Collapsible header styles */
 .collapsible-header {
     cursor: pointer;
     user-select: none;
@@ -743,7 +765,7 @@ footer {
     margin-left: 8px;
 }
 
-/* Asegurar que CodeMirror se actualice cuando se expanda un contenedor */
+/* Make sure CodeMirror updates when a container expands */
 .collapse.show .CodeMirror {
     min-height: 60px !important;
     height: auto !important;
@@ -751,7 +773,7 @@ footer {
     
 }
 
-/* Aspecto deshabilitado para los campos de código */
+/* Disabled look for the code fields */
 .cm-disabled, .code-disabled {
     background-color: #e9ecef !important;
     color: #6c757d !important;
@@ -759,7 +781,7 @@ footer {
     opacity: 1;
 }
 
-/* Estilos para las barras de scroll - mejorar visibilidad */
+/* Scrollbar styles - improve visibility */
 #canvas_diagram::-webkit-scrollbar,
 #tabs-container::-webkit-scrollbar,
 .tab-content::-webkit-scrollbar {
@@ -787,14 +809,14 @@ footer {
     background: #a8a8a8;
 }
 
-/* Esquina donde se cruzan las barras de scroll */
+/* Corner where the scrollbars meet */
 #canvas_diagram::-webkit-scrollbar-corner,
 #tabs-container::-webkit-scrollbar-corner,
 .tab-content::-webkit-scrollbar-corner {
     background: #f1f1f1;
 }
 
-/* Animación simple para el efecto de arrastre */
+/* Simple animation for the drag effect */
 @keyframes dragPulse {
     0% {
         transform: scale(1);
@@ -802,4 +824,192 @@ footer {
     100% {
         transform: scale(1.05);
     }
+}
+
+/* ============================================================
+   AI Project Wizard Styles
+   ============================================================ */
+
+.ai-wizard-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+}
+
+.ai-chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    min-height: 80px;
+    max-height: 200px;
+}
+
+.ai-message {
+    margin-bottom: 8px;
+    display: flex;
+}
+
+.ai-message-user {
+    justify-content: flex-end;
+}
+
+.ai-message-assistant,
+.ai-message-system,
+.ai-message-error,
+.ai-message-success {
+    justify-content: flex-start;
+}
+
+.ai-bubble {
+    max-width: 85%;
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    word-wrap: break-word;
+}
+
+.ai-bubble-user {
+    background: #0d6efd;
+    color: white;
+    border-bottom-right-radius: 2px;
+}
+
+.ai-bubble-assistant {
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-bottom-left-radius: 2px;
+}
+
+.ai-bubble-system {
+    background: #e2e3e5;
+    color: #41464b;
+    font-style: italic;
+    font-size: 0.75rem;
+}
+
+.ai-bubble-error {
+    background: #f8d7da;
+    color: #842029;
+    border: 1px solid #f5c2c7;
+}
+
+.ai-bubble-success {
+    background: #d1e7dd;
+    color: #0f5132;
+    border: 1px solid #badbcc;
+}
+
+.ai-chat-input-area {
+    flex-shrink: 0;
+}
+
+.ai-chat-input-area textarea {
+    resize: vertical;
+    font-size: 0.8rem;
+    min-height: 70px;
+}
+
+.ai-typing-indicator {
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    color: #6c757d;
+}
+
+.ai-typing-indicator span {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 1px;
+    background: #6c757d;
+    border-radius: 50%;
+    animation: aiTyping 1.4s infinite;
+}
+
+.ai-typing-indicator span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.ai-typing-indicator span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes aiTyping {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-4px); }
+}
+
+.ai-preview-card {
+    background: #f0f7ff;
+    border: 1px solid #b6d4fe;
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    font-size: 0.78rem;
+}
+
+.ai-preview-card h6 {
+    font-size: 0.82rem;
+    margin-bottom: 6px;
+    color: #0a58ca;
+}
+
+.ai-preview-row {
+    margin-bottom: 2px;
+}
+
+.ai-preview-row span {
+    color: #6c757d;
+}
+
+.ai-action-buttons {
+    text-align: center;
+    padding: 4px;
+}
+
+/* AI Image Upload */
+.ai-image-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    background: #f8f9fa;
+    border-radius: 4px;
+}
+
+.ai-image-thumb {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid #dee2e6;
+}
+
+.ai-image-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ai-image-thumb .ai-image-remove {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 16px;
+    height: 16px;
+    border: none;
+    background: #dc3545;
+    color: white;
+    border-radius: 50%;
+    font-size: 10px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
 }

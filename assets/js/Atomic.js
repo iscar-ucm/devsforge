@@ -3,7 +3,7 @@ import { Port } from "./Port.js";
 export class Atomic {
     // Static Attributes
     static type = 'Atomic';
-    static codeLanguage = ['Java', 'Python', 'Rust'];
+    static codeLanguage = ['Java', 'Python', 'Rust', 'Rust No-Std'];
     static codeParts = [
         'libraries',
         'attributes',
@@ -25,12 +25,17 @@ export class Atomic {
 
     // Constants
     static PORT_SPACING = 25; // Increased for better separation
-    static PORT_MARGIN = 15;  // Aumentado ligeramente
-    static PORT_WIDTH = 30;   // Ancho de puertos
-    static PORT_HEIGHT = 15;  // Alto de puertos
-    static DEFAULT_HEIGHT = 80; // Aumentado para acomodar mejor 2 puertos (era 60)
-    static DEFAULT_WIDTH = 130; // Ancho predeterminado
-    static PORTS_PER_SIDE = 2;  // Cantidad de puertos antes de crecer
+    static PORT_MARGIN = 15;  // Slightly increased
+    static PORT_WIDTH = 30;   // Port width
+    static PORT_HEIGHT = 15;  // Port height
+    static DEFAULT_HEIGHT = 80; // Increased to fit 2 ports better (was 60)
+    static DEFAULT_WIDTH = 130; // Default width
+    static PORTS_PER_SIDE = 2;  // Number of ports before the vertex grows
+
+    // Doc comments, comments and attributes must not be turned into `pub` fields
+    static #isRustNonFieldLine(trimmedLine) {
+        return trimmedLine.startsWith('//') || trimmedLine.startsWith('#[') || trimmedLine.startsWith('#!');
+    }
 
     // Private Attributes
     #graph = null;
@@ -84,7 +89,7 @@ export class Atomic {
 
     #codeGenerated = '';
 
-    // Callbacks para eventos de puertos (para AtomicInstance)
+    // Port event callbacks (for AtomicInstance)
     #onPortAddedCallbacks = [];
     #onPortRemovedCallbacks = [];
     #onPortChangedCallbacks = [];
@@ -113,15 +118,17 @@ export class Atomic {
         this.#vertex.geometry.alternateBounds = new mxRectangle(0, 0, Atomic.DEFAULT_WIDTH, Atomic.DEFAULT_HEIGHT);
         this.#graph.setCellStyles(mxConstants.STYLE_PERIMETER, mxPerimeter.RectanglePerimeter, [this.#vertex]);
         
-        // Solo agregar el sufijo del ID si es un nuevo modelo (cuando id es null)
+        // Only append the ID suffix for a new model (when id is null)
         if (id === null) {
             this.setName(name + '_' + this.#vertex.getId());
         } else {
-            this.setName(name); // Usar el nombre original sin modificar
+            this.setName(name); // Use the original name unmodified
         }
 
         // Set deltext method declaration according to language
-        this.#code['deltext'].declare = this.#codeLanguage === 'Python' ? 'e' : 'double e';
+        this.#code['deltext'].declare = this.#codeLanguage === 'Python' ? 'e' : 
+            (this.#codeLanguage === 'Rust No-Std') ? 'e: f64' :
+            (this.#codeLanguage === 'Rust') ? 'e: f64' : 'double e';
         
         // Update method bodies according to language (also done in setName)
         this.#updateMethodBodies();
@@ -239,7 +246,7 @@ export class Atomic {
         try {
             model.beginUpdate();
 
-            // Guardar referencia antes de eliminar para notificar
+            // Keep a reference before removing, to notify afterwards
             const portToNotify = port;
             
             // Remove the port
@@ -272,7 +279,7 @@ export class Atomic {
         try {
             model.beginUpdate();
 
-            // Guardar referencia antes de eliminar para notificar
+            // Keep a reference before removing, to notify afterwards
             const portToNotify = port;
             
             // Remove the port
@@ -304,13 +311,13 @@ export class Atomic {
         const maxPortCount = Math.max(this.#inPorts.length, this.#outPorts.length);
         
         // Calculate the appropriate height based on port count
-        // Asegurar espacio para todos los puertos con espaciado uniforme
+        // Ensure room for all ports with uniform spacing
         const requiredHeight = (maxPortCount === 0) 
             ? Atomic.DEFAULT_HEIGHT 
-            : Atomic.PORT_MARGIN * 2 + // Margen superior e inferior
-              (maxPortCount * Atomic.PORT_SPACING); // Espacio uniforme para cada puerto
+            : Atomic.PORT_MARGIN * 2 + // Top and bottom margin
+              (maxPortCount * Atomic.PORT_SPACING); // Uniform space for each port
         
-        // Determinar nueva altura (al menos la altura predeterminada)
+        // Determine the new height (at least the default height)
         const newHeight = Math.max(requiredHeight, Atomic.DEFAULT_HEIGHT);
         
         // Only update geometry if the height needs to change
@@ -381,12 +388,22 @@ export class Atomic {
         const modelSnakeCase = this.#convertClassNameToSnakeCase(this.#name);
         
         if (this.#codeLanguage === 'Python') {
-            // Sintaxis Python
+            // Python syntax
             this.#code['deltint'].body = `self.${modelSnakeCase}_imp.deltint(self)`;
             this.#code['deltext'].body = `self.${modelSnakeCase}_imp.deltext(e, self)`;
             this.#code['lambda'].body = `self.${modelSnakeCase}_imp.lambdaf(self)`;
+        } else if (this.#codeLanguage === 'Rust') {
+            // Rust syntax
+            this.#code['deltint'].body = `// deltint implementation for Rust\n${modelSnakeCase}_imp::delta_int(self);`;
+            this.#code['deltext'].body = `// deltext implementation for Rust\n${modelSnakeCase}_imp::delta_ext(self, e);`;
+            this.#code['lambda'].body = `// lambda implementation for Rust\n${modelSnakeCase}_imp::lambda(self);`;
+        } else if (this.#codeLanguage === 'Rust No-Std') {
+            // Rust No-Std syntax (xdevs-no-std with the component! macro)
+            this.#code['deltint'].body = `${modelSnakeCase}_imp::delta_int(state);`;
+            this.#code['deltext'].body = `${modelSnakeCase}_imp::delta_ext(state, x, e);`;
+            this.#code['lambda'].body = `${modelSnakeCase}_imp::lambda(state, output);`;
         } else {
-            // Sintaxis Java
+            // Java syntax
             const modelLowerCamel = this.#toLowerCamelCase(this.#name);
             this.#code['deltint'].body = `this.${modelLowerCamel}Imp.deltint(this);`;
             this.#code['deltext'].body = `this.${modelLowerCamel}Imp.deltext(e, this);`;
@@ -430,10 +447,10 @@ export class Atomic {
     }
 
     /**
-     * Obtiene un atributo específico del código para una parte determinada
-     * @param {string} part - Parte del código (attributes, constructor, initialize, etc.)
-     * @param {string} attribute - El atributo a obtener (type, declare, body)
-     * @returns {*} El valor del atributo solicitado o null si no existe
+     * Gets a specific code attribute for a given part
+     * @param {string} part - Code part (attributes, constructor, initialize, etc.)
+     * @param {string} attribute - The attribute to get (type, declare, body)
+     * @returns {*} The requested attribute value, or null if it does not exist
      */
     getCode(part, attribute) {
         // Verify that part exists in code
@@ -442,58 +459,58 @@ export class Atomic {
             return null;
         }
         
-        // Verificar que el atributo existe para esa parte
+        // Verify that the attribute exists for that part
         if (attribute === 'type' || attribute === 'declare' || attribute === 'body') {
-            // No todas las partes tienen el atributo 'declare', verificar primero
+            // Not every part has the 'declare' attribute, check first
             if (attribute === 'declare' && this.#code[part][attribute] === undefined) {
-                console.warn(`El atributo 'declare' no está definido para la parte '${part}'`);
+                console.warn(`Attribute 'declare' is not defined for part '${part}'`);
                 return '';
             }
             
             return this.#code[part][attribute];
         } else {
-            console.warn(`Atributo '${attribute}' no válido. Usar 'type', 'declare' o 'body'`);
+            console.warn(`Invalid attribute '${attribute}'. Use 'type', 'declare' or 'body'`);
             return null;
         }
     }
 
     /**
-     * Establece un atributo específico del código para una parte determinada
-     * @param {string} part - Parte del código (attributes, constructor, initialize, etc.)
-     * @param {string} attribute - El atributo a establecer (type, declare, body)
-     * @param {*} value - El valor a asignar
-     * @returns {boolean} True si se actualizó correctamente, false en caso contrario
+     * Sets a specific code attribute for a given part
+     * @param {string} part - Code part (attributes, constructor, initialize, etc.)
+     * @param {string} attribute - The attribute to set (type, declare, body)
+     * @param {*} value - The value to assign
+     * @returns {boolean} True if updated successfully, false otherwise
      */
     setCode(part, attribute, value) {
         // Verify that part exists in code
         if (!this.#code[part]) {
-            console.warn(`La parte '${part}' no existe en el código`);
+            console.warn(`Part '${part}' does not exist in the code`);
             return false;
         }
         
         // Verify that attribute is valid and can be modified
         if (attribute === 'type' || attribute === 'declare' || attribute === 'body') {
-            // Verificar reglas adicionales para cada atributo
+            // Check additional rules for each attribute
             if (attribute === 'type') {
                 // Verify that type is valid
                 const validTypes = Object.values(Atomic.typeCode);
                 if (!validTypes.includes(value)) {
-                    console.warn(`Tipo de código '${value}' no válido`);
+                    console.warn(`Invalid code type '${value}'`);
                     return false;
                 }
             }
             
-            // No todas las partes tienen el atributo 'declare', verificar primero
+            // Not every part has the 'declare' attribute, check first
             if (attribute === 'declare' && this.#code[part][attribute] === undefined) {
-                console.warn(`El atributo 'declare' no está definido para la parte '${part}'`);
+                console.warn(`Attribute 'declare' is not defined for part '${part}'`);
                 return false;
             }
             
-            // Actualizar el valor
+            // Update the value
             this.#code[part][attribute] = value;
             return true;
         } else {
-            console.warn(`Atributo '${attribute}' no válido. Usar 'type', 'declare' o 'body'`);
+            console.warn(`Invalid attribute '${attribute}'. Use 'type', 'declare' or 'body'`);
             return false;
         }
     }
@@ -517,6 +534,8 @@ export class Atomic {
             // Update method declarations according to language
             if (value === 'Python') {
                 this.#code['deltext'].declare = 'e';
+            } else if (value === 'Rust No-Std') {
+                this.#code['deltext'].declare = 'e: f64';
             } else if (value === 'Rust') {
                 this.#code['deltext'].declare = 'e: f64';
             } else {
@@ -539,6 +558,8 @@ export class Atomic {
             return this.#generatePythonCode();
         } else if (this.#codeLanguage === 'Rust') {
             return this.#generateRustCode();
+        } else if (this.#codeLanguage === 'Rust No-Std') {
+            return this.#generateRustNoStdCode();
         }
         // By default, generate Java code
         return this.#generateJavaCode();
@@ -547,7 +568,7 @@ export class Atomic {
     #generateJavaCode() {
         let code = '';
 
-        // Generar comentario Javadoc para agregar antes de la clase
+        // Generate the Javadoc comment to add before the class
         let javadocComment = '';
         if(this.#description && this.#description.trim() !== '') {
             javadocComment = `/**\n`;
@@ -577,14 +598,14 @@ export class Atomic {
         // Add implementation attribute
         code += `\tprotected ${this.#name}Imp ${this.#toLowerCamelCase(this.#name)}Imp = new ${this.#name}Imp();\n`;
         
-        // Agregar lista de puertos IN
+        // Add the IN port list
         if (this.#inPorts.length > 0) {
             for (const port of this.#inPorts) {
                 code += `\tprotected Port<${port.getDataType()}> ${port.getName()} = new Port<>("${port.getName()}");\n`;
             }
         }
 
-        // Agregar lista de puertos OUT
+        // Add the OUT port list
         if (this.#outPorts.length > 0) {
             for (const port of this.#outPorts) {
                 code += `\tprotected Port<${port.getDataType()}> ${port.getName()} = new Port<>("${port.getName()}");\n`;
@@ -604,7 +625,7 @@ export class Atomic {
             }
         }
         
-        // Agregar constructor
+        // Add the constructor
         code += `\n`;
         code += `\tpublic ${this.#name}(String name`;
         if (this.#code.constructor.declare) {
@@ -613,15 +634,15 @@ export class Atomic {
             code += ')';
         }
         code += `{\n`;
-        // Agregar cuerpo del constructor
+        // Add the constructor body
         code += `\t\tsuper(name);\n`;
-        // Agregar lista de puertos IN
+        // Add the IN port list
         if (this.#inPorts.length > 0) {
             for (const port of this.#inPorts) {
                 code += `\t\tsuper.addInPort(${port.getName()});\n`;
             }
         }
-        // Agregar lista de puertos OUT
+        // Add the OUT port list
         if (this.#outPorts.length > 0) {
             for (const port of this.#outPorts) {
                 code += `\t\tsuper.addOutPort(${port.getName()});\n`;
@@ -711,7 +732,7 @@ export class Atomic {
         code += `\n`;
         code += `class ${this.#name}(Atomic):\n`;
         
-        // Agregar docstring de la clase
+        // Add the class docstring
         code += classDocstring;
         
         // Add additional attributes
@@ -727,7 +748,7 @@ export class Atomic {
             }
         }
         
-        // Agregar constructor
+        // Add the constructor
         code += `\n`;
         code += `    def __init__(self, name: str`;
 
@@ -753,7 +774,7 @@ export class Atomic {
             
             code += `\n`;
             
-            // Agregar puertos a la clase
+            // Add ports to the class
             for (const port of this.#inPorts) {
                 code += `        self.add_in_port(self.${port.getName()})\n`;
             }
@@ -842,7 +863,7 @@ export class Atomic {
             code += `\n`;
         }
 
-        // Imports principales
+        // Main imports
         code += `use xdevs::modeling::{Atomic, Component, InPort, OutPort};\n`;
         code += `use crate::${modelSnakeCase}_imp;\n`;
         
@@ -864,7 +885,7 @@ export class Atomic {
                 if (line.trim() !== '') {
                     // If the line already starts with 'pub', do not add it again
                     const trimmedLine = line.trim();
-                    if (trimmedLine.startsWith('pub ')) {
+                    if (trimmedLine.startsWith('pub ') || Atomic.#isRustNonFieldLine(trimmedLine)) {
                         code += `    ${line}\n`;
                     } else {
                         code += `    pub ${line}\n`;
@@ -985,6 +1006,145 @@ export class Atomic {
         return code;
     }
 
+    #generateRustNoStdCode() {
+        let code = '';
+        const modelSnakeCase = this.#convertClassNameToSnakeCase(this.#name);
+
+        // Generate description comment if it exists
+        if (this.#description && this.#description.trim() !== '') {
+            code += `//! ${this.#name}\n`;
+            code += `//!\n`;
+            const descLines = this.#description.split('\n');
+            descLines.forEach(line => {
+                code += `//! ${line}\n`;
+            });
+            code += `\n`;
+        }
+
+        // Add custom libraries
+        if (this.#code.libraries.declare) {
+            code += this.#code.libraries.declare + `\n`;
+        }
+        
+        code += `\n`;
+        
+        // Include imp module via #[path] (self-contained inside the model file)
+        code += `#[path = "${modelSnakeCase}_imp.rs"]\n`;
+        code += `mod ${modelSnakeCase}_imp;\n\n`;
+
+        // State struct (separate from the component macro)
+        code += `pub struct ${this.#name}State {\n`;
+
+        // Add additional attributes (state fields)
+        if (this.#code.attributes.declare) {
+            const lines = this.#code.attributes.declare.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') {
+                    const trimmedLine = line.trim();
+                    if (trimmedLine.startsWith('pub ') || Atomic.#isRustNonFieldLine(trimmedLine)) {
+                        code += `    ${trimmedLine}\n`;
+                    } else {
+                        code += `    pub ${trimmedLine}\n`;
+                    }
+                } else {
+                    code += '\n';
+                }
+            }
+        }
+        
+        code += `}\n\n`;
+
+        // Attribute implementation: only emitted when the user fills the Body,
+        // so previously created models keep generating the same code.
+        const stateBody = this.#code.constructor.body || '';
+        if (stateBody.trim() !== '') {
+            code += `impl ${this.#name}State {\n`;
+            const bodyLines = stateBody.split('\n');
+            for (const line of bodyLines) {
+                code += line.trim() !== '' ? `    ${line}\n` : `\n`;
+            }
+            code += `}\n\n`;
+        }
+
+        // Component macro declaration
+        code += `xdevs::component!(\n`;
+        code += `    ident = ${this.#name},\n`;
+        
+        // Add IN ports
+        if (this.#inPorts.length > 0) {
+            code += `    input = {\n`;
+            for (const port of this.#inPorts) {
+                code += `        ${port.getName()}<${port.getDataType()}>,\n`;
+            }
+            code += `    },\n`;
+        }
+
+        // Add OUT ports
+        if (this.#outPorts.length > 0) {
+            code += `    output = {\n`;
+            for (const port of this.#outPorts) {
+                code += `        ${port.getName()}<${port.getDataType()}>,\n`;
+            }
+            code += `    },\n`;
+        }
+
+        code += `    state = ${this.#name}State,\n`;
+        code += `);\n\n`;
+
+        // Atomic trait implementation
+        code += `impl xdevs::Atomic for ${this.#name} {\n`;
+        
+        // delta_int method
+        code += `    fn delta_int(state: &mut Self::State) {\n`;
+        if (this.#code.deltint.body && this.#code.deltint.body.trim() !== '') {
+            const lines = this.#code.deltint.body.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') {
+                    code += `        ${line}\n`;
+                }
+            }
+        } else {
+            code += `        ${modelSnakeCase}_imp::delta_int(state);\n`;
+        }
+        code += `    }\n\n`;
+        
+        // delta_ext method
+        code += `    fn delta_ext(state: &mut Self::State, e: f64, x: &Self::Input) {\n`;
+        if (this.#code.deltext.body && this.#code.deltext.body.trim() !== '') {
+            const lines = this.#code.deltext.body.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') {
+                    code += `        ${line}\n`;
+                }
+            }
+        } else {
+            code += `        ${modelSnakeCase}_imp::delta_ext(state, x, e);\n`;
+        }
+        code += `    }\n\n`;
+
+        // lambda method
+        code += `    fn lambda(state: &Self::State, output: &mut Self::Output) {\n`;
+        if (this.#code.lambda.body && this.#code.lambda.body.trim() !== '') {
+            const lines = this.#code.lambda.body.split('\n');
+            for (const line of lines) {
+                if (line.trim() !== '') {
+                    code += `        ${line}\n`;
+                }
+            }
+        } else {
+            code += `        ${modelSnakeCase}_imp::lambda(state, output);\n`;
+        }
+        code += `    }\n\n`;
+
+        // ta method
+        code += `    fn ta(state: &Self::State) -> f64 {\n`;
+        code += `        state.sigma\n`;
+        code += `    }\n`;
+        code += `}\n`;
+
+        return code;
+    }
+
     setVertex(vertex) {
         this.#vertex = vertex;
         vertex.atomicObject = this;
@@ -997,12 +1157,12 @@ export class Atomic {
         this.#reorganizePorts(this.#outPorts);
     }
 
-    // ==================== Eventos de Puertos para AtomicInstance ====================
+    // ==================== Port Events for AtomicInstance ====================
 
     /**
-     * Registra un callback que se ejecuta cuando se agrega un puerto
-     * @param {Function} callback - Función (port, portType) => void
-     * @returns {Function} Función para desuscribirse
+     * Registers a callback that runs when a port is added
+     * @param {Function} callback - Function (port, portType) => void
+     * @returns {Function} Function to unsubscribe
      */
     onPortAdded(callback) {
         this.#onPortAddedCallbacks.push(callback);
@@ -1015,9 +1175,9 @@ export class Atomic {
     }
 
     /**
-     * Registra un callback que se ejecuta cuando se elimina un puerto
-     * @param {Function} callback - Función (port, portType) => void
-     * @returns {Function} Función para desuscribirse
+     * Registers a callback that runs when a port is removed
+     * @param {Function} callback - Function (port, portType) => void
+     * @returns {Function} Function to unsubscribe
      */
     onPortRemoved(callback) {
         this.#onPortRemovedCallbacks.push(callback);
@@ -1030,9 +1190,9 @@ export class Atomic {
     }
 
     /**
-     * Registra un callback que se ejecuta cuando cambia un puerto
-     * @param {Function} callback - Función (port) => void
-     * @returns {Function} Función para desuscribirse
+     * Registers a callback that runs when a port changes
+     * @param {Function} callback - Function (port) => void
+     * @returns {Function} Function to unsubscribe
      */
     onPortChanged(callback) {
         this.#onPortChangedCallbacks.push(callback);
@@ -1045,9 +1205,9 @@ export class Atomic {
     }
 
     /**
-     * Registra un callback que se ejecuta cuando cambia el tamaño
-     * @param {Function} callback - Función (width, height) => void
-     * @returns {Function} Función para desuscribirse
+     * Registers a callback that runs when the size changes
+     * @param {Function} callback - Function (width, height) => void
+     * @returns {Function} Function to unsubscribe
      */
     onSizeChanged(callback) {
         this.#onSizeChangedCallbacks.push(callback);
@@ -1060,7 +1220,7 @@ export class Atomic {
     }
 
     /**
-     * Notifica que se agregó un puerto (llamar desde addInPort/addOutPort)
+     * Notifies that a port was added (call from addInPort/addOutPort)
      * @private
      */
     #notifyPortAdded(port, portType) {
@@ -1068,7 +1228,7 @@ export class Atomic {
     }
 
     /**
-     * Notifica que se eliminó un puerto (llamar desde removeInPort/removeOutPort)
+     * Notifies that a port was removed (call from removeInPort/removeOutPort)
      * @private
      */
     #notifyPortRemoved(port, portType) {
@@ -1076,9 +1236,9 @@ export class Atomic {
     }
 
     /**
-     * Convierte PascalCase/camelCase a snake_case para nombres de archivos Python
-     * @param {string} className - Nombre de la clase en PascalCase
-     * @returns {string} Nombre en snake_case
+     * Converts PascalCase/camelCase to snake_case for Python file names
+     * @param {string} className - Class name in PascalCase
+     * @returns {string} Name in snake_case
      * @private
      */
     #convertClassNameToSnakeCase(className) {
@@ -1086,9 +1246,9 @@ export class Atomic {
     }
 
     /**
-     * Convierte PascalCase a lowerCamelCase para nombres de atributos Java
-     * @param {string} className - Nombre de la clase en PascalCase
-     * @returns {string} Nombre en lowerCamelCase
+     * Converts PascalCase to lowerCamelCase for Java attribute names
+     * @param {string} className - Class name in PascalCase
+     * @returns {string} Name in lowerCamelCase
      * @private
      */
     #toLowerCamelCase(className) {
@@ -1096,15 +1256,15 @@ export class Atomic {
     }
 
     /**
-     * Notifica que cambió un puerto
-     * @param {Port} port - Puerto que cambió
+     * Notifies that a port changed
+     * @param {Port} port - Port that changed
      */
     notifyPortChanged(port) {
         this.#onPortChangedCallbacks.forEach(callback => callback(port));
     }
 
     /**
-     * Notifica que cambió el tamaño
+     * Notifies that the size changed
      * @private
      */
     #notifySizeChanged() {

@@ -1,0 +1,25 @@
+[package]
+edition = "2024"
+name = "pd_rw_dt_host_simulation"
+rust-version = "1.88"
+version = "0.1.0"
+
+[[bin]]
+name = "pd_rw_dt_host_simulation"
+path = "src/bin/pd_rw_dt_host_simulation.rs"
+
+[dependencies]
+xdevs-no-std = { version = "=0.3.0", features = ["std"] }
+
+# Additional dependencies from model libraries
+libm = "0.2"
+nalgebra = { version = "0.34", default-features = false, features = ["libm"] }
+
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+lto = 'fat'
+opt-level = 's'

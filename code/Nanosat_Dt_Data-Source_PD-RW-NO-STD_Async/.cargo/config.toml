@@ -1,0 +1,11 @@
+[target.riscv32imac-unknown-none-elf]
+runner = "probe-rs run --chip=esp32c6 --preverify --no-location"
+
+[env]
+
+[build]
+rustflags = ["-C", "force-frame-pointers"]
+target = "riscv32imac-unknown-none-elf"
+
+[unstable]
+build-std = ["core"]

@@ -1,0 +1,100 @@
+# ============================================================================
+# DevsForge - Docker Compose (all-in-one)
+# This file is used internally by the run_devsforge* scripts.
+# Do NOT run docker-compose manually; use the provided scripts instead.
+# ============================================================================
+
+services:
+  # ----------------------------------------------------------
+  # DevsForge Web Application (PHP/Apache + build tools)
+  # ----------------------------------------------------------
+  devsforge-web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: devsforge-container
+    ports:
+      - "${DOCKER_PORT:-8090}:80"
+    volumes:
+      # Only the cache subdirectories are mounted: mounting /var/www/.cargo whole would
+      # hide the config.toml that the image regenerates on every rebuild.
+      - cargo-registry:/var/www/.cargo/registry
+      - cargo-git:/var/www/.cargo/git
+      - espressif-sdk:/var/www/.espressif
+      - ${HOST_CODE_PATH:-../code}:/var/www/html/devsforge/code
+      - ${HOST_BIN_PATH:-../bin}:/var/www/html/devsforge/bin
+      - /dev/bus/usb:/dev/bus/usb
+    environment:
+      - AI_SERVICE_URL=http://ai-orchestrator:8100
+      - DOCKER_CONTAINER=true
+      - ESP32_PORT=${ESP32_PORT:-/dev/ttyACM0}
+      # `sparse` avoids cloning the whole crates.io index; set to `git` if a proxy
+      # only allows the git transport
+      - CARGO_REGISTRIES_CRATES_IO_PROTOCOL=${CARGO_REGISTRY_PROTOCOL:-sparse}
+    privileged: true
+    depends_on:
+      ai-orchestrator:
+        condition: service_started
+    networks:
+      - devsforge-net
+    restart: unless-stopped
+
+  # ----------------------------------------------------------
+  # AI Orchestrator (FastAPI + LangGraph)
+  # ----------------------------------------------------------
+  ai-orchestrator:
+    build:
+      context: ../ai_service
+      dockerfile: Dockerfile
+    container_name: devsforge-ai
+    ports:
+      - "${AI_PORT:-8100}:8100"
+    volumes:
+      - ${HOST_CODE_PATH:-../code}:/app/code
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3:8b}
+      - OLLAMA_VISION_MODEL=${OLLAMA_VISION_MODEL:-gemma4:12b}
+      - OLLAMA_TIMEOUT=${OLLAMA_TIMEOUT:-900}
+      - CODE_OUTPUT_PATH=/app/code
+      - AI_SERVICE_HOST=0.0.0.0
+      - AI_SERVICE_PORT=8100
+    depends_on:
+      ollama:
+        condition: service_started
+    networks:
+      - devsforge-net
+    restart: unless-stopped
+
+  # ----------------------------------------------------------
+  # Ollama (Local LLM Server)
+  # ----------------------------------------------------------
+  ollama:
+    image: ollama/ollama:latest
+    container_name: devsforge-ollama
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    networks:
+      - devsforge-net
+    restart: unless-stopped
+    # NVIDIA GPU: add docker-compose.gpu.yml (the run_devsforge scripts do it automatically when a GPU is detected)
+
+volumes:
+  ollama-models:
+    driver: local
+  # Survive the `docker compose down` that the run scripts perform, so dependencies
+  # are not downloaded again on every start
+  cargo-registry:
+    driver: local
+  cargo-git:
+    driver: local
+  espressif-sdk:
+    driver: local
+
+networks:
+  devsforge-net:
+    driver: bridge

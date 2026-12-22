@@ -11,7 +11,7 @@ export class Diagram {
     #description = 'Description';
     #connectable = true;
     #atomicMap = new Map();
-    #instanceMap = new Map(); // Mapa de AtomicInstance para modo Coupled
+    #instanceMap = new Map(); // Map of AtomicInstance for Coupled mode
     #codeEditors = {};
     #onAtomicAddedCallbacks = [];
     #onAtomicRemovedCallbacks = [];
@@ -21,11 +21,12 @@ export class Diagram {
     #tooltipElement = null; // DOM element for error tooltip
     #selectedEdgeWithTooltip = null; // Currently selected edge
     #tooltipShownForCurrentEdge = false; // If the tooltip has already been shown for the current selection
+    #coupledInterface = null; // External interface of the root coupled model (Coupled diagram only)
     #projectData = {
         fileName: 'Undefined',
         codeFolder: '',
         description: ''
-    }; // Datos del proyecto
+    }; // Project data
 
     constructor(container, attrDiagram = {}) {
         if (!mxClient.isBrowserSupported()) {
@@ -40,7 +41,7 @@ export class Diagram {
             this.#title = attrDiagram.title || this.#title;
             this.#description = attrDiagram.description || this.#description;
             this.#connectable = attrDiagram.connectable !== undefined ? attrDiagram.connectable : true;
-            // Agregar referencia a este Diagram en el graph para que AtomicInstance pueda acceder
+            // Add a reference to this Diagram in the graph so AtomicInstance can access it
             this.#graph.diagram = this;
             this.#init();
         }
@@ -55,6 +56,7 @@ export class Diagram {
         this.#graph.isCellEditable = function(cell) {
             return !(cell.atomicObject instanceof Atomic || cell.portObject instanceof Port);
         };
+        this.#configurePortLabels();
         this.#graph.popupMenuHandler = new mxPopupMenuHandler(this.#graph);
         mxEvent.disableContextMenu(this.#container);
         this.#setupContextMenu();
@@ -65,6 +67,39 @@ export class Diagram {
         this.#graph.setConstrainChildren(true);
         this.#graph.setAllowDanglingEdges(false);
         this.#setupProjectForm();
+        document.addEventListener('code-language-change', e => this.#applyCodeLanguage(e.detail.language));
+    }
+
+    // One language per project: the Project, Code and Run combos all dispatch `code-language-change`
+    #applyCodeLanguage(language) {
+        this.#atomicMap.forEach(atomic => {
+            if (atomic.getCodeLanguage() !== language) atomic.setCodeLanguage(language);
+        });
+        const codeLanguageSelect = document.getElementById('code-language');
+        if (codeLanguageSelect) codeLanguageSelect.value = language;
+        const selected = this.getSelectedAtomic();
+        if (selected) {
+            this.#updateLanguageSpecificLabels(language);
+            this.#updateSpecificMethodEditors(selected);
+        }
+    }
+
+    // Display only: the model, the XML and the generated code keep the full port names
+    #configurePortLabels() {
+        const graph = this.#graph;
+        const oldGetLabel = graph.getLabel;
+        graph.getLabel = function(cell) {
+            if (cell && cell.portObject instanceof Port) return Port.shortName(cell.portObject.getName());
+            return oldGetLabel.apply(this, arguments);
+        };
+
+        graph.setTooltips(true);
+        graph.getTooltipForCell = function(cell) {
+            if (cell && cell.portObject instanceof Port) {
+                return `${cell.portObject.getName()} : ${cell.portObject.getDataType()}`;
+            }
+            return null;
+        };
     }
 
     #setupProjectForm() {
@@ -76,7 +111,7 @@ export class Diagram {
             const codeFolder = document.getElementById('project-code-folder').value.trim();
             const description = document.getElementById('project-description').value;
             
-            // Si hay un valor en Code Folder, crear la carpeta
+            // If there is a Code Folder value, create the folder
             if (codeFolder) {
                 try {
                     const response = await fetch('structure_create_folder', {
@@ -92,7 +127,7 @@ export class Diagram {
                         return;
                     }
                     
-                    // Mostrar mensaje informativo sobre la carpeta
+                    // Show an informational message about the folder
                     const folderMsg = data.exists 
                         ? `Folder "${data.path}" already exists.` 
                         : `Folder "${data.path}" created successfully.`;
@@ -134,17 +169,17 @@ export class Diagram {
         if (cells && cells.length > 0) {
             const cell = cells[0];
             if (cell.isEdge && cell.isEdge()) {
-                // Si es una arista diferente a la anterior, resetear estado
+                // If it is a different edge than the previous one, reset state
                 if (this.#selectedEdgeWithTooltip !== cell) {
                     this.#selectedEdgeWithTooltip = cell;
                     this.#tooltipShownForCurrentEdge = false;
-                    // Ocultar tooltip si estaba visible
+                    // Hide the tooltip if it was visible
                     if (this.#tooltipElement) {
                         this.#tooltipElement.style.display = 'none';
                     }
                 }
             } else {
-                // No es arista, resetear estado completamente
+                // Not an edge, fully reset state
                 if (this.#selectedEdgeWithTooltip !== null) {
                     this.#selectedEdgeWithTooltip = null;
                     this.#tooltipShownForCurrentEdge = false;
@@ -165,11 +200,15 @@ export class Diagram {
         }
 
         if (!cells || cells.length === 0) {
+            this.#coupledInterface?.handleSelection(null);
             this.#showDefaultView();
             return;
         }
 
         const cell = cells[0];
+        if (this.#coupledInterface?.handleSelection(cell)) {
+            return;
+        }
         if (cell.atomicObject instanceof Atomic) {
             this.#showAtomicView(cell.atomicObject);
         }
@@ -177,7 +216,7 @@ export class Diagram {
             this.#showInstanceView(cell.atomicInstanceObject);
         }
         else if (cell.portObject instanceof Port) {
-            // Verificar si el puerto pertenece a una instancia
+            // Check whether the port belongs to an instance
             const parentCell = cell.getParent();
             if (parentCell && parentCell.atomicInstanceObject instanceof AtomicInstance) {
                 this.#showInstancePortView(cell.portObject, parentCell.atomicInstanceObject);
@@ -206,14 +245,14 @@ export class Diagram {
     }
 
     #showAtomicView(atomic) {
-        // Mostrar/ocultar formularios
+        // Show/hide forms
         document.getElementById('atomic-default-content').style.display = 'none';
         document.getElementById('atomic-properties-form').style.display = 'block';
         document.getElementById('port-properties-form').style.display = 'none';
         document.getElementById('code-default-content').style.display = 'none';
         document.getElementById('atomic-code-form').style.display = 'block';
 
-        // Configurar campos del formulario
+        // Set up form fields
         const atomicNameInput = document.getElementById('atomic-name');
         const atomicDescInput = document.getElementById('atomic-description');
         
@@ -223,7 +262,7 @@ export class Diagram {
         document.getElementById('code-class-title').textContent = 'Class ' + atomic.getName();
         document.getElementById('code-language').value = atomic.getCodeLanguage();
 
-        // Configurar botones del formulario atomic
+        // Set up the atomic form buttons
         document.getElementById('atomic-save').onclick = () => {
             const newName = atomicNameInput.value.trim();
             
@@ -273,14 +312,10 @@ export class Diagram {
             confirmModal.show();
         };
         
-        // Configurar selector de lenguaje
+        // Set up the language selector (the language is per project: it applies to all atomics)
         document.getElementById('code-language').onchange = () => {
             const language = document.getElementById('code-language').value;
-            atomic.setCodeLanguage(language);
-            this.#updateLanguageSpecificLabels(language);
-            
-            // Update the code editors with the new language
-            this.#updateSpecificMethodEditors(atomic);
+            document.dispatchEvent(new CustomEvent('code-language-change', { detail: { language } }));
         };
 
         // Configure View Code button
@@ -296,20 +331,20 @@ export class Diagram {
     }
 
     #showPortView(port) {
-        // Mostrar/ocultar formularios
+        // Show/hide forms
         document.getElementById('atomic-default-content').style.display = 'none';
         document.getElementById('atomic-properties-form').style.display = 'none';
         document.getElementById('port-properties-form').style.display = 'block';
         document.getElementById('code-default-content').style.display = 'block';
         document.getElementById('atomic-code-form').style.display = 'none';
 
-        // Obtener el nombre del Atomic padre
+        // Get the parent Atomic name
         const parentCell = port.getVertex().getParent();
         const atomicName = (parentCell && parentCell.atomicObject instanceof Atomic) 
             ? parentCell.atomicObject.getName() 
             : '';
 
-        // Configurar campos del formulario
+        // Set up form fields
         const portNameInput = document.getElementById('port-name');
         const portDataTypeInput = document.getElementById('port-data-type');
         const portDescInput = document.getElementById('port-description');
@@ -320,7 +355,7 @@ export class Diagram {
         portDataTypeInput.value = port.getDataType();
         portDescInput.value = port.getDescription();
         
-        // Limpiar validaciones previas
+        // Clear previous validations
         portNameInput.classList.remove('is-invalid');
         portDataTypeInput.classList.remove('is-invalid');
 
@@ -329,7 +364,7 @@ export class Diagram {
             const newName = portNameInput.value.trim();
             const newDataType = portDataTypeInput.value.trim();
             
-            // Validar campos obligatorios
+            // Validate required fields
             let isValid = true;
             
             if (!newName) {
@@ -392,19 +427,19 @@ export class Diagram {
     }
 
     /**
-     * Muestra la vista de propiedades de una AtomicInstance
-     * @param {AtomicInstance} instance - La instancia a mostrar
+     * Shows the properties view of an AtomicInstance
+     * @param {AtomicInstance} instance - The instance to show
      * @private
      */
     #showInstanceView(instance) {
-        // Ocultar formularios de Atomic
+        // Hide Atomic forms
         document.getElementById('atomic-default-content').style.display = 'none';
         document.getElementById('atomic-properties-form').style.display = 'none';
         document.getElementById('port-properties-form').style.display = 'none';
         document.getElementById('code-default-content').style.display = 'block';
         document.getElementById('atomic-code-form').style.display = 'none';
 
-        // Mostrar formulario de Instance
+        // Show the Instance form
         const instanceDefault = document.getElementById('instance-default-content');
         const instanceForm = document.getElementById('instance-properties-form');
         const instancePortForm = document.getElementById('instance-port-properties-form');
@@ -413,7 +448,7 @@ export class Diagram {
         if (instanceForm) instanceForm.style.display = 'block';
         if (instancePortForm) instancePortForm.style.display = 'none';
 
-        // Configurar campos del formulario
+        // Set up form fields
         const instanceNameInput = document.getElementById('instance-name');
         const instanceDescInput = document.getElementById('instance-description');
         
@@ -421,17 +456,17 @@ export class Diagram {
         document.getElementById('instance-model').value = instance.getAtomicModel().getName();
         instanceDescInput.value = instance.getDescription();
         
-        // Limpiar validaciones previas
+        // Clear previous validations
         instanceNameInput.classList.remove('is-invalid');
 
-        // Mostrar lista de puertos
+        // Show the port list
         this.#renderInstancePortsList(instance);
 
-        // Configurar botones
+        // Set up buttons
         document.getElementById('instance-save').onclick = () => {
             const newName = instanceNameInput.value.trim();
             
-            // Validar campo obligatorio
+            // Validate required field
             if (!newName) {
                 instanceNameInput.classList.add('is-invalid');
                 instanceNameInput.focus();
@@ -478,7 +513,7 @@ export class Diagram {
     }
 
     /**
-     * Renderiza la lista de puertos de una instancia
+     * Renders the port list of an instance
      * @param {AtomicInstance} instance
      * @private
      */
@@ -521,27 +556,27 @@ export class Diagram {
             });
         }
 
-        // Si no hay puertos
+        // If there are no ports
         if (inPorts.length === 0 && outPorts.length === 0) {
             container.innerHTML = '<span class="text-muted small">No ports defined</span>';
         }
     }
 
     /**
-     * Muestra la vista de propiedades de un puerto de instancia (solo lectura)
-     * @param {Port} port - El puerto a mostrar
-     * @param {AtomicInstance} instance - La instancia padre
+     * Shows the properties view of an instance port (read-only)
+     * @param {Port} port - The port to show
+     * @param {AtomicInstance} instance - The parent instance
      * @private
      */
     #showInstancePortView(port, instance) {
-        // Ocultar formularios de Atomic
+        // Hide Atomic forms
         document.getElementById('atomic-default-content').style.display = 'none';
         document.getElementById('atomic-properties-form').style.display = 'none';
         document.getElementById('port-properties-form').style.display = 'none';
         document.getElementById('code-default-content').style.display = 'block';
         document.getElementById('atomic-code-form').style.display = 'none';
 
-        // Mostrar formulario de puerto de Instance
+        // Show the Instance port form
         const instanceDefault = document.getElementById('instance-default-content');
         const instanceForm = document.getElementById('instance-properties-form');
         const instancePortForm = document.getElementById('instance-port-properties-form');
@@ -550,8 +585,8 @@ export class Diagram {
         if (instanceForm) instanceForm.style.display = 'none';
         if (instancePortForm) instancePortForm.style.display = 'block';
 
-        // Configurar campos del formulario (solo lectura)
-        // Mostrar "Atomic Model -> Instance Name"
+        // Set up form fields (read-only)
+        // Show "Atomic Model -> Instance Name"
         const atomicModelName = instance.getAtomicModel().getName();
         const instanceName = instance.getName();
         document.getElementById('instance-port-atomic-instance').value = `${atomicModelName} -> ${instanceName}`;
@@ -560,7 +595,7 @@ export class Diagram {
         document.getElementById('instance-port-data-type').value = port.getDataType();
         document.getElementById('instance-port-description').value = port.getDescription();
 
-        // Verificar si hay errores de tipo de dato en las conexiones de este puerto
+        // Check for data type errors in the connections of this port
         const edges = this.#graph.getEdges(port.getVertex());
         const errorAlert = document.getElementById('instance-port-datatype-error-alert');
         const errorMessage = document.getElementById('instance-port-error-message');
@@ -586,7 +621,7 @@ export class Diagram {
                         let otherPort = null;
                         let otherInstance = null;
                         
-                        // Determinar cual es el otro puerto (no el actual)
+                        // Determine which is the other port (not the current one)
                         if (sourcePort === port) {
                             otherPort = targetPort;
                             otherInstance = targetParent.atomicInstanceObject || targetParent.atomicObject;
@@ -657,6 +692,25 @@ self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.deltext(e, self)
                                 codeContent = `# lambdaf implementation for Python
 self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.lambdaf(self)`;
                             }
+                        } else if (language === 'Rust') {
+                            if (part === 'deltint') {
+                                codeContent = `// deltint implementation for Rust
+${this.#convertClassNameToSnakeCase(atomic.getName())}_imp::delta_int(self);`;
+                            } else if (part === 'deltext') {
+                                codeContent = `// deltext implementation for Rust
+${this.#convertClassNameToSnakeCase(atomic.getName())}_imp::delta_ext(self, e);`;
+                            } else if (part === 'lambda') {
+                                codeContent = `// lambda implementation for Rust
+${this.#convertClassNameToSnakeCase(atomic.getName())}_imp::lambda(self);`;
+                            }
+                        } else if (language === 'Rust No-Std') {
+                            if (part === 'deltint') {
+                                codeContent = `${this.#convertClassNameToSnakeCase(atomic.getName())}_imp::delta_int(state);`;
+                            } else if (part === 'deltext') {
+                                codeContent = `${this.#convertClassNameToSnakeCase(atomic.getName())}_imp::delta_ext(state, x, e);`;
+                            } else if (part === 'lambda') {
+                                codeContent = `${this.#convertClassNameToSnakeCase(atomic.getName())}_imp::lambda(state, output);`;
+                            }
                         } else {
                             if (part === 'deltint') {
                                 codeContent = `// deltint implementation for Java
@@ -701,6 +755,25 @@ self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.deltext(e, self)
                         codeContent = `# lambdaf implementation for Python
 self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.lambdaf(self)`;
                     }
+                } else if (language === 'Rust') {
+                    if (method === 'deltint') {
+                        codeContent = `// deltint implementation for Rust
+${this.#convertClassNameToSnakeCase(atomic.getName())}_imp::delta_int(self);`;
+                    } else if (method === 'deltext') {
+                        codeContent = `// deltext implementation for Rust
+${this.#convertClassNameToSnakeCase(atomic.getName())}_imp::delta_ext(self, e);`;
+                    } else if (method === 'lambda') {
+                        codeContent = `// lambda implementation for Rust
+${this.#convertClassNameToSnakeCase(atomic.getName())}_imp::lambda(self);`;
+                    }
+                } else if (language === 'Rust No-Std') {
+                    if (method === 'deltint') {
+                        codeContent = `${this.#convertClassNameToSnakeCase(atomic.getName())}_imp::delta_int(state);`;
+                    } else if (method === 'deltext') {
+                        codeContent = `${this.#convertClassNameToSnakeCase(atomic.getName())}_imp::delta_ext(state, x, e);`;
+                    } else if (method === 'lambda') {
+                        codeContent = `${this.#convertClassNameToSnakeCase(atomic.getName())}_imp::lambda(state, output);`;
+                    }
                 } else {
                     if (method === 'deltint') {
                         codeContent = `// deltint implementation for Java
@@ -726,7 +799,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         // Determine editor mode according to language
         let mode = 'text/x-java'; // Default Java
         if (language === 'Python') mode = 'python';
-        else if (language === 'Rust') mode = 'rust';
+        else if (language === 'Rust' || language === 'Rust No-Std') mode = 'rust';
         
         if (this.#codeEditors[elementId]) {
             this.#codeEditors[elementId].setValue(value);
@@ -756,7 +829,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                 lineWrapping: false, // Disable line wrapping to allow horizontal scroll
                 theme: 'default',
                 readOnly: readOnly,
-                scrollbarStyle: 'native' // Asegurar que se muestren las barras de desplazamiento nativas
+                scrollbarStyle: 'native' // Make sure the native scrollbars are shown
             });
             if (readOnly) {
                 this.#codeEditors[elementId].getWrapperElement().classList.add('cm-disabled');
@@ -804,9 +877,23 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         const viewCodeBtn = document.getElementById('code-view');
         const initializeCard = document.getElementById('initialize-card');
         const exitCard = document.getElementById('exit-card');
+        const constructorHeader = document.querySelector('[data-bs-target="#constructor-content"] h6');
+
+        // In Rust No-Std the box builds the state struct instead of a class constructor
+        if (constructorHeader) {
+            constructorHeader.textContent = (language === 'Rust No-Std') ? 'Attribute implementation' : 'Constructor';
+        }
+
+        // Rust No-Std only uses the Body, so its Declare box is disabled
+        const constructorDeclareEditor = this.#codeEditors['constructor-declare'];
+        if (constructorDeclareEditor) {
+            const declareDisabled = (language === 'Rust No-Std');
+            constructorDeclareEditor.setOption('readOnly', declareDisabled);
+            constructorDeclareEditor.getWrapperElement().classList.toggle('cm-disabled', declareDisabled);
+        }
         
         // Show/hide initialize and exit cards according to language
-        if (language === 'Rust') {
+        if (language === 'Rust' || language === 'Rust No-Std') {
             if (initializeCard) initializeCard.style.display = 'none';
             if (exitCard) exitCard.style.display = 'none';
         } else {
@@ -827,26 +914,26 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             // Update method content for Python
             const atomic = this.getSelectedAtomic();
             if (atomic) {
-                // Actualizar el campo declare de deltext para Python
+                // Update the declare field of deltext for Python
                 if (this.#codeEditors['deltext-declare']) {
                     this.#codeEditors['deltext-declare'].setValue('e');
                 }
                 
-                // Actualizar deltint para Python
+                // Update deltint for Python
                 if (this.#codeEditors['deltint-body']) {
                     const pythonDeltint = `# deltint implementation for Python
 self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.deltint(self)`;
                     this.#codeEditors['deltint-body'].setValue(pythonDeltint);
                 }
                 
-                // Actualizar deltext para Python
+                // Update deltext for Python
                 if (this.#codeEditors['deltext-body']) {
                     const pythonDeltext = `# deltext implementation for Python
 self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.deltext(e, self)`;
                     this.#codeEditors['deltext-body'].setValue(pythonDeltext);
                 }
                 
-                // Actualizar lambda para Python
+                // Update lambda for Python
                 if (this.#codeEditors['lambda-body']) {
                     const pythonLambda = `# lambdaf implementation for Python
 self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.lambdaf(self)`;
@@ -866,30 +953,66 @@ self.${this.#convertClassNameToSnakeCase(atomic.getName())}_imp.lambdaf(self)`;
             // Update method content for Rust
             const atomicRust = this.getSelectedAtomic();
             if (atomicRust) {
-                // Actualizar el campo declare de deltext para Rust
+                // Update the declare field of deltext for Rust
                 if (this.#codeEditors['deltext-declare']) {
                     this.#codeEditors['deltext-declare'].setValue('e: f64');
                 }
                 
-                // Actualizar deltint para Rust
+                // Update deltint for Rust
                 if (this.#codeEditors['deltint-body']) {
                     const rustDeltint = `// deltint implementation for Rust
 ${this.#convertClassNameToSnakeCase(atomicRust.getName())}_imp::delta_int(self);`;
                     this.#codeEditors['deltint-body'].setValue(rustDeltint);
                 }
                 
-                // Actualizar deltext para Rust
+                // Update deltext for Rust
                 if (this.#codeEditors['deltext-body']) {
                     const rustDeltext = `// deltext implementation for Rust
 ${this.#convertClassNameToSnakeCase(atomicRust.getName())}_imp::delta_ext(self, e);`;
                     this.#codeEditors['deltext-body'].setValue(rustDeltext);
                 }
                 
-                // Actualizar lambda para Rust
+                // Update lambda for Rust
                 if (this.#codeEditors['lambda-body']) {
                     const rustLambda = `// lambda implementation for Rust
 ${this.#convertClassNameToSnakeCase(atomicRust.getName())}_imp::lambda(self);`;
                     this.#codeEditors['lambda-body'].setValue(rustLambda);
+                }
+            }
+        } else if (language === 'Rust No-Std') {
+            if (lambdaHeader) lambdaHeader.textContent = 'Method lambda';
+            if (generateImpBtn) generateImpBtn.textContent = 'Generate new rust no-std implementation file';
+            if (generateImpDeltextBtn) generateImpDeltextBtn.textContent = 'Generate new rust no-std implementation file';
+            if (generateImpLambdaBtn) generateImpLambdaBtn.textContent = 'Generate new rust no-std implementation file';
+            if (editImpBtn) editImpBtn.textContent = 'Edit current rust no-std implementation file';
+            if (editImpDeltextBtn) editImpDeltextBtn.textContent = 'Edit current rust no-std implementation file';
+            if (editImpLambdaBtn) editImpLambdaBtn.textContent = 'Edit current rust no-std implementation file';
+            if (viewCodeBtn) viewCodeBtn.textContent = 'View Rust No-Std Code';
+            
+            // Update method content for Rust No-Std
+            const atomicNoStd = this.getSelectedAtomic();
+            if (atomicNoStd) {
+                // Update the declare field of deltext for Rust No-Std
+                if (this.#codeEditors['deltext-declare']) {
+                    this.#codeEditors['deltext-declare'].setValue('e: f64');
+                }
+                
+                // Update deltint for Rust No-Std
+                if (this.#codeEditors['deltint-body']) {
+                    const noStdDeltint = `${this.#convertClassNameToSnakeCase(atomicNoStd.getName())}_imp::delta_int(state);`;
+                    this.#codeEditors['deltint-body'].setValue(noStdDeltint);
+                }
+                
+                // Update deltext for Rust No-Std
+                if (this.#codeEditors['deltext-body']) {
+                    const noStdDeltext = `${this.#convertClassNameToSnakeCase(atomicNoStd.getName())}_imp::delta_ext(state, x, e);`;
+                    this.#codeEditors['deltext-body'].setValue(noStdDeltext);
+                }
+                
+                // Update lambda for Rust No-Std
+                if (this.#codeEditors['lambda-body']) {
+                    const noStdLambda = `${this.#convertClassNameToSnakeCase(atomicNoStd.getName())}_imp::lambda(state, output);`;
+                    this.#codeEditors['lambda-body'].setValue(noStdLambda);
                 }
             }
         } else {
@@ -905,26 +1028,26 @@ ${this.#convertClassNameToSnakeCase(atomicRust.getName())}_imp::lambda(self);`;
             // Update method content for Java
             const atomic = this.getSelectedAtomic();
             if (atomic) {
-                // Actualizar el campo declare de deltext para Java
+                // Update the declare field of deltext for Java
                 if (this.#codeEditors['deltext-declare']) {
                     this.#codeEditors['deltext-declare'].setValue('double e');
                 }
                 
-                // Actualizar deltint para Java
+                // Update deltint for Java
                 if (this.#codeEditors['deltint-body']) {
                     const javaDeltint = `// deltint implementation for Java
 this.${this.#toLowerCamelCase(atomic.getName())}Imp.deltint(this);`;
                     this.#codeEditors['deltint-body'].setValue(javaDeltint);
                 }
                 
-                // Actualizar deltext para Java
+                // Update deltext for Java
                 if (this.#codeEditors['deltext-body']) {
                     const javaDeltext = `// deltext implementation for Java
 this.${this.#toLowerCamelCase(atomic.getName())}Imp.deltext(e, this);`;
                     this.#codeEditors['deltext-body'].setValue(javaDeltext);
                 }
                 
-                // Actualizar lambda para Java
+                // Update lambda for Java
                 if (this.#codeEditors['lambda-body']) {
                     const javaLambda = `// lambda implementation for Java
 this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
@@ -933,11 +1056,11 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             }
         }
         
-        // Actualizar el modo de CodeMirror para todos los editores
+        // Update the CodeMirror mode for all editors
         for (const editorId in this.#codeEditors) {
             let mode = 'text/x-java'; // Default Java
             if (language === 'Python') mode = 'python';
-            else if (language === 'Rust') mode = 'rust';
+            else if (language === 'Rust' || language === 'Rust No-Std') mode = 'rust';
             
             this.#codeEditors[editorId].setOption('mode', mode);
             this.#codeEditors[editorId].setOption('lineWrapping', false); // Ensure horizontal scroll is enabled
@@ -976,7 +1099,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         // Determine editor mode according to language
         let editorMode = 'text/x-java'; // Default Java
         if (language === 'Python') editorMode = 'python';
-        else if (language === 'Rust') editorMode = 'rust';
+        else if (language === 'Rust' || language === 'Rust No-Std') editorMode = 'rust';
         
         const codeViewer = CodeMirror(viewerElement, {
             value: generatedCode,
@@ -1013,6 +1136,10 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             fileExtension = '.rs';
             fileName = this.#convertClassNameToSnakeCase(atomic.getName());
             baseTitle = 'Generated Rust Code';
+        } else if (language === 'Rust No-Std') {
+            fileExtension = '.rs';
+            fileName = this.#convertClassNameToSnakeCase(atomic.getName());
+            baseTitle = 'Generated Rust No-Std Code';
         }
         
         fileName = `${fileName}${fileExtension}`;
@@ -1023,7 +1150,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         // Configure the copy button
         const copyBtn = document.getElementById('copyCodeViewBtn');
         if (copyBtn) {
-            // Remover listener anterior si existe
+            // Remove the previous listener if it exists
             copyBtn.replaceWith(copyBtn.cloneNode(true));
             const newCopyBtn = document.getElementById('copyCodeViewBtn');
             
@@ -1046,7 +1173,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             };
         }
             
-        // Asegurar que el editor se refresque cuando el modal se muestre
+        // Make sure the editor refreshes when the modal is shown
         document.getElementById('codeViewModal').addEventListener('shown.bs.modal', function() {
             codeViewer.refresh();
         }, { once: true });
@@ -1083,7 +1210,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         const requiredWidth = Math.max(bounds.x + bounds.width + margin, 1);
         const requiredHeight = Math.max(bounds.y + bounds.height + margin, 1);
         
-        // Solo crear/actualizar sizer si realmente se necesita scroll
+        // Only create/update the sizer if scrolling is really needed
         if (requiredWidth > containerWidth || requiredHeight > containerHeight) {
             let sizer = graph.container.querySelector('.graph-sizer');
             if (!sizer) {
@@ -1097,7 +1224,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             sizer.style.width = requiredWidth + 'px';
             sizer.style.height = requiredHeight + 'px';
         } else {
-            // Si el contenido cabe, remover el sizer para que no haya scrolls
+            // If the content fits, remove the sizer so there are no scrollbars
             const sizer = graph.container.querySelector('.graph-sizer');
             if (sizer) {
                 sizer.remove();
@@ -1126,7 +1253,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         }
         
         const graph = this.#graph;
-        const self = this; // Referencia a 'this' para usar en callbacks
+        const self = this; // Reference to 'this' for use in callbacks
         graph.connectionHandler.isValidTarget = function(cell) {
             return cell && cell.portObject instanceof Port;
         };
@@ -1177,7 +1304,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             for (let i = 0; i < cells.length; i++) {
                 const cell = cells[i];
                 if (cell.isEdge()) {
-                    // Validar tipos de datos de puertos y actualizar estilo de la arista
+                    // Validate port data types and update the edge style
                     self.#validateAndUpdateEdgeStyle(cell);
                 }
             }
@@ -1185,8 +1312,8 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Configura el cursor del mouse para mostrar "pointer" al pasar sobre puertos
-     * y tooltips para aristas con errores de tipo de dato
+     * Sets up the mouse cursor to show "pointer" when hovering over ports
+     * and tooltips for edges with data type errors
      * @private
      */
     #configurePortCursor() {
@@ -1194,7 +1321,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         const container = this.#container;
         const self = this;
         
-        // Crear elemento tooltip para aristas con error
+        // Create the tooltip element for edges with errors
         let tooltip = document.createElement('div');
         tooltip.id = 'edge-error-tooltip';
         tooltip.style.cssText = `
@@ -1237,7 +1364,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         };
         tooltip.appendChild(closeButton);
         
-        // Contenedor para el mensaje
+        // Container for the message
         let messageContainer = document.createElement('div');
         messageContainer.id = 'edge-error-message';
         tooltip.appendChild(messageContainer);
@@ -1245,19 +1372,19 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         document.body.appendChild(tooltip);
         this.#tooltipElement = tooltip;
         
-        // Agregar listener de mouse para cambiar el cursor y mostrar tooltips al hacer click
+        // Add a mouse listener to change the cursor and show tooltips on click
         graph.addMouseListener({
             mouseDown: function(sender, me) {
                 const cell = me.getCell();
                 
-                // Si se hace click en una arista seleccionada con error
+                // If a selected edge with an error is clicked
                 if (cell && cell.isEdge && cell.isEdge()) {
                     const errorInfo = self.#getEdgeDataTypeError(cell);
                     
                     if (errorInfo) {
-                        // Verificar si es la celda actualmente seleccionada y si no se ha mostrado el tooltip
+                        // Check whether it is the currently selected cell and the tooltip has not been shown yet
                         if (self.#selectedEdgeWithTooltip === cell && !self.#tooltipShownForCurrentEdge) {
-                            // Primera vez que se hace click en esta arista seleccionada
+                            // First click on this selected edge
                             messageContainer.innerHTML = `<strong>⚠ Port Data Type Mismatch</strong><br>${errorInfo}`;
                             tooltip.style.display = 'block';
                             
@@ -1266,7 +1393,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                             tooltip.style.left = (me.getEvent().clientX + 10) + 'px';
                             tooltip.style.top = (me.getEvent().clientY + 10) + 'px';
                             
-                            // Marcar que el tooltip ya fue mostrado
+                            // Mark the tooltip as already shown
                             self.#tooltipShownForCurrentEdge = true;
                         }
                     }
@@ -1277,7 +1404,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                 if (cell && cell.portObject instanceof Port) {
                     container.style.cursor = 'pointer';
                 } else if (cell && cell.isEdge && cell.isEdge()) {
-                    // Verificar si la arista tiene error de tipo de dato
+                    // Check whether the edge has a data type error
                     const errorInfo = self.#getEdgeDataTypeError(cell);
                     if (errorInfo) {
                         container.style.cursor = 'help';
@@ -1293,9 +1420,9 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Valida si los tipos de datos de los puertos conectados por una arista coinciden
-     * @param {mxCell} edge - La arista a validar
-     * @returns {boolean} true si los tipos coinciden o si no se puede validar, false si no coinciden
+     * Validates whether the data types of the ports connected by an edge match
+     * @param {mxCell} edge - The edge to validate
+     * @returns {boolean} true if the types match or cannot be validated, false if they do not match
      * @private
      */
     #validateEdgeDataTypes(edge) {
@@ -1320,9 +1447,9 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Obtiene información del error de tipo de dato de una arista
-     * @param {mxCell} edge - La arista a verificar
-     * @returns {string|null} Mensaje de error o null si no hay error
+     * Gets the data type error information of an edge
+     * @param {mxCell} edge - The edge to check
+     * @returns {string|null} Error message or null if there is no error
      * @private
      */
     #getEdgeDataTypeError(edge) {
@@ -1338,7 +1465,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         const targetDataType = target.portObject.getDataType();
         
         if (sourceDataType && targetDataType && sourceDataType !== targetDataType) {
-            // Determinar cual es OUT y cual es IN para el mensaje
+            // Determine which is OUT and which is IN for the message
             const sourcePort = source.portObject;
             const targetPort = target.portObject;
             const sourceParent = source.getParent();
@@ -1378,8 +1505,8 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Actualiza el estilo de una arista según si hay error de tipo de dato
-     * @param {mxCell} edge - La arista a actualizar
+     * Updates the style of an edge depending on whether there is a data type error
+     * @param {mxCell} edge - The edge to update
      * @private
      */
     #validateAndUpdateEdgeStyle(edge) {
@@ -1391,16 +1518,16 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         model.beginUpdate();
         try {
             if (hasError) {
-                // Cambiar color a rojo oscuro
+                // Change the color to dark red
                 this.#graph.setCellStyles(mxConstants.STYLE_STROKECOLOR, '#CC0000', [edge]);
                 this.#graph.setCellStyles(mxConstants.STYLE_STROKEWIDTH, '3', [edge]);
-                // Marcar la arista como con error
+                // Mark the edge as having an error
                 edge.setAttribute('dataTypeError', 'true');
             } else {
-                // Restaurar color por defecto (negro)
+                // Restore the default color (black)
                 this.#graph.setCellStyles(mxConstants.STYLE_STROKECOLOR, '#333333', [edge]);
                 this.#graph.setCellStyles(mxConstants.STYLE_STROKEWIDTH, '2', [edge]);
-                // Quitar marca de error
+                // Remove the error mark
                 edge.setAttribute('dataTypeError', 'false');
             }
         } finally {
@@ -1409,9 +1536,9 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Revalida todas las aristas conectadas a un puerto
-     * Se llama cuando se actualiza el tipo de dato de un puerto
-     * @param {Port} port - El puerto cuyo tipo de dato cambió
+     * Revalidates all edges connected to a port
+     * Called when the data type of a port is updated
+     * @param {Port} port - The port whose data type changed
      * @private
      */
     #revalidatePortEdges(port) {
@@ -1429,6 +1556,10 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
         const self = this;
         this.#graph.popupMenuHandler.factoryMethod = function(menu, cell, evt) {
             if (!cell) return false;
+
+            if (self.#coupledInterface?.buildContextMenu(menu, cell)) {
+                return true;
+            }
 
             // Menu for Atomic (Atomic mode)
             if (cell.atomicObject instanceof Atomic) {
@@ -1469,7 +1600,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                 const portObj = cell.portObject;
                 const parentCell = cell.getParent();
 
-                // Puertos de Atomic (pueden ser eliminados)
+                // Atomic ports (can be removed)
                 if (parentCell && parentCell.atomicObject instanceof Atomic) {
                     const atomic = parentCell.atomicObject;
                     const portType = portObj.getPortType();
@@ -1485,12 +1616,12 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                     return true;
                 }
 
-                // Puertos de AtomicInstance (solo lectura - no se pueden eliminar)
+                // AtomicInstance ports (read-only - cannot be removed)
                 if (parentCell && parentCell.atomicInstanceObject instanceof AtomicInstance) {
                     // Do not show delete option, only info
                     menu.addSeparator();
                     menu.addItem('Port Info (read-only)', null, function() {
-                        // Seleccionar el puerto para mostrar sus propiedades
+                        // Select the port to show its properties
                         self.#graph.setSelectionCell(cell);
                     });
                     menu.addSeparator();
@@ -1550,31 +1681,31 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Obtiene todos los modelos atómicos del diagrama
-     * @returns {Array<Atomic>} Array con todos los objetos Atomic
+     * Gets all atomic models of the diagram
+     * @returns {Array<Atomic>} Array with all Atomic objects
      */
     getAllAtomics() {
         return Array.from(this.#atomicMap.values());
     }
 
     /**
-     * Revalida las aristas conectadas a un puerto (método público)
-     * Se llama cuando se actualiza el tipo de dato de un puerto desde instancias
-     * @param {Port} port - El puerto cuyo tipo de dato cambió
+     * Revalidates the edges connected to a port (public method)
+     * Called when the data type of a port is updated from instances
+     * @param {Port} port - The port whose data type changed
      */
     revalidatePortEdges(port) {
         this.#revalidatePortEdges(port);
     }
 
     /**
-     * Revalida todas las aristas del grafo acoplado
-     * Se llama después de cargar un modelo XML para asegurar que los estilos reflejen el estado actual
+     * Revalidates all edges of the coupled graph
+     * Called after loading an XML model so the styles reflect the current state
      */
     revalidateAllEdges() {
         const model = this.#graph.getModel();
         const root = model.getRoot();
         
-        // Recorrer todas las celdas para encontrar aristas
+        // Iterate over all cells to find edges
         for (let i = 0; i < model.getChildCount(root); i++) {
             const layer = model.getChildAt(root, i);
             for (let j = 0; j < model.getChildCount(layer); j++) {
@@ -1587,9 +1718,9 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Registra un callback para cuando se agrega un atómico
-     * @param {Function} callback - Función a ejecutar (recibe el atomic agregado)
-     * @returns {Function} Función para desregistrar el callback
+     * Registers a callback for when an atomic is added
+     * @param {Function} callback - Function to run (receives the added atomic)
+     * @returns {Function} Function to unregister the callback
      */
     onAtomicAdded(callback) {
         if (typeof callback === 'function') {
@@ -1605,9 +1736,9 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Registra un callback para cuando se elimina un atómico
-     * @param {Function} callback - Función a ejecutar (recibe el atomic eliminado)
-     * @returns {Function} Función para desregistrar el callback
+     * Registers a callback for when an atomic is removed
+     * @param {Function} callback - Function to run (receives the removed atomic)
+     * @returns {Function} Function to unregister the callback
      */
     onAtomicRemoved(callback) {
         if (typeof callback === 'function') {
@@ -1623,7 +1754,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Notifica a los callbacks que se agregó un atómico
+     * Notifies the callbacks that an atomic was added
      * @private
      */
     #notifyAtomicAdded(atomic) {
@@ -1637,7 +1768,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Notifica a los callbacks que se eliminó un atómico
+     * Notifies the callbacks that an atomic was removed
      * @private
      */
     #notifyAtomicRemoved(atomic) {
@@ -1651,7 +1782,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Notifica a los callbacks que se renombró un atómico
+     * Notifies the callbacks that an atomic was renamed
      * @private
      */
     #notifyAtomicRenamed(oldName, newName, atomic) {
@@ -1665,9 +1796,9 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Registra un callback para cuando se renombra un atómico
-     * @param {Function} callback - Función a ejecutar (recibe oldName, newName, atomic)
-     * @returns {Function} Función para desregistrar el callback
+     * Registers a callback for when an atomic is renamed
+     * @param {Function} callback - Function to run (receives oldName, newName, atomic)
+     * @returns {Function} Function to unregister the callback
      */
     onAtomicRenamed(callback) {
         if (typeof callback === 'function') {
@@ -1685,8 +1816,8 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     // ==================== Methods for AtomicInstance (Coupled mode) ====================
 
     /**
-     * Registra una instancia de AtomicInstance en el diagrama
-     * @param {AtomicInstance} instance - La instancia a registrar
+     * Registers an AtomicInstance in the diagram
+     * @param {AtomicInstance} instance - The instance to register
      */
     registerAtomicInstance(instance) {
         if (instance && instance.getVertex()) {
@@ -1697,8 +1828,8 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Obtiene una AtomicInstance por su ID
-     * @param {string} id - ID del vértice
+     * Gets an AtomicInstance by its ID
+     * @param {string} id - Vertex ID
      * @returns {AtomicInstance|undefined}
      */
     getInstanceById(id) {
@@ -1706,7 +1837,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Obtiene todas las instancias del diagrama
+     * Gets all instances of the diagram
      * @returns {Array<AtomicInstance>}
      */
     getAllInstances() {
@@ -1714,9 +1845,9 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Elimina una AtomicInstance del diagrama
-     * @param {AtomicInstance} instance - La instancia a eliminar
-     * @returns {boolean} True si se eliminó exitosamente
+     * Removes an AtomicInstance from the diagram
+     * @param {AtomicInstance} instance - The instance to remove
+     * @returns {boolean} True if removed successfully
      */
     removeAtomicInstance(instance) {
         if (!instance) return false;
@@ -1733,7 +1864,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             instance.remove();
             this.#instanceMap.delete(vertex.getId());
 
-            // Notificar a los listeners
+            // Notify the listeners
             this.#notifyInstanceRemoved(instance);
 
         } finally {
@@ -1744,8 +1875,8 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Obtiene todas las instancias de un modelo Atomic específico
-     * @param {Atomic} atomicModel - El modelo Atomic
+     * Gets all instances of a specific Atomic model
+     * @param {Atomic} atomicModel - The Atomic model
      * @returns {Array<AtomicInstance>}
      */
     getInstancesByAtomicModel(atomicModel) {
@@ -1755,9 +1886,9 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Registra un callback para cuando se agrega una instancia
-     * @param {Function} callback - Función a ejecutar
-     * @returns {Function} Función para desregistrar
+     * Registers a callback for when an instance is added
+     * @param {Function} callback - Function to run
+     * @returns {Function} Function to unregister
      */
     onInstanceAdded(callback) {
         if (typeof callback === 'function') {
@@ -1773,9 +1904,9 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Registra un callback para cuando se elimina una instancia
-     * @param {Function} callback - Función a ejecutar
-     * @returns {Function} Función para desregistrar
+     * Registers a callback for when an instance is removed
+     * @param {Function} callback - Function to run
+     * @returns {Function} Function to unregister
      */
     onInstanceRemoved(callback) {
         if (typeof callback === 'function') {
@@ -1791,7 +1922,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Notifica que se agregó una instancia
+     * Notifies that an instance was added
      * @private
      */
     #notifyInstanceAdded(instance) {
@@ -1805,7 +1936,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Notifica que se eliminó una instancia
+     * Notifies that an instance was removed
      * @private
      */
     #notifyInstanceRemoved(instance) {
@@ -1819,7 +1950,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
     }
 
     /**
-     * Obtiene la AtomicInstance seleccionada actualmente
+     * Gets the currently selected AtomicInstance
      * @returns {AtomicInstance|null}
      */
     getSelectedInstance() {
@@ -1834,6 +1965,12 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
 
     getContainer() {
         return this.#container;
+    }
+    getCoupledInterface() {
+        return this.#coupledInterface;
+    }
+    setCoupledInterface(value) {
+        this.#coupledInterface = value;
     }
     setContainer(value) {
         this.#container = value;
@@ -1992,20 +2129,22 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
             
             // Clear the instances map (Coupled mode)
             this.#instanceMap.clear();
+
+            this.#coupledInterface?.reset();
             
             // Clear code editors
             for (let editorId in this.#codeEditors) {
                 this.#codeEditors[editorId].setValue('');
             }
             
-            // Resetear datos del proyecto
+            // Reset project data
             this.#projectData = {
                 fileName: 'Undefined',
                 codeFolder: '',
                 description: ''
             };
             
-            // Actualizar formulario del proyecto
+            // Update the project form
             const codeFolderInput = document.getElementById('project-code-folder');
             const descriptionInput = document.getElementById('project-description');
             if (codeFolderInput) {
@@ -2015,7 +2154,7 @@ this.${this.#toLowerCamelCase(atomic.getName())}Imp.lambda(this);`;
                 descriptionInput.value = '';
             }
             
-            // Mostrar la vista por defecto
+            // Show the default view
             this.#showDefaultView();
             
         } finally {

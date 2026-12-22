@@ -5,6 +5,7 @@ import { CodeGenerator } from "./CodeGenerator.js";
 import { FileSimulation } from "./FileSimulation.js";
 import { RunSimulation } from "./RunSimulation.js";
 import { FullscreenToggle } from "./FullscreenToggle.js";
+import { AiProjectWizard } from "./AiProjectWizard.js";
 
 export class Application {
     // Private Attributes
@@ -16,6 +17,7 @@ export class Application {
     #runSimulation = null;
     #currentFileName = null;
     #fullscreenToggle = null;
+    #aiWizard = null;
 
     // Constructor
     constructor(idCanvas, idToolbar, typeToolbar, attrDiagram, attrToolbar) {
@@ -49,6 +51,9 @@ export class Application {
         
         // Initialize fullscreen toggle
         this.#fullscreenToggle = new FullscreenToggle();
+        
+        // Initialize AI Project Wizard
+        this.#aiWizard = new AiProjectWizard();
         
         // Register callback for mode change
         this.#diagramManager.onModeChange((newMode, previousMode) => {
@@ -92,6 +97,10 @@ export class Application {
     // Get RunSimulation instance for external access
     getRunSimulation() {
         return this.#runSimulation;
+    }
+
+    getFileSimulation() {
+        return this.#fileSimulation;
     }
 
     // Method to refresh Run Simulation after XML load
@@ -147,7 +156,7 @@ export class Application {
         }
     }
 
-    // Getter para acceso al fullscreen toggle
+    // Getter for the fullscreen toggle
     getFullscreenToggle() {
         return this.#fullscreenToggle;
     }

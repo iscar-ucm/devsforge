@@ -481,7 +481,7 @@ export class AtomicInstance {
         }
     }
 
-    // ==================== Getters y Setters ====================
+    // ==================== Getters and Setters ====================
 
     getVertex() {
         return this.#vertex;
@@ -498,6 +498,11 @@ export class AtomicInstance {
     setName(value) {
         this.#name = value;
         // Update vertex label with two-line format
+        this.#updateVertexLabel();
+    }
+
+    // Called when the Atomic model is renamed
+    refreshLabel() {
         this.#updateVertexLabel();
     }
 

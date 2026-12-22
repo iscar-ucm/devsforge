@@ -40,6 +40,7 @@ $content = <<<'HTML'
                 <ul>
                     <li><strong>Atomic Model Icons:</strong> Each defined atomic model appears as a draggable icon</li>
                     <li>Icons are sorted alphabetically for easy access</li>
+                    <li><strong>Handlers:</strong> <em>Input Handler</em> (In ⇥) and <em>Output Handler</em> (Out ⇤), to open the root coupled model to the outside world (see section 4, Step 5)</li>
                 </ul>
             </li>
         </ul>
@@ -55,9 +56,11 @@ $content = <<<'HTML'
         <h4>2.4 Bottom Tabs Panel</h4>
         <p>A resizable panel at the bottom with the following tabs:</p>
         <ul>
+            <li><strong>Project Tab:</strong> Code folder, <strong>Code Language</strong> and description of the project</li>
             <li><strong>Atomic Tab:</strong> Configure atomic model properties (name, description)</li>
             <li><strong>Port Tab:</strong> Configure port properties (name, data type, description)</li>
-            <li><strong>Instance Tab:</strong> Configure instance properties in coupled mode</li>
+            <li><strong>Instance Tab:</strong> Configure instance properties in coupled mode (and root ports of the coupled model)</li>
+            <li><strong>Handler Tab:</strong> Configure the Input/Output Handlers of the root coupled model and generate their files</li>
             <li><strong>Code Tab:</strong> Define behavioral code for atomic models</li>
             <li><strong>Run Tab:</strong> Configure and execute simulations</li>
         </ul>
@@ -103,10 +106,11 @@ $content = <<<'HTML'
         <h4>Step 4: Define Behavior in Code Tab</h4>
         <ol>
             <li>Go to the <strong>Code Tab</strong> to define the model's behavior</li>
+            <li>Select the <strong>Code Language</strong> (Java, Python, Rust, or Rust No-Std). The language belongs to the whole project: the combos of the Project, Code and Run tabs are kept in sync, and changing any of them applies the language to every atomic model</li>
             <li>Configure:
                 <ul>
                     <li><strong>State Variables:</strong> Define model states</li>
-                    <li><strong>Constructor:</strong> Initialize the model</li>
+                    <li><strong>Constructor:</strong> Initialize the model (ports, state variables, parameters)</li>
                     <li><strong>Transitions:</strong> deltint (internal), deltext (external), deltcon (confluent)</li>
                     <li><strong>Output Function (lambda):</strong> Generate output events</li>
                     <li><strong>Time Advance (ta):</strong> Define time until next internal transition</li>
@@ -114,6 +118,18 @@ $content = <<<'HTML'
             </li>
             <li>Use <strong>New</strong> to generate a new implementation file, or <strong>Edit</strong> to modify existing code</li>
         </ol>
+
+        <h4>Step 4.1: Language-Specific Code Generation</h4>
+        <ul>
+            <li><strong>Java:</strong> Generates a class extending <code>Atomic</code> with methods like <code>deltint()</code>, <code>deltext(double e)</code>, etc. Implementation file: <code>ModelNameImp.java</code></li>
+            <li><strong>Python:</strong> Generates a class extending <code>Atomic</code> with methods like <code>deltint(self)</code>, <code>deltext(self, e)</code>, etc. Implementation file: <code>model_name_imp.py</code></li>
+            <li><strong>Rust:</strong> Generates a struct implementing the DEVS trait with methods like <code>delta_int(&amp;mut self)</code>, <code>delta_ext(&amp;mut self, e: f64)</code>, etc. Two files are generated:
+                <ul>
+                    <li><code>model_name.rs</code>: Struct definition with ports and state variables</li>
+                    <li><code>model_name_imp.rs</code>: Implementation with DEVS transition functions</li>
+                </ul>
+            </li>
+        </ul>
     </div>
 
     <div class="section">
@@ -155,6 +171,35 @@ $content = <<<'HTML'
             <li>A connection line appears, representing the coupling</li>
             <li>Connections define the data flow between models</li>
         </ol>
+
+        <h4>Step 5: Open Models - Root Ports and Input/Output Handlers</h4>
+        <p>A closed coupled model only exchanges events between its instances. To feed it from the outside (a sensor, a CSV file, the network) or to send its outputs out (an actuator, a log), add <strong>handlers</strong>. They are not DEVS models: they belong to the real-time execution environment (e.g. a hardware-in-the-loop setup, with an I2C sensor as input and a motor driver as output).</p>
+        <ol>
+            <li>Drag an <strong>Input Handler</strong> or <strong>Output Handler</strong> from the <em>Handlers</em> group of the toolbox. A dashed <strong>boundary</strong> appears around the instances: handlers stay outside it, instances inside</li>
+            <li>Connect the handler to an instance port: an Input Handler to an input port, an Output Handler to an output port. DEVSForge creates the <strong>root port</strong> on the boundary and its coupling: <strong>EIC</strong> (root input &rarr; instance input) or <strong>EOC</strong> (instance output &rarr; root output). The root port takes the data type of the instance port</li>
+            <li>One handler can own several root ports (e.g. <code>imu_in</code> feeds <code>i_q</code> and <code>i_w</code> together, in the same instant); each root port belongs to a single handler</li>
+            <li>Select a root port to rename it in the Instance tab, or a handler to configure it in the <strong>Handler Tab</strong></li>
+            <li>When the last handler and root port are removed, the boundary disappears and the model is closed again</li>
+        </ol>
+
+        <h4>Step 6: Configure Handlers (Handler Tab)</h4>
+        <ul>
+            <li><strong>Name:</strong> unique identifier; it is also the file name (<code>src/&lt;name&gt;.rs</code>)</li>
+            <li><strong>Type:</strong> only the types valid for the Code Language and Simulation Type of the Run tab are listed:
+                <ul>
+                    <li><strong>function</strong> (IN/OUT, all): user code that reads the source or consumes the output. For an Input Handler on Rust No-Std Real Time Simulation (Host PC) the parameter <em>Poll period [ms]</em> sets how often <code>poll</code> is called while waiting</li>
+                    <li><strong>embedded-channel</strong> (IN, Rust No-Std Real Time Async): an Embassy task reads the sensor and sends each sample through a queue (parameter <em>Queue size</em>)</li>
+                    <li><strong>callback</strong> (OUT, all): one call per output value (e.g. write the PWM of the motor)</li>
+                    <li><strong>csv</strong> (IN replay / OUT log; Python, Rust, Rust No-Std Real Time Simulation): parameter <em>CSV file</em></li>
+                    <li><strong>mqtt</strong>, <strong>tcp</strong> and <strong>none</strong> (sleep) for the targets that support them. On Rust No-Std Real Time Async <em>mqtt</em> can be selected but no code is generated for it yet (the main file gets a <code>TODO</code>): write the network code in your own files and connect it with queues</li>
+                </ul>
+                The function to write for each type and the generated files are described in Help &gt; About Simulation, section 9.4.3
+            </li>
+            <li><strong>Port mapping:</strong> root ports of the handler with their data type and EIC/EOC</li>
+            <li>Buttons (Rust No-Std): <strong>Save</strong> writes the generated <code>src/&lt;handler&gt;.rs</code> (and <code>src/input_handler.rs</code> when there are several Input Handlers); <strong>View handler file</strong> shows it; <strong>Generate new implementation handler file</strong> writes the user file <code>src/&lt;handler&gt;_imp.rs</code>; <strong>Edit current implementation handler file</strong> edits it; <strong>Remove handler</strong> deletes it from the diagram. Existing files are only overwritten after confirmation</li>
+            <li>The generated simulation file declares the root ports in the <code>component!</code> (<code>input</code>/<code>output</code>) with the EIC/EOC, builds the handler resources and passes the handlers to <code>simulate_rt</code> / <code>simulate_rt_async</code></li>
+            <li><strong>Cold boot on a board:</strong> sensors may need time after power-on (some I2C sensors, e.g. the BNO055, about 650 ms). Wait and retry their initialisation in the main instead of <code>unwrap()</code>/<code>expect()</code>; and saturate actuator values to their safe range in the <code>callback</code></li>
+        </ul>
     </div>
 
     <div class="section">
@@ -206,6 +251,15 @@ $content = <<<'HTML'
             <li><strong>Reset:</strong> Reverts to previously saved values (with confirmation)</li>
             <li><strong>Sync:</strong> Updates instance ports from the source atomic model</li>
         </ul>
+
+        <h4>6.4 Handler Tab Buttons</h4>
+        <ul>
+            <li><strong>Save:</strong> Saves name, type and parameters, and writes the generated handler file</li>
+            <li><strong>View handler file:</strong> Shows the generated <code>src/&lt;handler&gt;.rs</code></li>
+            <li><strong>Generate new implementation handler file:</strong> Writes the user file <code>src/&lt;handler&gt;_imp.rs</code> (asks before overwriting)</li>
+            <li><strong>Edit current implementation handler file:</strong> Opens <code>src/&lt;handler&gt;_imp.rs</code> in the editor</li>
+            <li><strong>Remove handler:</strong> Removes the handler; its root ports stay until they are removed too</li>
+        </ul>
     </div>
 
     <div class="section">
@@ -245,15 +299,172 @@ $content = <<<'HTML'
             <li><strong>Cannot connect ports:</strong> Connections must go from output (red) to input (green) ports</li>
             <li><strong>Atomic icon not in toolbox:</strong> Make sure you have saved the atomic model with a valid name</li>
             <li><strong>Changes lost:</strong> Remember to click Save after modifying properties</li>
+            <li><strong>Handler type missing in the list:</strong> the types depend on the Code Language and Simulation Type of the Run tab (e.g. <em>embedded-channel</em> needs Rust No-Std Real Time Async)</li>
+            <li><strong>Cannot drop an instance outside the boundary / a handler inside it:</strong> instances belong to the model and handlers to the environment</li>
         </ul>
     </div>
 
     <div class="section">
-        <h3>9. Next Steps</h3>
+        <h3>9. AI Project Assistant</h3>
+        <p>The <strong>AI Project</strong> tab in the left panel allows you to create complete DEVS projects using natural language and/or SysML diagram images. The AI extracts models, ports, behavior, and connections automatically.</p>
+
+        <h4>9.1 Accessing the AI Project Assistant</h4>
+        <ul>
+            <li>Click on the <strong>AI Project</strong> tab in the left sidebar panel</li>
+            <li>A chat interface appears where you can describe your simulation</li>
+            <li>The assistant uses LLM models (text + vision) running locally via Ollama</li>
+        </ul>
+
+        <h4>9.2 Input Options</h4>
+        <ul>
+            <li><strong>Text Only (Prompt 1):</strong> Describe models, ports, states, transitions, and connections in natural language. Most reliable method.</li>
+            <li><strong>Images Only (Prompt 2):</strong> Attach SysML IBD + STM diagram images. The vision model extracts structure automatically.</li>
+            <li><strong>Text + Images (Prompt 3 - Recommended):</strong> Combine images with text that reinforces port definitions and connection count. Best balance of accuracy and ease.</li>
+        </ul>
+
+        <h4>9.3 Using Images (IBD/STM Diagrams)</h4>
+        <ul>
+            <li>Click the 📷 button to attach images</li>
+            <li>Provide <strong>1 IBD image</strong> (Internal Block Diagram) showing the coupled model with blocks, ports, and connections</li>
+            <li>Provide <strong>1 STM image per atomic model</strong> (State Machine Diagram) showing states, transitions, and guards</li>
+            <li><strong>Resolution:</strong> Minimum 800px width, text must be legible</li>
+            <li><strong>Format:</strong> PNG or JPG (avoid PDF)</li>
+        </ul>
+
+        <h4>9.4 Recommended Prompt Structure</h4>
+        <p>For best results with images, include this text:</p>
+        <pre style="background: #f5f5f5; padding: 10px; border-radius: 4px; font-size: 12px;">
+Create DEVS simulation in Python, sequential.
+Name: MyProject, Folder: MyProject
+
+Attached:
+1. IBD of coupled model "TopModel" with N instances and M connections
+2. STM of Model1 (states: s1, s2; ports: i_in Type IN, o_out Type OUT)
+3. STM of Model2 (states: s1, s2; ports: i_port Type IN, o_port Type OUT)
+
+Port data types are: TypeA and TypeB.
+        </pre>
+
+        <h4>9.5 Multi-Pass Vision Analysis</h4>
+        <p>When images are provided, the AI uses a multi-pass approach for maximum accuracy:</p>
+        <ul>
+            <li><strong>IBD Pass 1:</strong> Extracts block names and port labels (simpler task)</li>
+            <li><strong>IBD Pass 2:</strong> Traces connection lines using Pass 1 results as context</li>
+            <li><strong>STM Passes:</strong> One per model, extracts states, transitions, guards, and notes</li>
+            <li><strong>Cross-validation:</strong> STM port references verify IBD port assignments</li>
+        </ul>
+
+        <h4>9.6 Connection Inference</h4>
+        <p>If the vision model fails to extract all connections, the system automatically infers missing ones:</p>
+        <ul>
+            <li>Activated when you state the connection count (e.g., "4 connections")</li>
+            <li>Uses port data type matching: output ports connect to input ports of the same type on other instances</li>
+            <li>Respects DEVS rules: each input receives from one source, outputs can fan-out</li>
+        </ul>
+
+        <h4>9.7 Smart Code Generation</h4>
+        <p>The AI detects model patterns and generates functional implementation code:</p>
+        <table style="width:100%; border-collapse: collapse; margin: 15px 0;">
+            <tr style="background: #f5f5f5;">
+                <th style="border: 1px solid #ddd; padding: 8px;">Pattern</th>
+                <th style="border: 1px solid #ddd; padding: 8px;">Detection</th>
+                <th style="border: 1px solid #ddd; padding: 8px;">Generates</th>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 8px;"><strong>Generator</strong></td>
+                <td style="border: 1px solid #ddd; padding: 8px;">Custom type output, no same-type input</td>
+                <td style="border: 1px solid #ddd; padding: 8px;">Counter, time parameter, periodic scheduling, item creation</td>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 8px;"><strong>Processor</strong></td>
+                <td style="border: 1px solid #ddd; padding: 8px;">Same custom type in input AND output</td>
+                <td style="border: 1px solid #ddd; padding: 8px;">Item storage, processing time, pass-through logic</td>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 8px;"><strong>Monitor</strong></td>
+                <td style="border: 1px solid #ddd; padding: 8px;">Multiple inputs, simple output (bool)</td>
+                <td style="border: 1px solid #ddd; padding: 8px;">Collection lists, clock tracking, observation period, stop signal</td>
+            </tr>
+        </table>
+
+        <h4>9.8 Generation Workflow</h4>
+        <ol>
+            <li>Describe your project (text and/or images)</li>
+            <li>The AI extracts models, ports, behavior, and connections</li>
+            <li>Preview shows the extracted structure for verification</li>
+            <li>If information is missing, the AI asks clarification questions</li>
+            <li>When status shows <strong>Ready ✅</strong>, click <strong>Generate Project</strong></li>
+            <li>Click <strong>Open in DevsForge</strong> to load the generated project</li>
+        </ol>
+
+        <h4>9.9 Vision Model Requirements</h4>
+        <table style="width:100%; border-collapse: collapse; margin: 15px 0;">
+            <tr style="background: #f5f5f5;">
+                <th style="border: 1px solid #ddd; padding: 8px;">Model</th>
+                <th style="border: 1px solid #ddd; padding: 8px;">VRAM</th>
+                <th style="border: 1px solid #ddd; padding: 8px;">Quality</th>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 8px;"><code>gemma4:12b</code></td>
+                <td style="border: 1px solid #ddd; padding: 8px;">8+ GB</td>
+                <td style="border: 1px solid #ddd; padding: 8px;"><strong>Recommended</strong> — Best port and connection reading in tests</td>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 8px;"><code>qwen2.5vl:7b</code></td>
+                <td style="border: 1px solid #ddd; padding: 8px;">6+ GB</td>
+                <td style="border: 1px solid #ddd; padding: 8px;"><strong>Recommended</strong> — Reads diagrams well and loads in current Ollama</td>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 8px;"><code>llama3.2-vision:11b</code></td>
+                <td style="border: 1px solid #ddd; padding: 8px;">8+ GB</td>
+                <td style="border: 1px solid #ddd; padding: 8px;">Needs an Ollama build with <code>mllama</code> support (fails to load in 0.40.x)</td>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 8px;"><code>llava:13b</code></td>
+                <td style="border: 1px solid #ddd; padding: 8px;">10+ GB</td>
+                <td style="border: 1px solid #ddd; padding: 8px;">Good reasoning + vision</td>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 8px;"><code>llava:7b</code></td>
+                <td style="border: 1px solid #ddd; padding: 8px;">5+ GB</td>
+                <td style="border: 1px solid #ddd; padding: 8px;">Limited — basic OCR, weak line tracing</td>
+            </tr>
+        </table>
+
+        <h4>9.10 Tips for Best Results</h4>
+        <ul>
+            <li>Always state the <strong>number of connections</strong> explicitly (e.g., "4 conexiones")</li>
+            <li>List port definitions in text even when using images (text overrides image)</li>
+            <li>Use high-resolution images with clear, legible text labels</li>
+            <li>Port labels in IBD should follow "name:Type" format</li>
+            <li>Use <code>gemma4:12b</code> (default) for diagram comprehension</li>
+        </ul>
+
+        <h4>9.11 Boards, Run Mode and Open Models</h4>
+        <ul>
+            <li><strong>Board:</strong> for Rust No-Std Real Time Blocking/Async you can ask for the ESP32-C6 (default ESP32-C3). The project opens with that Target Board and includes <code>Cargo.toml</code>, <code>.cargo/config.toml</code>, <code>rust-toolchain.toml</code> and <code>build.rs</code> for it</li>
+            <li><strong>Run Mode:</strong> you can also ask for "Flash" or "Compile" (default Simulation)</li>
+            <li><strong>Open models:</strong> describe what comes from outside and what goes out, e.g. <em>"the controller receives i_q and i_w from an I2C sensor through an embedded-channel handler imu_in, and o_torque goes to the motor through a callback handler motor_out"</em>. The assistant creates the root ports, the EIC/EOC and the handlers; their code is generated afterwards from the Handler tab</li>
+            <li>If a handler type is not valid for the language and simulation type, or a port belongs to two handlers, the assistant asks you before generating</li>
+            <li>Project and folder names may only use letters, digits, <code>_</code> and <code>-</code>; model and handler names must be identifiers</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h3>10. Next Steps</h3>
         <p>After creating your model structure:</p>
         <ol>
             <li>Go to the <strong>Code Tab</strong> to define behavioral implementation for each atomic model</li>
             <li>Go to the <strong>Run Tab</strong> to configure and execute simulations</li>
+            <li>Choose a simulation type:
+                <ul>
+                    <li><strong>Sequential / Parallel:</strong> Standard simulation on the server (Java, Python, Rust)</li>
+                    <li><strong>Real Time:</strong> Wall-clock time simulation using tokio (Rust only)</li>
+                    <li><strong>Real Time ESP32-C3:</strong> Deploy to ESP32-C3-DevKitC-RUST-1 WS2812 hardware (Rust only)</li>
+                    <li><strong>Real Time Blocking/Async (No-Std):</strong> Deploy bare-metal to the selected Target Board (ESP32-C3 or ESP32-C6) via JTAG using probe-rs (Rust No-Std only)</li>
+                    <li><strong>Real Time Simulation (No-Std):</strong> Run the same bare-metal model on the host PC, with no board required (Rust No-Std only)</li>
+                </ul>
+            </li>
             <li>For simulation help, see <strong>Help > About Simulation</strong></li>
         </ol>
     </div>

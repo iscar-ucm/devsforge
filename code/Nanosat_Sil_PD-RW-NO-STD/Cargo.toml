@@ -1,0 +1,27 @@
+[package]
+edition = "2024"
+name = "pd_rw_no_std_blocking_simulation"
+rust-version = "1.88"
+version = "0.1.0"
+
+[[bin]]
+name = "pd_rw_no_std_blocking_simulation"
+path = "src/bin/pd_rw_no_std_blocking_simulation.rs"
+
+[dependencies]
+xdevs-no-std = { version = "=0.3.0", features = ["std"] }
+
+# Additional dependencies
+nalgebra = "0.33"
+plotters = "0.3"
+
+libm = "*" # TODO: check crate name and version
+
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+lto = 'fat'
+opt-level = 's'

@@ -22,18 +22,18 @@ export class CodeGenerator {
     // Helper methods for language-specific handling
     #getFileExtension(language) {
         if (language === 'Python') return '.py';
-        if (language === 'Rust') return '.rs';
+        if (language === 'Rust' || language === 'Rust No-Std') return '.rs';
         return '.java';
     }
 
     #getEditorMode(language) {
         if (language === 'Python') return 'python';
-        if (language === 'Rust') return 'rust';
+        if (language === 'Rust' || language === 'Rust No-Std') return 'rust';
         return 'text/x-java';
     }
 
     #getFileName(atomicName, language, isImplementation = false) {
-        if (language === 'Python' || language === 'Rust') {
+        if (language === 'Python' || language === 'Rust' || language === 'Rust No-Std') {
             const snakeName = this.#convertClassNameToSnakeCase(atomicName);
             return isImplementation ? `${snakeName}_imp` : snakeName;
         }
@@ -41,12 +41,12 @@ export class CodeGenerator {
     }
 
     #initializeModals() {
-        // No inicializar los modales aquí, se inicializarán de forma "lazy"
-        // Solo guardamos referencias a los elementos
+        // Do not initialize the modals here; they are initialized lazily
+        // We only keep references to the elements
         this.#codeSaveBtn = document.getElementById('code-save');
     }
 
-    // Métodos helper para obtener instancias de modales solo cuando se necesiten
+    // Helper methods to get modal instances only when needed
     #getNewFileModal() {
         if (!this.#newFileModal) {
             const element = document.getElementById('newFileModal');
@@ -261,7 +261,7 @@ export class CodeGenerator {
             }
         }
 
-        // Refrescar los editores
+        // Refresh the editors
         Object.values(editors).forEach(editor => {
             setTimeout(() => editor.refresh(), 10);
         });
@@ -288,11 +288,11 @@ export class CodeGenerator {
             let fileName = `${baseFileName}${fileExtension}`;
             
             // For Rust, check files in src/ subdirectory
-            if (language === 'Rust') {
+            if (language === 'Rust' || language === 'Rust No-Std') {
                 fileName = `src/${fileName}`;
             }
             
-            // Obtener la carpeta del proyecto
+            // Get the project folder
             const subfolder = this.#diagram.getProjectCodeFolder();
                 
             const response = await fetch('structure_check_file', {
@@ -317,11 +317,11 @@ export class CodeGenerator {
             let fileName = `${baseFileName}${fileExtension}`;
             
             // For Rust, check files in src/ subdirectory
-            if (language === 'Rust') {
+            if (language === 'Rust' || language === 'Rust No-Std') {
                 fileName = `src/${fileName}`;
             }
             
-            // Obtener la carpeta del proyecto
+            // Get the project folder
             const subfolder = this.#diagram.getProjectCodeFolder();
                 
             const response = await fetch('structure_check_file', {
@@ -346,11 +346,11 @@ export class CodeGenerator {
             let filename = `${baseFileName}${fileExtension}`;
             
             // For Rust, save files in src/ subdirectory
-            if (language === 'Rust') {
+            if (language === 'Rust' || language === 'Rust No-Std') {
                 filename = `src/${filename}`;
             }
             
-            // Obtener la carpeta del proyecto
+            // Get the project folder
             const subfolder = this.#diagram.getProjectCodeFolder();
             
             const response = await fetch('structure_save_file', {
@@ -385,11 +385,11 @@ export class CodeGenerator {
             let filename = `${baseFileName}${fileExtension}`;
             
             // For Rust, read files from src/ subdirectory
-            if (language === 'Rust') {
+            if (language === 'Rust' || language === 'Rust No-Std') {
                 filename = `src/${filename}`;
             }
             
-            // Obtener la carpeta del proyecto
+            // Get the project folder
             const subfolder = this.#diagram.getProjectCodeFolder();
             
             const response = await fetch('structure_read_file', {
@@ -428,7 +428,7 @@ export class CodeGenerator {
             return;
         }
 
-        // Destruir editor existente si hay uno
+        // Destroy the existing editor if there is one
         if (this.#impEditor) {
             const wrapper = this.#impEditor.getWrapperElement();
             if (wrapper && wrapper.parentNode) {
@@ -437,17 +437,17 @@ export class CodeGenerator {
             this.#impEditor = null;
         }
 
-        // Limpiar el contenedor
+        // Clear the container
         while (editorElement.firstChild) {
             editorElement.removeChild(editorElement.firstChild);
         }
 
-        // Determinar el modo basado en el lenguaje
+        // Determine the mode based on the language
         const atomic = this.#diagram.getSelectedAtomic();
         const language = atomic ? atomic.getCodeLanguage() : 'Java';
         const mode = this.#getEditorMode(language);
 
-        // Crear el editor con las mismas opciones que en RunSimulation
+        // Create the editor with the same options as in RunSimulation
         this.#impEditor = CodeMirror(editorElement, {
             value: content,
             mode: mode,
@@ -508,7 +508,7 @@ export class CodeGenerator {
             };
         }
 
-        // Asegurar que el editor se refresque cuando el modal se muestre
+        // Make sure the editor refreshes when the modal is shown
         const modalElement = document.getElementById('editImpModal');
         modalElement.addEventListener('shown.bs.modal', () => {
             if (this.#impEditor) {
@@ -582,7 +582,7 @@ export class CodeGenerator {
             newConfirmBtn.addEventListener('click', async () => {
                 modalInstance.hide();
                 
-                // Esperar a que el modal se cierre completamente antes de continuar
+                // Wait for the modal to close completely before continuing
                 modalElement.addEventListener('hidden.bs.modal', async () => {
                     await this.#generateNewImpFile(atomic);
                 }, { once: true });
@@ -629,7 +629,7 @@ export class CodeGenerator {
         const code = atomic.generateCode();
         atomic.setCodeGenerated(code);
 
-        // Guardar el archivo
+        // Save the file
         const language = atomic.getCodeLanguage();
         const fileExtension = this.#getFileExtension(language);
         const baseFileName = this.#getFileName(atomic.getName(), language, false);
@@ -684,7 +684,7 @@ export class CodeGenerator {
             return;
         }
 
-        // Destruir editor existente si hay uno
+        // Destroy the existing editor if there is one
         if (this.#impEditor) {
             const wrapper = this.#impEditor.getWrapperElement();
             if (wrapper && wrapper.parentNode) {
@@ -693,15 +693,15 @@ export class CodeGenerator {
             this.#impEditor = null;
         }
 
-        // Limpiar el contenedor
+        // Clear the container
         while (editorElement.firstChild) {
             editorElement.removeChild(editorElement.firstChild);
         }
 
-        // Determinar el modo basado en el lenguaje
+        // Determine the mode based on the language
         const mode = this.#getEditorMode(language);
 
-        // Crear el editor en modo solo lectura
+        // Create the editor in read-only mode
         this.#impEditor = CodeMirror(editorElement, {
             value: code,
             mode: mode,
@@ -787,6 +787,33 @@ export class CodeGenerator {
 
     def lambdaf(self, ${paramName}):
         pass
+`;
+        } else if (language === 'Rust No-Std') {
+            const moduleName = this.#convertClassNameToSnakeCase(modelName);
+            return `#![allow(unused_variables)]
+
+use super::{${modelName}Input, ${modelName}Output, ${modelName}State};
+
+/// Internal transition: update state after timeout.
+pub fn delta_int(state: &mut ${modelName}State) {
+    // TODO: Implement delta_int function
+    // Update state and set sigma for next internal transition
+    // Example: state.sigma = state.period;
+}
+
+/// External transition: react to external input.
+pub fn delta_ext(state: &mut ${modelName}State, input: &${modelName}Input, e: f64) {
+    // TODO: Implement delta_ext function
+    // React to external input
+    // Example: state.sigma -= e;
+}
+
+/// Output function: produce output based on current state.
+pub fn lambda(state: &${modelName}State, output: &mut ${modelName}Output) {
+    // TODO: Implement lambda function
+    // Produce output based on current state
+    // Example: output.port_name.add_value(value).unwrap();
+}
 `;
         } else if (language === 'Rust') {
             const moduleName = this.#convertClassNameToSnakeCase(modelName);
@@ -955,7 +982,7 @@ pub fn lambda(${paramName}: &${modelName}) {
             }
         }
 
-        // Refrescar los editores
+        // Refresh the editors
         Object.values(editors).forEach(editor => {
             setTimeout(() => editor.refresh(), 10);
         });

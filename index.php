@@ -38,6 +38,12 @@ $objRouteMan->addRoute('structure_save_file', [
     'content' => 'application/json'
 ]);
 
+$objRouteMan->addRoute('structure_list_files', [
+    'file' => 'structure_list_files.php',
+    'layout' => 'json.php',
+    'content' => 'application/json'
+]);
+
 $objRouteMan->addRoute('structure_create_folder', [
     'file' => 'structure_create_folder.php',
     'layout' => 'json.php',
@@ -58,6 +64,25 @@ $objRouteMan->addRoute('help_about_modeling', [
 
 $objRouteMan->addRoute('help_about_simulation', [
     'file' => 'help_about_simulation.php',
+    'layout' => 'json.php',
+    'content' => 'application/json'
+]);
+
+// AI Agent routes
+$objRouteMan->addRoute('ai_chat', [
+    'file' => 'ai_chat.php',
+    'layout' => 'json.php',
+    'content' => 'application/json'
+]);
+
+$objRouteMan->addRoute('ai_generate', [
+    'file' => 'ai_generate.php',
+    'layout' => 'json.php',
+    'content' => 'application/json'
+]);
+
+$objRouteMan->addRoute('ai_validate', [
+    'file' => 'ai_validate.php',
     'layout' => 'json.php',
     'content' => 'application/json'
 ]);

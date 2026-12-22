@@ -405,7 +405,8 @@ checksum = "d6bbff5f0aada427a1e5a6da5f1f98158182f26556f345ac9e04d36d0ebed650"
 [[package]]
 name = "xdevs"
 version = "0.4.0"
-source = "git+https://github.com/iscar-ucm/xdevs.rs?branch=main#ae304905fec59008e005d99c038f534b8d0e79f9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "777439590221fc4615a6317de5d94055709c231f364d1d9bff3bb65e74ae9ce9"
 dependencies = [
  "tokio",
  "tracing",

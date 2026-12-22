@@ -1,0 +1,55 @@
+<devsforge>
+  <metadata filename="SensorLedNoStdAsync.xml" date="2026-09-23T00:33:11.824Z"/>
+  <project codeFolder="SensorLedNoStdAsync_ESP32_C3_DevKit_Rust_1_WS2812" description=""/>
+  <simulation codeLanguage="Rust No-Std" className="AsyncSensorLedSimulation" description="Async Sensor-Led simulation" typeSimulation="Real Time Async"/>
+  <atomics>
+    <atomic id="2" name="Sensor" description="" codeLanguage="Rust No-Std" x="20" y="50" width="130" height="80">
+      <ports>
+        <port id="126" name="o_tmp" type="OUT" description="" dataType="f32, 4" x="1" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use esp_hal::Blocking;&#10;use shtcx::ShtC3;"/>
+        <attributes declare="pub temperature_prev: f32,&#10;pub sensor: ShtC3&lt;esp_hal::i2c::master::I2c&lt;'static, Blocking&gt;&gt;,&#10;pub delay: esp_hal::delay::Delay,&#10;pub period: f64,&#10;pub sigma: f64,"/>
+        <constructor declare="" body=""/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="sensor_imp::delta_int(state);"/>
+        <deltext declare="e: f64" body="sensor_imp::delta_ext(state, x, e);"/>
+        <lambda declare="" body="sensor_imp::lambda(state, output);"/>
+      </code>
+    </atomic>
+    <atomic id="3" name="Led" description="" codeLanguage="Rust No-Std" x="200" y="50" width="130" height="80">
+      <ports>
+        <port id="127" name="i_tmp" type="IN" description="" dataType="f32, 4" x="0" y="0.1875" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use esp_hal::rmt::{Channel, Tx};&#10;use esp_hal::Blocking;"/>
+        <attributes declare="pub channel: Option&lt;Channel&lt;'static, Blocking, Tx&gt;&gt;,&#10;pub sigma: f64,"/>
+        <constructor declare="" body=""/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="led_imp::delta_int(state);"/>
+        <deltext declare="e: f64" body="led_imp::delta_ext(state, x, e);"/>
+        <lambda declare="" body="led_imp::lambda(state, output);"/>
+      </code>
+    </atomic>
+  </atomics>
+  <connections/>
+  <coupled>
+    <instances>
+      <instance id="2" name="led" description="" atomic-ref="Led" x="250" y="70" width="130" height="80">
+        <instance-ports>
+          <instance-port id="46" type="IN" name="i_tmp" index="0"/>
+        </instance-ports>
+      </instance>
+      <instance id="4" name="sensor" description="" atomic-ref="Sensor" x="30" y="70" width="130" height="80">
+        <instance-ports>
+          <instance-port id="47" type="OUT" name="o_tmp" index="0"/>
+        </instance-ports>
+      </instance>
+    </instances>
+    <coupled-connections>
+      <coupled-connection id="6" source-port-id="47" target-port-id="46" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+    </coupled-connections>
+  </coupled>
+</devsforge>

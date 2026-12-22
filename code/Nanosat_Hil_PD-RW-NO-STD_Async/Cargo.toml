@@ -1,0 +1,39 @@
+[package]
+edition = "2024"
+name = "async_pd_rw_hil_simulation"
+rust-version = "1.88"
+version = "0.1.0"
+# Hardware tests (test_hello, test_bno055, test_motor) are in src/bin and run with --bin
+default-run = "async_pd_rw_hil_simulation"
+
+[[bin]]
+name = "async_pd_rw_hil_simulation"
+path = "src/bin/async_pd_rw_hil_simulation.rs"
+
+[dependencies]
+esp-hal = { version = "~1.1.0", features = ["esp32c6", "unstable"] }
+esp-rtos = { version = "0.3.0", features = ["embassy", "esp32c6"] }
+esp-bootloader-esp-idf = { version = "0.5.0", features = ["esp32c6"] }
+embassy-executor = { version = "0.10.0" }
+embassy-time = "0.5.0"
+rtt-target = "0.6.2"
+critical-section = "1.2.0"
+static_cell = "2.1.1"
+xdevs-no-std = { version = "=0.3.0", features = ["embassy"] }
+
+# Handlers (embedded-channel)
+embassy-sync = "0.7.2"
+
+# Additional dependencies from model libraries
+bno055 = "=0.4.0"
+libm = "0.2"
+nalgebra = { version = "0.34", default-features = false, features = ["libm"] }
+
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+lto = 'fat'
+opt-level = 's'

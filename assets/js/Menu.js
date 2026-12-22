@@ -22,8 +22,35 @@ class Menu {
             });
         }
         
+        // Setup AI Assistant button
+        this.setupAiAssistantButton();
+        
         // Setup help menu items
         this.setupHelpMenuItems();
+    }
+
+    /**
+     * Sets up event listener for AI Assistant button in navbar
+     */
+    setupAiAssistantButton() {
+        const aiBtn = document.getElementById('aiAssistantBtn');
+        if (aiBtn) {
+            aiBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.activateAiTab();
+            });
+        }
+    }
+
+    /**
+     * Activates the AI Project tab
+     */
+    activateAiTab() {
+        const aiTab = document.getElementById('ai-tab');
+        if (aiTab) {
+            const tabTrigger = new bootstrap.Tab(aiTab);
+            tabTrigger.show();
+        }
     }
     
     /**

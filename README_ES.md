@@ -1,709 +1,559 @@
-# 🐳 DEVSFORGE - Guía de Instalación y Uso
+# DEVSFORGE - Plataforma de Modelado y Simulación DEVS
 
-Documentación completa para construir y ejecutar **devsforge** en Docker con scripts automatizados.
+Plataforma completa para construir, modelar y simular sistemas **DEVS** (Discrete Event System Specification) con generación de proyectos asistida por IA integrada.
 
 **Repositorio**: https://github.com/iscar-ucm/devsforge
 
 ---
 
-## ⚡ Quick Start
+## Inicio Rápido
 
 ### Clonar el Repositorio
+
 ```bash
 git clone https://github.com/iscar-ucm/devsforge.git
 cd devsforge
 ```
 
-### Ejecutar Inmediatamente
+### Ejecutar (un solo comando)
+
 - **Windows (Recomendado)**: `.\run_devsforge_init.cmd`
 - **Windows (PowerShell)**: `powershell -ExecutionPolicy RemoteSigned -File run_devsforge.ps1`
 - **Windows (CMD)**: `run_devsforge.bat`
 - **Linux/macOS**: `bash run_devsforge.sh`
 
-### Acceso a la Aplicación (URL por Defecto)
+### Acceso
+
 ```
 http://localhost:8090/devsforge
 ```
 
-> **📁 Nota**: El código de ejemplo se encuentra en el volumen compartido:
-> - **Windows**: `C:\devsforge\code`
-> - **Linux**: `~/devsforge/code` (o `/home/tu-usuario/devsforge/code`)
-> - **macOS**: `~/devsforge/code` (o `/Users/tu-usuario/devsforge/code`)
+> El script automáticamente construye e inicia **todos los servicios**: Aplicación Web, Asistente IA y Ollama LLM.
 
 ---
 
-## 📋 Tabla de Contenidos
+## Tabla de Contenidos
 
-1. [Requisitos](#-requisitos)
-2. [Instalación de Requisitos](#-instalación-de-requisitos)
-3. [Archivos de Ejecución](#-archivos-de-ejecución)
-4. [Uso del Script](#-uso-del-script)
-5. [Configuración](#-configuración)
-6. [Acceso a la Aplicación](#-acceso-a-la-aplicación)
-7. [Comandos Útiles](#-comandos-útiles)
-8. [Solución de Problemas](#-solución-de-problemas)
-9. [Estructura del Proyecto](#-estructura-del-proyecto)
-
----
-
-## ✅ Requisitos
-
-### Hardware Mínimo
-- **CPU**: Procesador dual-core o superior
-- **RAM**: 4 GB mínimo (8 GB recomendado)
-- **Espacio en disco**: 10 GB mínimo para la imagen Docker
-
-### Software Requerido
-- **Docker Desktop** (versión 4.0 o superior)
-  - En Windows: Requiere WSL 2 o Hyper-V
-  - En macOS: Apple Silicon o Intel
-  - En Linux: Docker Engine
-- **PowerShell 5.1** (para Windows con .ps1)
-- **CMD/MS-DOS** (para Windows con .bat)
-- **Bash** (para Linux/macOS con .sh)
+1. [Arquitectura](#arquitectura)
+2. [Requisitos](#requisitos)
+3. [Instalación](#instalación)
+4. [Configuración](#configuración)
+5. [Asistente IA](#asistente-ia)
+6. [Proyectos Rust No-Std (ESP32) y Ejemplos](#proyectos-rust-no-std-esp32-y-ejemplos)
+7. [Estructura del Proyecto](#estructura-del-proyecto)
+8. [Comandos Útiles](#comandos-útiles)
+9. [Solución de Problemas](#solución-de-problemas)
 
 ---
 
-## 🔧 Instalación de Requisitos
+## Arquitectura
 
-### Windows - Instalar Docker Desktop
+DevsForge se ejecuta como una aplicación multi-servicio unificada mediante Docker Compose:
 
-#### Opción 1: Descarga Directa
-1. Accede a https://www.docker.com/products/docker-desktop
-2. Descarga **Docker Desktop for Windows**
-3. Ejecuta el instalador
-4. Reinicia tu computadora cuando se solicite
+```
+┌─────────────────────────────────────────────────────────┐
+│                    Red Docker                             │
+│                                                          │
+│  ┌──────────────┐  ┌───────────────┐  ┌─────────────┐  │
+│  │ DevsForge Web│  │ AI Orchestrator│  │   Ollama    │  │
+│  │ (PHP/Apache) │──│ (FastAPI)      │──│   (LLM)     │  │
+│  │ Puerto: 8090 │  │ Puerto: 8100   │  │ Puerto:11434│  │
+│  └──────────────┘  └───────────────┘  └─────────────┘  │
+│         │                  │                  │          │
+│         └──────── Volumen Compartido: code/ ──┘          │
+└─────────────────────────────────────────────────────────┘
+```
 
-#### Opción 2: Usando Package Manager (winget)
+| Servicio                  | Descripción                                                          | Tecnología                       |
+| ------------------------- | --------------------------------------------------------------------- | --------------------------------- |
+| **DevsForge Web**   | Aplicación principal (modelado, generación de código, simulación) | PHP/Apache + Java + Python + Rust |
+| **AI Orchestrator** | Generación inteligente de proyectos desde descripciones texto/imagen | FastAPI + LangGraph               |
+| **Ollama**          | Servidor LLM local para razonamiento IA                               | Ollama + qwen3:8b                 |
+
+---
+
+## Requisitos
+
+### Hardware
+
+- **CPU**: Dual-core o superior
+- **RAM**: 8 GB mínimo (16 GB recomendado para IA)
+- **Disco**: 20 GB mínimo (incluye modelo LLM ~10 GB)
+- **GPU**: Opcional (NVIDIA recomendada para inferencia más rápida)
+
+### Software
+
+- **Docker Desktop** 4.0+ (incluye Docker Compose V2)
+  - Windows: Requiere WSL 2 o Hyper-V
+  - macOS: Apple Silicon o Intel
+  - Linux: Docker Engine + plugin Docker Compose
+
+### Instalar Docker
+
+#### Windows
+
 ```powershell
 winget install Docker.DockerDesktop
 ```
 
-#### Verificar Instalación
-```powershell
-docker --version
-docker run hello-world
-```
+O descargar de https://www.docker.com/products/docker-desktop
 
-### macOS - Instalar Docker Desktop
+#### macOS
 
-#### Opción 1: Descarga Directa
-1. Accede a https://www.docker.com/products/docker-desktop
-2. Descarga según tu procesador:
-   - **Apple Silicon**: Versión ARM64
-   - **Intel**: Versión x86_64
-3. Abre el archivo `.dmg` y arrastra Docker a Applications
-
-#### Opción 2: Usando Homebrew
 ```bash
-brew install docker
 brew install --cask docker
 ```
 
-#### Verificar Instalación
-```bash
-docker --version
-docker run hello-world
-```
+#### Linux (Ubuntu/Debian)
 
-### Linux - Instalar Docker Engine
-
-#### Ubuntu/Debian
 ```bash
-# Actualizar índices de paquetes
 sudo apt-get update
-
-# Instalar dependencias
-sudo apt-get install -y ca-certificates curl gnupg lsb-release
-
-# Agregar repositorio oficial de Docker
-sudo mkdir -p /etc/apt/keyrings
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-
-# Instalar Docker
-sudo apt-get install -y docker-ce docker-ce-cli containerd.io
-
-# Agregar usuario actual al grupo docker (opcional, para evitar sudo)
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 sudo usermod -aG docker $USER
-newgrp docker
 ```
 
-#### Verificar Instalación
+---
+
+## Instalación
+
+### Paso 1: Clonar y Ejecutar
+
 ```bash
-docker --version
-docker run hello-world
+git clone https://github.com/iscar-ucm/devsforge.git
+cd devsforge
 ```
 
----
+**Windows:**
 
-## 📁 Archivos de Ejecución
-
-El proyecto incluye scripts automatizados para diferentes plataformas:
-
-| Archivo | Plataforma | Uso | Ejecución |
-|---------|-----------|-----|-----------|
-| `run_devsforge_init.cmd` | Windows | **RECOMENDADO** - Resuelve errores de política automáticamente | `.\run_devsforge_init.cmd` |
-| `run_devsforge.ps1` | Windows (PowerShell) | Ejecución directa | `.\run_devsforge.ps1` o `powershell -ExecutionPolicy RemoteSigned -File run_devsforge.ps1` |
-| `run_devsforge.bat` | Windows (CMD) | Alternativa si PowerShell no funciona | `run_devsforge.bat` |
-| `run_devsforge.sh` | Linux/macOS (Bash) | Bash script | `bash run_devsforge.sh` |
-
-### Ubicación de los Scripts
-```
-devsforge/
-├── run_devsforge_init.cmd   ← Inicializador Windows (recomendado)
-├── run_devsforge.ps1        ← Script PowerShell (Windows)
-├── run_devsforge.bat        ← Script CMD (Windows)
-├── run_devsforge.sh         ← Script Bash (Linux/macOS)
-├── docker/
-│   └── Dockerfile
-├── app/
-├── assets/
-├── code/
-└── README.md
-```
-
----
-
-## 🚀 Uso del Script
-
-### Windows - PowerShell (RECOMENDADO - Soluciona automáticamente el error de política)
-
-#### Opción A: Usando el Inicializador (Más Fácil - Recomendado)
 ```powershell
-# 1. Abre una terminal normal (NO admin)
-# 2. Navega a la carpeta del proyecto
-cd C:\ruta\del\proyecto\devsforge
-
-# 3. Ejecuta el inicializador
 .\run_devsforge_init.cmd
 ```
 
-**Ventaja**: Resuelve automáticamente el error de política de ejecución. ✅
+**Linux/macOS:**
 
-#### Opción B: Ejecutar PowerShell Directamente (Si Opción A no funciona)
-```powershell
-# 1. Abre una terminal normal (NO admin)
-# 2. Navega a la carpeta del proyecto
-cd C:\ruta\del\proyecto\devsforge
-
-# 3. Ejecuta el script con política ajustada
-powershell -NoProfile -ExecutionPolicy RemoteSigned -File run_devsforge.ps1
-```
-
-**Nota**: Si aún obtienes errores de política, ve a "Solución de Problemas" → "Error de Política de Ejecución"
-
-### Windows - CMD (MS-DOS)
-
-#### Paso 1: Abrir CMD
-1. Presiona `Win + R`
-2. Escribe `cmd` y presiona Enter
-3. O busca "CMD" en el menú Inicio
-
-#### Paso 2: Navegar a la Carpeta del Proyecto
-```cmd
-cd C:\ruta\del\proyecto\devsforge
-```
-
-#### Paso 3: Ejecutar el Script
-```cmd
-run_devsforge.bat
-```
-
-#### Paso 4: Esperar a que Finalice
-El script ejecuta todos los pasos automáticamente y mostrará colores para facilitar la lectura.
-
----
-
-### Linux / macOS - Bash
-
-#### Paso 1: Abrir Terminal
-- **Linux**: Presiona `Ctrl + Alt + T`
-- **macOS**: `Cmd + Space`, busca "Terminal"
-
-#### Paso 2: Navegar a la Carpeta del Proyecto
-```bash
-cd ~/ruta/del/proyecto/devsforge
-```
-
-#### Paso 3: Dar Permisos de Ejecución (primera vez)
 ```bash
 chmod +x run_devsforge.sh
-```
-
-#### Paso 4: Ejecutar el Script
-```bash
 ./run_devsforge.sh
 ```
-O si no dio permisos:
+
+### Lo que el script hace automáticamente:
+
+1. Verifica que Docker y Docker Compose estén instalados
+2. Crea la carpeta compartida de código (`C:\devsforge\code` o `~/devsforge/code`)
+3. Detiene cualquier contenedor DevsForge anterior
+4. Construye todas las imágenes Docker (Web + IA + Ollama)
+5. Inicia todos los servicios
+6. Descarga el modelo de IA (solo la primera vez, ~10 GB)
+7. Verifica que todos los servicios estén funcionando
+8. Muestra la URL de acceso
+
+### Notas de primera ejecución:
+
+- La construcción de imágenes toma 10-20 minutos (descarga Java, Python, Rust)
+- La descarga del modelo toma 5-15 minutos según la velocidad de conexión
+- Las ejecuciones posteriores son mucho más rápidas (imágenes y modelo en caché)
+
+---
+
+## Configuración
+
+Editar las variables al inicio de cualquier script `run_devsforge*`:
+
+```powershell
+$DOCKER_PORT = "8090"           # Puerto de la aplicación web
+$AI_PORT = "8100"               # Puerto del servicio IA
+$OLLAMA_PORT = "11434"          # Puerto de Ollama LLM
+$OLLAMA_MODEL = "qwen3:8b"     # Modelo IA (ver alternativas)
+$SHARED_FOLDER = "C:\devsforge\code"  # Carpeta de salida de código
+```
+
+### Modelos LLM Alternativos
+
+El servicio AI usa **Ollama** para ejecutar modelos LLM localmente. El modelo se configura mediante la variable `OLLAMA_MODEL`.
+
+#### Dónde configurar el modelo
+
+| Ubicación                                            | Propósito                     | Cuándo aplica                                   |
+| ----------------------------------------------------- | ------------------------------ | ------------------------------------------------ |
+| `run_devsforge.ps1` → `$OLLAMA_MODEL`            | Despliegue Windows PowerShell  | Al usar los scripts unificados                   |
+| `run_devsforge.sh` → `OLLAMA_MODEL`              | Despliegue Linux/macOS         | Al usar los scripts unificados                   |
+| `run_devsforge.bat` → `OLLAMA_MODEL`             | Despliegue Windows CMD         | Al usar los scripts unificados                   |
+| `docker/docker-compose.yml` → `OLLAMA_MODEL` env | Override Docker Compose        | Al ejecutar compose manualmente                  |
+| `ai_service/config.py` → `OLLAMA_MODEL` env      | Fallback por defecto en Python | Solo si la variable de entorno no está definida |
+
+> **Nota**: Solo necesitas cambiarlo en **un lugar** — el script que usas para desplegar. El valor se propaga a todos los servicios via variables de entorno Docker.
+
+#### Modelos recomendados
+
+| Modelo                    | Disco  | RAM Requerida | Salida JSON | Calidad Código | Multilingüe | Velocidad (CPU) | Velocidad (GPU) | Ideal Para                                          |
+| ------------------------- | ------ | ------------- | ----------- | --------------- | ------------ | --------------- | --------------- | --------------------------------------------------- |
+| `qwen3:14b`             | ~10 GB | 16 GB+        | Excelente   | Excelente       | Excelente    | Muy lenta       | Moderada (offload parcial en 8 GB VRAM) | Algo más de calidad si tienes 16 GB+ de VRAM/RAM |
+| `qwen3:8b`              | ~5 GB  | 10 GB         | Muy Buena   | Buena           | Muy Buena    | Moderada        | Muy rápida (cabe en 8 GB VRAM) | **Por defecto** — mismos resultados que 14b en los ejemplos, ~5x más rápido en GPU |
+| `qwen3:4b`              | ~3 GB  | 6 GB          | Buena       | Aceptable       | Buena        | Rápida         | Muy Rápida     | Hardware mínimo, respuestas rápidas               |
+| `llama3.1:8b`           | ~5 GB  | 10 GB         | Buena       | Buena           | Buena        | Moderada        | Rápida         | Alternativa a Qwen, buen razonamiento               |
+| `llama3.1:70b`          | ~40 GB | 48 GB+        | Excelente   | Excelente       | Excelente    | Muy Lenta       | Moderada        | Máxima calidad (requiere GPU potente)              |
+| `gemma2:9b`             | ~6 GB  | 10 GB         | Buena       | Buena           | Moderada     | Moderada        | Rápida         | Modelo de Google, buena generación de código      |
+| `gemma2:27b`            | ~17 GB | 24 GB+        | Muy Buena   | Muy Buena       | Buena        | Lenta           | Moderada        | Mejor calidad Gemma, requiere más RAM              |
+| `mistral:7b`            | ~4 GB  | 8 GB          | Aceptable   | Buena           | Moderada     | Rápida         | Muy Rápida     | Ligero, bueno solo para inglés                     |
+| `codellama:13b`         | ~8 GB  | 12 GB         | Aceptable   | Excelente       | Pobre        | Moderada        | Rápida         | Enfocado en código, débil en conversación        |
+| `deepseek-coder-v2:16b` | ~9 GB  | 14 GB         | Buena       | Excelente       | Buena        | Moderada        | Rápida         | Fuerte en código, buen JSON                        |
+| `phi3:14b`              | ~8 GB  | 14 GB         | Buena       | Buena           | Buena        | Moderada        | Rápida         | Modelo Microsoft, razonamiento eficiente            |
+
+#### Criterios de selección de modelo
+
+- **Salida JSON**: Crítico para DevsForge. La IA debe producir JSON válido para la extracción del proyecto. Los modelos Qwen3 sobresalen en esto.
+- **Calidad de Código**: Afecta la corrección del código Java/Python/Rust generado.
+- **Multilingüe**: DevsForge responde en el idioma del usuario. Qwen3 y Llama3.1 soportan 20+ idiomas bien.
+- **RAM Requerida**: RAM total del sistema necesaria (el modelo se carga en VRAM si hay GPU, o en RAM si es solo CPU).
+- **Velocidad (CPU)**: Tiempo de respuesta sin aceleración GPU (varios minutos por respuesta para modelos 14b).
+- **Velocidad (GPU)**: Tiempo de respuesta con GPU NVIDIA (~2-15s por respuesta para modelos 14b).
+
+#### Cómo cambiar el modelo
+
+**Método 1: Antes del primer despliegue** — Editar la variable en tu script:
+
+```powershell
+$OLLAMA_MODEL = "qwen3:8b"    # Cambiar esta línea
+```
+
+**Método 2: Después del despliegue** — Descargar nuevo modelo y reiniciar:
+
 ```bash
-bash run_devsforge.sh
+# Descargar el nuevo modelo
+docker exec devsforge-ollama ollama pull qwen3:8b
+
+# Actualizar la variable en el script, luego:
+docker compose -f docker/docker-compose.yml down
+# Ejecutar el script de nuevo (o docker compose up -d)
 ```
 
-#### Paso 5: Esperar a que Finalice
-El script ejecuta automáticamente todos los pasos requeridos.
+**Método 3: Probar temporalmente** — Descargar y configurar via entorno:
 
----
-
-## ⚙️ Configuración
-
-### Personalizar Rutas y Puertos
-
-Si necesitas cambiar la ruta de la carpeta compartida, el puerto o el nombre del contenedor, abre el archivo correspondiente y modifica las variables al inicio:
-
-#### PowerShell - `run_devsforge.ps1`
-```powershell
-# ⚙️  CONFIGURACIÓN - Modificar estas variables según sea necesario
-$CONTAINER_NAME = "devsforge-container"
-$IMAGE_NAME = "devsforge-apache"
-$DOCKER_PORT = "8090"           # Puerto en tu máquina
-$HOST_PORT = "80"               # Puerto en el contenedor
-$SHARED_FOLDER = "C:\devsforge\code"  # ← Cambiar esta ruta si es necesario
-$CONTAINER_PATH = "/var/www/html/devsforge/code"
-```
-
-#### CMD - `run_devsforge.bat`
-```batch
-REM ⚙️  CONFIGURACIÓN
-set CONTAINER_NAME=devsforge-container
-set IMAGE_NAME=devsforge-apache
-set DOCKER_PORT=8090
-set HOST_PORT=80
-set SHARED_FOLDER=C:\devsforge\code    REM ← Cambiar esta ruta si es necesario
-set CONTAINER_PATH=/var/www/html/devsforge/code
-```
-
-#### Bash - `run_devsforge.sh`
 ```bash
-# ⚙️  CONFIGURACIÓN
-CONTAINER_NAME="devsforge-container"
-IMAGE_NAME="devsforge-apache"
-DOCKER_PORT="8090"
-HOST_PORT="80"
-SHARED_FOLDER="$HOME/devsforge/code"  # ← Cambiar esta ruta si es necesario
-CONTAINER_PATH="/var/www/html/devsforge/code"
+docker exec devsforge-ollama ollama pull gemma2:9b
+docker compose -f docker/docker-compose.yml down
+OLLAMA_MODEL=gemma2:9b docker compose -f docker/docker-compose.yml up -d
 ```
 
-### Ejemplo: Cambiar Puerto a 3000
-Abre el archivo correspondiente y cambia:
+#### Listar modelos instalados
+
+```bash
+docker exec devsforge-ollama ollama list
+```
+
+#### Eliminar modelos no usados (liberar espacio en disco)
+
+```bash
+docker exec devsforge-ollama ollama rm llama3.1:8b
+```
+
+### Modelos de Visión (Análisis de Imágenes)
+
+Cuando los usuarios adjuntan **imágenes de diagramas IBD/STM** en el AI Project Assistant, se utiliza un modelo con capacidad de visión separado. Se configura mediante `OLLAMA_VISION_MODEL`.
+
+#### Modelos de visión recomendados
+
+| Modelo                  | Disco | RAM Requerida | Comprensión Imagen | Salida JSON | Velocidad (CPU) | Velocidad (GPU) | Ideal Para                                               |
+| ----------------------- | ----- | ------------- | ------------------- | ----------- | --------------- | --------------- | -------------------------------------------------------- |
+| `gemma4:12b`          | ~8 GB | 12 GB+        | Muy Buena           | Buena       | Lenta           | Rápida         | **Por defecto** — mejor lectura de puertos y conexiones en las pruebas |
+| `qwen2.5vl:7b`        | ~6 GB | 8 GB          | Buena               | Buena       | Moderada        | Rápida         | Alternativa más ligera, menos precisa en conexiones |
+| `llama3.2-vision:11b` | ~8 GB | 12 GB+        | Excelente           | Buena       | Lenta           | Rápida         | Requiere un Ollama con soporte `mllama` (falla al cargar en 0.40.x) |
+| `llava:13b`           | ~8 GB | 14 GB+        | Muy Buena           | Buena       | Lenta           | Rápida         | Fuerte razonamiento + visión                            |
+| `llava:7b`            | ~5 GB | 8 GB          | Buena               | Aceptable   | Moderada        | Rápida         | RAM limitada, calidad decente                            |
+| `minicpm-v:8b`        | ~5 GB | 8 GB          | Buena               | Buena       | Moderada        | Rápida         | Compacto, buenas capacidades OCR                         |
+| `llava-llama3:8b`     | ~5 GB | 10 GB         | Buena               | Aceptable   | Moderada        | Rápida         | Variante de visión basada en Llama3                     |
+
+#### Criterios de selección del modelo de visión
+
+- **Comprensión de Imagen**: Capacidad de leer nombres de puertos, etiquetas de estados y líneas de conexión de diagramas SysML.
+- **Salida JSON**: El modelo de visión también debe producir JSON válido con la especificación del proyecto extraída.
+- **Precisión OCR**: Crítica para leer etiquetas pequeñas como `i_stop:Bool` o `:Job` en diagramas IBD.
+
+#### Cómo cambiar el modelo de visión
+
 ```powershell
-$DOCKER_PORT = "3000"
+# Editar en el script de despliegue:
+$OLLAMA_VISION_MODEL = "llava:7b"
+
+# O descargar y probar:
+docker exec devsforge-ollama ollama pull llava:7b
 ```
 
-Luego accede a: `http://localhost:3000/devsforge`
+> **Nota**: El modelo de visión solo se usa cuando se adjuntan imágenes. Los prompts de solo texto siempre usan el `OLLAMA_MODEL` principal.
 
----
+### Soporte GPU (NVIDIA)
 
-## 🌐 Acceso a la Aplicación
+Los scripts `run_devsforge.*` detectan una GPU NVIDIA (con `nvidia-smi`) y añaden automáticamente `docker/docker-compose.gpu.yml` al servicio `ollama`; sin GPU, Ollama usa la CPU. Se puede forzar con la variable de entorno `USE_GPU` (`1` fuerza GPU, `0` fuerza CPU). Con `docker compose` a mano:
 
-### URL por Defecto
-```
-http://localhost:8090/devsforge
-```
-
-### Después de Ejecutar el Script
-
-1. **Espera 30-60 segundos** a que el contenedor se inicie completamente
-2. Abre tu navegador favorito
-3. Navega a: `http://localhost:8090/devsforge`
-
-### Si la Página no Carga
-
-1. Verifica que el contenedor esté corriendo:
-   ```powershell
-   docker ps
-   ```
-
-2. Revisa los logs del contenedor:
-   ```powershell
-   docker logs devsforge-container
-   ```
-
-3. Reinicia el contenedor:
-   ```powershell
-   docker restart devsforge-container
-   ```
-
----
-
-## 🛠️ Comandos Útiles
-
-### Ver Estado del Contenedor
-```powershell
-docker ps                           # Ver contenedores activos
-docker ps -a                        # Ver todos los contenedores
-docker ps -a --filter "name=devsforge"  # Filtrar por nombre
+```bash
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml up -d
 ```
 
-### Ver Logs del Contenedor
-```powershell
-docker logs devsforge-container           # Ver todos los logs
-docker logs -f devsforge-container        # Ver logs en tiempo real
-docker logs -f --tail 100 devsforge-container  # Últimas 100 líneas
-```
+O, una sola vez, en `docker/.env`: `COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml` (separador `;` en Windows). Con 8 GB de VRAM, un modelo de 14b se reparte entre GPU y CPU y uno de 8b o menos cabe entero en GPU.
 
-### Gestionar el Contenedor
-```powershell
-docker stop devsforge-container      # Detener
-docker start devsforge-container     # Iniciar
-docker restart devsforge-container   # Reiniciar
-docker pause devsforge-container     # Pausar
-docker unpause devsforge-container   # Reanudar
-```
+Contenido de `docker-compose.gpu.yml`:
 
-### Eliminar Contenedor e Imagen
-```powershell
-# Solo eliminar contenedor
-docker stop devsforge-container
-docker rm devsforge-container
-
-# Eliminar imagen
-docker rmi devsforge-apache
-
-# Limpiar todo (contenedores, imágenes, volúmenes sin usar)
-docker system prune -a --volumes
-```
-
-### Acceder al Contenedor
-```powershell
-# Entrar a la terminal del contenedor
-docker exec -it devsforge-container bash
-
-# Ejecutar comandos en el contenedor
-docker exec devsforge-container php -v
-docker exec devsforge-container python3 --version
-docker exec devsforge-container java -version
-```
-
-### Verificar Versiones Instaladas
-```powershell
-docker exec devsforge-container php -v            # PHP
-docker exec devsforge-container python3 --version # Python
-docker exec devsforge-container java -version     # Java
-docker exec devsforge-container rustc --version   # Rust
-docker exec devsforge-container cargo --version   # Cargo
-docker exec devsforge-container pip list | grep xdevs  # xdevs.py
-docker exec devsforge-container ls -la /opt/xdevs.rs  # xdevs.rs
+```yaml
+deploy:
+  resources:
+    reservations:
+      devices:
+        - driver: nvidia
+          count: all
+          capabilities: [gpu]
 ```
 
 ---
 
-## 📊 Proceso Step-by-Step
+## Asistente IA
 
-### Cuando ejecutas el script, ocurre esto:
+El Asistente IA permite crear proyectos DEVS completos a partir de descripciones en lenguaje natural.
 
-```
-1. VERIFICACIÓN
-   ✓ Docker instalado y accesible
-   ✓ Ubicación del proyecto identificada
+### Cómo usar
 
-2. CONSTRUCCIÓN DE IMAGEN (5-10 minutos)
-   ✓ Descarga Ubuntu 22.04
-   ✓ Instala Apache 2
-   ✓ Instala PHP + extensiones
-   ✓ Instala Java
-   ✓ Instala Python 3
-   ✓ Instala Rust (rustup) y Cargo
-   ✓ Instala xdevs.py
-   ✓ Instala xdevs.rs
-   ✓ Configura volumen compartido
-   
-3. PREPARACIÓN DE CARPETAS
-   ✓ Elimina carpeta antigua (si existe)
-   ✓ Crea carpeta nueva vacía
-   
-4. INICIO DEL CONTENEDOR
-   ✓ Ejecuta contenedor en background
-   ✓ Mapea puerto 8090 → 80
-   ✓ Monta volumen compartido
-   
-5. VERIFICACIÓN FINAL
-   ✓ Verifica que el contenedor está corriendo
-   ✓ Muestra información de acceso
-```
+1. Abrir DevsForge en el navegador
+2. Hacer clic en **"AI Assistant"** en el menú superior, o seleccionar la pestaña **"AI Project"** en la parte inferior
+3. Describir la simulación en el chat (en cualquier idioma)
+4. La IA:
+   - Extrae modelos atómicos, puertos y tipos de datos
+   - Hace preguntas de aclaración si falta información
+   - Propone comportamiento (estados y transiciones) si no se especificó
+5. Una vez completa la especificación, hacer clic en **"Generate Project"**
+6. El proyecto (XML + archivos de código) se crea y se puede abrir directamente en DevsForge
 
----
+### Qué se puede describir
 
-## 🐛 Solución de Problemas
+- **Estructura**: "Necesito un Generator que produzca jobs por el puerto out_job (tipo Job), y un Processor que reciba por in_job y emita por out_result"
+- **Comportamiento**: "El Generator alterna entre estados idle y active, enviando un job cada 5 segundos"
+- **Configuración**: "Usar Python, simulación secuencial, nombre del proyecto: MiSimulacion"
+- **Placa y modo de ejecución** (Rust No-Std Real Time Blocking/Async): "en una ESP32-C6, modo Flash" (por defecto ESP32-C3 y Simulation)
+- **Modelos abiertos** (puertos raíz y *Input/Output Handlers*): "el controlador recibe i_q e i_w desde un sensor I2C con un handler embedded-channel imu_in, y o_torque sale al motor con un handler callback motor_out". El código de los handlers se genera después desde la pestaña Handler
+- **Todo junto**: Se puede proporcionar todo en un solo mensaje
 
-### Error de Política de Ejecución (PowerShell)
+### Lenguajes soportados para generación de código
 
-**Error**:
-```
-No se puede cargar el archivo [...] porque la ejecución de scripts está deshabilitada
-```
-
-**Soluciones** (en orden de recomendación):
-
-#### ✅ Opción 1: Usar el Inicializador (RECOMENDADO)
-```cmd
-.\run_devsforge_init.cmd
-```
-Esto ejecuta PowerShell con la política correcta automáticamente.
-
-#### ✅ Opción 2: Ejecutar con Política en Línea de Comandos
-```powershell
-powershell -NoProfile -ExecutionPolicy RemoteSigned -File run_devsforge.ps1
-```
-
-#### ✅ Opción 3: Cambiar Política Permanentemente (Si otras opciones no funcionan)
-1. Abre PowerShell como **Administrador**
-2. Ejecuta:
-   ```powershell
-   Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
-   ```
-3. Escribe `Y` o presiona Enter cuando se solicite confirmación
-4. Cierra PowerShell completamente
-5. Abre una nueva ventana de PowerShell (sin admin)
-6. Intenta nuevamente:
-   ```powershell
-   .\run_devsforge.ps1
-   ```
-
-**Explicación**:
-- `Restricted`: No permite ejecutar scripts (política por defecto)
-- `RemoteSigned`: Permite ejecutar scripts locales
-- `CurrentUser`: Solo aplica a tu usuario, no a todo el sistema
-- `-Force`: Sin confirmación
-
-### Error: "Docker no está instalado"
-**Solución**:
-1. Descarga Docker Desktop desde https://www.docker.com/products/docker-desktop
-2. Instala y reinicia tu computadora
-3. Ejecuta de nuevo el script
-
-### Error: "El puerto 8090 ya está en uso"
-**Solución**:
-1. Cambia el puerto en el script (ej: 3000, 5000, etc.)
-2. O detén el contenedor anterior:
-   ```powershell
-   docker stop devsforge-container
-   docker rm devsforge-container
-   ```
-
-### Error: "Política de ejecución" (PowerShell en Windows)
-**Solución**:
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-### El navegador no accede a `http://localhost:8090/devsforge`
-**Soluciones**:
-1. Espera 60 segundos después de ejecutar el script
-2. Verifica que Docker esté corriendo: `docker ps`
-3. Revisa los logs: `docker logs devsforge-container`
-4. Prueba con: `http://localhost:8090` (sin `/devsforge`)
-5. Reinicia el contenedor: `docker restart devsforge-container`
-
-### La carpeta `code` no se sincroniza
-**Solución**:
-```powershell
-# Verifica que el volumen está montado correctamente
-docker inspect devsforge-container | findstr -A 5 "Mounts"
-
-# Si no aparece, elimina y vuelve a crear el contenedor
-docker stop devsforge-container
-docker rm devsforge-container
-# Ejecuta nuevamente el script
-```
-
-### "Error: Cannot connect to Docker daemon"
-**Solución**:
-1. Abre Docker Desktop (debe estar corriendo)
-2. Espera a que se inicialice completamente
-3. Ejecuta de nuevo el script
-
-### Los archivos no aparecen en la carpeta compartida
-**Solución**:
-1. Verifica la ruta en el script (variable `$SHARED_FOLDER`)
-2. Verifica permisos de la carpeta
-3. En Linux/macOS, asegúrate que la carpeta exista:
-   ```bash
-   mkdir -p $HOME/devsforge/code
-   ```
+| Lenguaje    | Tipos de Simulación                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| Java        | Sequential, Parallel                                                                       |
+| Python      | Sequential                                                                                 |
+| Rust        | Sequential, Real Time, Real Time ESP32-C3                                                  |
+| Rust No-Std | Real Time Blocking, Real Time Async (placa ESP32-C3 o ESP32-C6), Real Time Simulation (PC) |
 
 ---
 
-## 📦 Contenido de la Imagen Docker
+## Proyectos Rust No-Std (ESP32) y Ejemplos
 
-La imagen incluye:
+Con el lenguaje **Rust No-Std** DevsForge genera proyectos *bare-metal* para placas ESP32 (y una variante para PC) basados en el framework `xdevs-no-std`.
 
-- **Sistema Operativo**: Ubuntu 22.04 LTS
-- **Servidor Web**: Apache 2.4 con mod_rewrite activado
-- **PHP**: Versión reciente con extensiones:
-  - php-cli
-  - php-mbstring
-  - php-xml
-  - libapache2-mod-php
-- **Java**: OpenJDK (default-jdk) + Maven
-- **xDEVS para Java**: Framework DEVS para Java
-  - ✅ **INCLUIDO en el repositorio**: `bin/xdevs.jar`
-  - Repositorio: https://github.com/iscar-ucm/xdevs
-  - El JAR se copia automáticamente durante el build de Docker
-  - Ver `bin/README_ES.md` para más detalles
-- **Python 3**: Con pip instalado
-- **xdevs.py**: Framework DEVS para Python desde GitHub
-- **Rust**: Última versión estable con Cargo (rustup)
-- **xdevs.rs**: Framework DEVS para Rust clonado desde GitHub (/opt/xdevs.rs)
-- **Herramientas de compilación**: build-essential, pkg-config, libssl-dev
-- **Herramientas**: git, curl, wget, unzip
-- **Zona horaria**: America/Lima
+### Opciones de la pestaña Run
+
+| Opción | Valores | Notas |
+| ------ | ------- | ----- |
+| Simulation Type | Real Time Blocking (busy-wait), Real Time Async (Embassy), Real Time Simulation (Host PC) | La variante de PC no necesita placa |
+| Target Board | ESP32-C3 (por defecto), ESP32-C6 | Solo Blocking/Async; se guarda en el XML como `targetBoard` |
+| Run Mode | Compile, Flash, Simulation (por defecto) | Solo Blocking/Async; se guarda como `runMode`. *Flash* deja el programa ejecutándose sin el monitor RTT (batería) |
+
+### Modelos abiertos y handlers
+
+En modo Coupled, los **Input/Output Handlers** conectan el modelo con el exterior. No son modelos DEVS: DevsForge crea los puertos raíz y sus EIC/EOC, y genera el código de los handlers desde la pestaña **Handler** (`src/<handler>.rs`, más tu `src/<handler>_imp.rs`).
+
+| Simulation Type | Input Handler | Output Handler |
+| --------------- | ------------- | -------------- |
+| Real Time Blocking | `function` | `callback`, `function` |
+| Real Time Async | `function`, `embedded-channel` | `callback`, `function` |
+| Real Time Simulation (Host PC) | `function`, `csv` (reproducción) | `callback`, `function`, `csv` (registro) |
+
+`mqtt` se puede seleccionar en Real Time Async, pero todavía no se genera código para él.
+
+### Ficheros generados
+
+`Cargo.toml` (con las dependencias extra detectadas en tus fuentes), `.cargo/config.toml`, `rust-toolchain.toml`, `build.rs`, el fichero principal en `src/bin/`, `src/hardware.rs` (solo se crea si falta: *Generate* nunca sobrescribe tu código) y los ficheros de los handlers. El flasheo usa `probe-rs` por el puerto USB JTAG de la placa: ver [docker/Dockerfile_ES.md](docker/Dockerfile_ES.md) (paso de USB, permisos, conexión de la placa).
+
+Detalles en la aplicación: **Help > About Modeling** (sección 4, Pasos 5-6) y **Help > About Simulation** (secciones 8.5-8.7 y 9.4).
+
+### Proyectos de ejemplo (`code/`)
+
+| Proyecto | Qué muestra |
+| -------- | ----------- |
+| `GPT_Java`, `GPT_Python`, `GPT_Rust`, `AI_GPT_*` | Generator-Processor-Transducer en varios lenguajes (los `AI_*` creados con el Asistente IA) |
+| `SensorLed*` | ESP32-C3-DevKitC-RUST-1 (WS2812): Rust Real Time ESP32-C3 y Rust No-Std Blocking/Async |
+| `Nanosat_Sil_PD-RW`, `Nanosat_Sil_PD-RW-NO-STD` | Bucle de control PD de ejemplo (controlador y planta), *software in the loop*: modelo cerrado, std y no-std |
+| `Nanosat_Hil_PD-RW-NO-STD_Host` / `_Async` | *Hardware in the loop*: modelo abierto con un sensor I2C (`embedded-channel`) y el driver del motor (`callback`); la variante de PC reproduce datos reales desde CSV |
+| `Nanosat_Dt_PD-RW-NO-STD_Host` / `_Async` | Gemelo digital: controlador, modelo de la planta, modelo software del sensor, unidad de calibración (CCU) y convertidor digital-físico (DPC), con configuración dinámica |
+| `Nanosat_Dt_Data-Source_PD-RW-NO-STD_Async` | Gemelo digital como fuente de datos: el gemelo del sensor y la CCU combinan datos simulados y reales (muestreo adaptativo, rechazo de atípicos, *holdover*) |
+| `Nanosat_Deploy_PD-RW-NO-STD_Async` | Despliegue: el mismo modelo con WiFi/MQTT en código de usuario (`hardware.rs`) y un panel Mosquitto + Node-RED |
 
 ---
 
-## 📁 Estructura del Proyecto
+## Estructura del Proyecto
 
 ```
 devsforge/
-├── README.md                    ← Estás aquí
-├── run_devsforge.ps1            ← Script PowerShell (Windows)
-├── run_devsforge.bat            ← Script CMD (Windows)
-├── run_devsforge.sh             ← Script Bash (Linux/macOS)
-├── config.php                   ← Configuración
-├── errors.php                   ← Manejo de errores
-├── index.php                    ← Punto de entrada
-│
-├── app/                         ← Aplicación
-│   ├── help_about_modeling.php
-│   ├── help_about_simulation.php
-│   ├── modeling_structure.php
-│   ├── run_simulation.php
-│   └── ...
-│
-├── assets/                      ← Recursos estáticos
-│   ├── css/
-│   ├── img/
-│   ├── js/
-│
-├── bin/                         ← Binarios (xdevs.jar)
-│   └── README.md
-│   └── fonts/
-│
-├── code/                        ← VOLUMEN COMPARTIDO
-│   ├── Generator.java
-│   ├── generator.py
-│   ├── src/                     ← Archivos Rust
-│   │   ├── generator.rs
-│   │   ├── processor.rs
-│   │   └── transducer.rs
-│   ├── processor.py
-│   ├── transducer.py
-│   └── ...
-│
-├── docker/                      ← Configuración Docker
+├── run_devsforge_init.cmd      # Inicializador Windows (recomendado)
+├── run_devsforge.ps1           # Script PowerShell
+├── run_devsforge.bat           # Script CMD
+├── run_devsforge.sh            # Script Linux/macOS
+├── index.php, config.php       # Punto de entrada y configuración
+├── docker/
+│   ├── Dockerfile              # Imagen de la aplicación web
+│   ├── docker-compose.yml      # Definición de todos los servicios
+│   └── Dockerfile_ES.md        # Detalles de Docker (paso USB/JTAG, placas ESP32)
+├── ai_service/                 # Servicio AI Orchestrator
 │   ├── Dockerfile
-│   └── Dockerfile.md
-│
-├── layout/                      ← Diseño
-│   └── ...
-│
-├── lib/                         ← Librerías
-│   └── Router.php
-│
-├── .gitignore                   ← Git
-└── ...
+│   ├── main.py                 # Endpoints FastAPI
+│   ├── orchestrator.py         # Flujo conversacional LangGraph
+│   ├── llm_client.py           # Cliente Ollama LLM
+│   ├── config.py               # Configuración del servicio
+│   ├── schemas.py              # Modelos de datos
+│   ├── validators.py           # Reglas de validación DEVS
+│   ├── xml_generator.py        # Generador XML DevsForge
+│   ├── code_generator.py       # Generador de código (todos los lenguajes)
+│   └── README.md               # Documentación del servicio IA
+├── app/                        # Backend PHP
+│   ├── modeling_structure.php  # Vista principal de modelado
+│   ├── help_about_modeling.php # Ayuda: modelado
+│   ├── help_about_simulation.php # Ayuda: simulación
+│   ├── run_simulation_stream.php # Compilar, flashear y ejecutar (salida en streaming)
+│   ├── structure_*.php         # Ficheros del proyecto: listar, leer, guardar, comprobar, crear carpeta
+│   ├── ai_chat.php             # Proxy chat IA
+│   ├── ai_generate.php         # Proxy generación IA
+│   └── ai_validate.php         # Proxy validación IA
+├── assets/
+│   ├── js/
+│   │   ├── Application.js      # Inicialización de la app
+│   │   ├── Diagram.js, DiagramManager.js  # Diagramas atómico y acoplado
+│   │   ├── CoupledInterface.js # Puertos raíz, EIC/EOC e Input/Output Handlers
+│   │   ├── RunSimulation.js    # Pestaña Run: generación de código y ejecución
+│   │   ├── RustNoStdHandlers.js # Código de los handlers para Rust No-Std
+│   │   ├── FileSimulation.js   # Guardado/carga de XML
+│   │   ├── AiProjectWizard.js  # Módulo wizard IA
+│   │   └── ...
+│   └── css/
+│       └── style.css
+├── bin/                        # xdevs.jar (Java)
+├── code/                       # Proyectos de ejemplo y generados (volumen compartido)
+└── README.md, README_ES.md
 ```
 
 ---
 
-## 🔄 Flujo de Trabajo Recomendado
+## Comandos Útiles
 
-### Primera Ejecución
+### Gestión de Servicios
+
+```bash
+# Ver todos los logs
+docker compose -f docker/docker-compose.yml logs -f
+
+# Ver logs de un servicio específico
+docker logs -f devsforge-container    # Aplicación web
+docker logs -f devsforge-ai           # Servicio IA
+docker logs -f devsforge-ollama       # LLM
+
+# Detener todos los servicios
+docker compose -f docker/docker-compose.yml down
+
+# Reiniciar todos los servicios
+docker compose -f docker/docker-compose.yml restart
+
+# Reconstruir tras cambios en el código
+docker compose -f docker/docker-compose.yml up -d --build
+```
+
+### Gestión del Modelo IA
+
+```bash
+# Descargar un modelo diferente
+docker exec devsforge-ollama ollama pull llama3.1:8b
+
+# Listar modelos disponibles
+docker exec devsforge-ollama ollama list
+
+# Eliminar un modelo
+docker exec devsforge-ollama ollama rm qwen3:8b
+```
+
+### Volumen Compartido
+
+- **Windows**: `C:\devsforge\code`
+- **Linux/macOS**: `~/devsforge/code`
+
+Esta carpeta contiene todos los proyectos generados (archivos XML y carpetas de código).
+
+---
+
+## Solución de Problemas
+
+### Docker Compose no encontrado
+
+Asegurar que Docker Desktop está instalado (incluye Compose V2). En Linux, instalar el plugin:
+
+```bash
+sudo apt-get install docker-compose-plugin
+```
+
+### El Asistente IA muestra "Connection error"
+
+El servicio IA puede estar aún iniciando. Esperar 30 segundos y reintentar. Verificar logs:
+
+```bash
+docker logs devsforge-ai
+```
+
+### La descarga del modelo falla
+
+Reintentar manualmente:
+
+```bash
+docker exec devsforge-ollama ollama pull qwen3:8b
+```
+
+### Error de política de ejecución (Windows)
+
+Usar el inicializador recomendado:
+
+```
+.\run_devsforge_init.cmd
+```
+
+### Puerto en uso
+
+Cambiar `DOCKER_PORT`, `AI_PORT` o `OLLAMA_PORT` en el script de ejecución.
+
+### Poca memoria / respuestas IA lentas
+
+Cambiar a un modelo más ligero:
+
+```bash
+docker exec devsforge-ollama ollama pull qwen3:8b
+```
+
+Luego actualizar `OLLAMA_MODEL=qwen3:8b` en el script y reiniciar.
+
+### USB passthrough ESP32 (Windows)
+
+Usar `usbipd` para pasar dispositivos USB a WSL2:
+
 ```powershell
-# 1. Abre PowerShell/CMD en la carpeta del proyecto
-cd C:\ruta\del\proyecto\devsforge
-
-# 2. Ejecuta el script
-.\run_devsforge.ps1
-
-# 3. Espera 5-10 minutos (construcción de imagen)
-# 4. Espera 30-60 segundos más (inicio del contenedor)
-# 5. Abre http://localhost:8090/devsforge
+usbipd list
+usbipd bind --busid <BUS-ID>
+usbipd attach --wsl --busid <BUS-ID> --auto-attach
 ```
-
-### Uso Posterior
-```powershell
-# Si necesitas reiniciar el contenedor
-docker restart devsforge-container
-
-# Si necesitas ver los logs
-docker logs -f devsforge-container
-
-# Para parar
-docker stop devsforge-container
-
-# Para volver a iniciar
-docker start devsforge-container
-```
+Deja abierta la ventana de `--auto-attach` mientras flasheas; los permisos y la verificación con `probe-rs list` están en [docker/Dockerfile_ES.md](docker/Dockerfile_ES.md).
 
 ---
 
-## 📞 Soporte y Recursos
+## Licencia
 
-### Proyecto
-- **Repositorio GitHub**: https://github.com/iscar-ucm/devsforge
-- **Issues**: https://github.com/iscar-ucm/devsforge/issues
-- **Discussions**: https://github.com/iscar-ucm/devsforge/discussions
+DEVSForge es software libre publicado bajo la [GNU General Public License v3.0](LICENSE) (GPL-3.0-or-later). Copyright (c) colaboradores de DEVSForge: cada colaborador mantiene el copyright de sus aportaciones, que se licencian bajo los mismos términos.
 
-### Documentación Oficial
-- **Docker**: https://docs.docker.com/
-- **Docker Compose**: https://docs.docker.com/compose/
-- **Apache**: https://httpd.apache.org/docs/
-- **PHP**: https://www.php.net/docs.php
+Los componentes de terceros mantienen sus propias licencias:
 
-### Comunidad
-- Docker Community: https://community.docker.com/
-- Stack Overflow: https://stackoverflow.com/questions/tagged/docker
+| Componente | Licencia |
+|------------|----------|
+| [xDEVS](https://github.com/iscar-ucm/xdevs) (`bin/xdevs.jar`, fuentes en `code/GPT_Java`) | LGPL-3.0-or-later |
+| [mxGraph](https://github.com/jgraph/mxgraph) (`assets/js/mxgraph`) | Apache-2.0 |
+| [Bootstrap](https://getbootstrap.com) (`assets/css/bootstrap`, `assets/js/bootstrap`) | MIT |
+| [Font Awesome Free](https://fontawesome.com/license/free) (`assets/css/fontawesome`) | Iconos CC BY 4.0, fuentes SIL OFL 1.1, código MIT |
 
----
-
-## 📝 Notas Importantes
-
-1. **Puerto 8090**: La aplicación usa el puerto 8090 por defecto (configurable)
-2. **Primera construcción**: Puede tardar 5-10 minutos en la primera ejecución
-3. **Sincronización**: La carpeta `code` se sincroniza en tiempo real con el contenedor
-4. **Archivos iniciales**: Se copian automáticamente en la primera ejecución
-5. **Docker debe estar corriendo**: Asegúrate que Docker Desktop está activo
-6. **WSL 2 (Windows)**: Se recomienda usar WSL 2 en lugar de Hyper-V para mejor rendimiento
-7. **Permisos**: En Linux/macOS, podrías necesitar permisos de ejecución para el script
-
----
-
-## ✅ Checklist de Verificación
-
-Antes de reportar problemas, verifica:
-
-- [ ] Docker está instalado: `docker --version`
-- [ ] Docker está corriendo (Docker Desktop abierto)
-- [ ] Puerto 8090 no está en uso: `netstat -ano | findstr :8090`
-- [ ] Proyecto clonado/descargado correctamente
-- [ ] Scripts tienen permisos de ejecución (Linux/macOS)
-- [ ] Suficiente espacio en disco (10 GB mínimo)
-- [ ] Conexión a internet activa (para descargar la imagen)
-
----
-
-## 📄 Historial de Cambios
-
-| Versión | Fecha | Cambios |
-|---------|-------|---------|
-| 1.0 | 2025-11-30 | Versión inicial con scripts automatizados |
-
----
-
-## 🤝 Contribuir
-
-Las contribuciones son bienvenidas. Para contribuir:
-
-1. Fork el repositorio: https://github.com/iscar-ucm/devsforge/fork
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
-
-Para más detalles, consulta el repositorio: https://github.com/iscar-ucm/devsforge
-
----
-
-**Última actualización**: 30 de noviembre de 2025
-
-Para reportar problemas o sugerencias, visita: https://github.com/iscar-ucm/devsforge/issues
+Las contribuciones son bienvenidas bajo la misma licencia.

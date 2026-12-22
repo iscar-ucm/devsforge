@@ -1,0 +1,26 @@
+[package]
+name = "sensor_led_simulation_rt_esp32_c3_dev_kit_rust1_ws2812"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "sensor_led_simulation_rt_esp32_c3_dev_kit_rust1_ws2812"
+path = "src/sensor_led_simulation_rt_esp32_c3_dev_kit_rust1_ws2812.rs"
+
+[dependencies]
+esp-idf-svc = { version = "0.52", features = ["binstart"] }
+esp-idf-hal = { version = "0.46", features = ["rmt-legacy"] }
+esp-idf-sys = { version = "0.37", features = ["binstart"] }
+log = "0.4"
+anyhow = "1"
+xdevs = "=0.4.0"
+
+[build-dependencies]
+embuild = { version = "0.33", features = ["espidf"] }
+
+[profile.release]
+opt-level = "s"
+
+[profile.dev]
+debug = true
+opt-level = "z"

@@ -1,7 +1,15 @@
-# Ignorar la carpeta docker para evitar duplicación
+# Ignore the docker folder to avoid duplication
 docker/
 
-# Ignorar archivos temporales y de sistema
+# Build artifacts (GBs, and the Windows ones are useless on Linux) and local environments.
+# ai_service/ is only excluded from the web image: the AI image uses its own context (../ai_service)
+code/**/target/
+code/**/__pycache__/
+.venv/
+ai_service/
+tmp/
+
+# Ignore temporary and system files
 .git/
 .gitignore
 *.tmp
@@ -9,11 +17,11 @@ docker/
 *.swp
 *~
 
-# Ignorar archivos de IDE
+# Ignore IDE files
 .vscode/
 .idea/
 *.sublime-*
 
-# Ignorar archivos de Windows
+# Ignore Windows files
 Thumbs.db
 desktop.ini

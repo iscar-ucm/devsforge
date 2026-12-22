@@ -8,22 +8,25 @@ export class DragShapeTool {
     #icon = null;
     #style = '';
     #element = null;
-    #atomicModel = null; // Referencia al modelo Atomic (solo para modo Coupled)
+    #atomicModel = null; // Reference to the Atomic model (Coupled mode only)
+    #onCreate = null; // Optional factory (x, y) for elements other than atomics and instances
     
     // Constructor
     /**
-     * @param {Diagram} diagram - Diagrama donde se crearán las formas
-     * @param {string} name - Nombre del elemento
-     * @param {string} icon - Icono a mostrar
-     * @param {string} style - Estilo mxGraph
-     * @param {Atomic} atomicModel - (Opcional) Modelo Atomic para crear instancias en modo Coupled
+     * @param {Diagram} diagram - Diagram where the shapes are created
+     * @param {string} name - Element name
+     * @param {string} icon - Icon to display
+     * @param {string} style - mxGraph style
+     * @param {Atomic} atomicModel - (Optional) Atomic model used to create instances in Coupled mode
+     * @param {Function} onCreate - (Optional) Creates the element at the canvas point (x, y)
      */
-    constructor(diagram, name, icon, style, atomicModel = null) {
+    constructor(diagram, name, icon, style, atomicModel = null, onCreate = null) {
         this.#diagram = diagram||this.#diagram;
         this.#name = name||this.#name;
         this.#icon = icon||this.#icon;
         this.#style = style||this.#style;
         this.#atomicModel = atomicModel;
+        this.#onCreate = onCreate;
         this.#element = this.#createToolElement();
         this.#setupDrag();
         this.#setupClick(); // New line: configure click event
@@ -89,7 +92,7 @@ export class DragShapeTool {
                         const now = Date.now();
                         if (now - lastCanvasCheck > 100) {
                             if (!canvasElement) {
-                                // Usar el container del diagrama asociado
+                                // Use the container of the associated diagram
                                 canvasElement = this.#diagram.getGraph().container;
                             }
                             if (canvasElement) {
@@ -141,7 +144,7 @@ export class DragShapeTool {
                             if (isOverCanvas) {
                                 // Confirmation effect before creating shape
                                 dragPreview.style.animation = 'none';
-                                dragPreview.style.width = '48px';
+                                dragPreview.style.width = `${(this.#element.offsetWidth || 40) + 8}px`;
                                 dragPreview.style.height = '48px';
                                 dragPreview.style.opacity = '1';
                                 dragPreview.style.border = '2px solid #28a745';
@@ -175,7 +178,7 @@ export class DragShapeTool {
     #createDragPreview() {
         const preview = document.createElement('div');
         preview.style.position = 'fixed';
-        preview.style.width = '40px';
+        preview.style.width = `${this.#element?.offsetWidth || 40}px`;
         preview.style.height = '40px';
         preview.style.background = `url('${this.#icon}')`;
         preview.style.backgroundSize = 'contain';
@@ -208,26 +211,31 @@ export class DragShapeTool {
         // Calculate canvas center in graph coordinates
         const centerX = containerWidth / 2;
         const centerY = containerHeight / 2;
+
+        if (this.#onCreate) {
+            this.#onCreate(centerX, centerY);
+            return;
+        }
         
         try {
             model.beginUpdate();
             
-            // Si tenemos referencia a un modelo Atomic, crear una instancia (modo Coupled)
+            // If an Atomic model is referenced, create an instance (Coupled mode)
             if (this.#atomicModel) {
                 const instance = new AtomicInstance(
                     graph,
                     parent,
                     this.#atomicModel,
-                    null, // id auto-generado
+                    null, // auto-generated id
                     centerX - (AtomicInstance.DEFAULT_WIDTH / 2),
                     centerY - (AtomicInstance.DEFAULT_HEIGHT / 2),
                     this.#style
                 );
                 
-                // Registrar la instancia en el diagrama
+                // Register the instance in the diagram
                 this.#diagram.registerAtomicInstance(instance);
             } else {
-                // Crear Atomic normal (modo Atomic)
+                // Create a regular Atomic (Atomic mode)
                 const atomic = new Atomic(
                     graph,
                     parent,
@@ -240,7 +248,7 @@ export class DragShapeTool {
                     this.#style
                 );
                 
-                // Registrar la instancia Atomic en el diagrama
+                // Register the Atomic in the diagram
                 this.#diagram.registerAtomic(atomic);
             }
         } finally {
@@ -255,26 +263,31 @@ export class DragShapeTool {
 
         const pt = mxUtils.convertPoint(
             graph.container, clientX, clientY);
+
+        if (this.#onCreate) {
+            this.#onCreate(pt.x, pt.y);
+            return;
+        }
         
         try {
             model.beginUpdate();
             
-            // Si tenemos referencia a un modelo Atomic, crear una instancia (modo Coupled)
+            // If an Atomic model is referenced, create an instance (Coupled mode)
             if (this.#atomicModel) {
                 const instance = new AtomicInstance(
                     graph,
                     parent,
                     this.#atomicModel,
-                    null, // id auto-generado
+                    null, // auto-generated id
                     pt.x - 30,
                     pt.y - 30,
                     this.#style
                 );
                 
-                // Registrar la instancia en el diagrama
+                // Register the instance in the diagram
                 this.#diagram.registerAtomicInstance(instance);
             } else {
-                // Crear Atomic normal (modo Atomic)
+                // Create a regular Atomic (Atomic mode)
                 const atomic = new Atomic(
                     graph,
                     parent,

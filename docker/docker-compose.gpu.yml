@@ -1,0 +1,13 @@
+# Optional override: lets Ollama use an NVIDIA GPU (needs Docker with the NVIDIA runtime / WSL2 GPU support).
+# The run_devsforge scripts add it automatically when nvidia-smi works (USE_GPU=0 forces CPU, USE_GPU=1 forces GPU).
+# Manual use:  docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml up -d
+# Or put in docker/.env:  COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml  (separator ';' on Windows)
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

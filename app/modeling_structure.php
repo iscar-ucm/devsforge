@@ -1,10 +1,10 @@
-    <!-- Contenedor principal que ocupará la mayor parte del espacio -->
+    <!-- Main container that takes most of the space -->
     <div class="flex-grow-1 position-relative">
         <div id="toolbar_diagram">
-            <div style="width:100%;text-align:center;font-weight:bold;font-size:10px;margin-bottom:3px;text-decoration:underline;">Toolbox</div>
-            <!-- Atomic Toolbox (visible por defecto) -->
+            <div style="width:100%;text-align:center;font-weight:bold;font-size:10px;margin-bottom:4px;padding-bottom:4px;border-bottom:1px solid #ccc;text-decoration:underline;">Toolbox</div>
+            <!-- Atomic Toolbox (visible by default) -->
             <div id="atomic_toolbox" class="toolbox-content"></div>
-            <!-- Coupled Toolbox (oculto por defecto) -->
+            <!-- Coupled Toolbox (hidden by default) -->
             <div id="coupled_toolbox" class="toolbox-content" style="display: none;"></div>
         </div>
         <div id="canvas_container">
@@ -19,14 +19,14 @@
                     <span class="mode-label">Coupled</span>
                 </button>
             </div>
-            <!-- Atomic Diagram (visible por defecto) -->
+            <!-- Atomic Diagram (visible by default) -->
             <div id="canvas_diagram" class="canvas-diagram active">
                 <div id="file-name-display" class="file-name-display">
                     <span class="file-name-text">File name: Undefined</span>
                     <button class="file-name-close" title="Close">&times;</button>
                 </div>
             </div>
-            <!-- Coupled Diagram (oculto por defecto) -->
+            <!-- Coupled Diagram (hidden by default) -->
             <div id="canvas_coupled_diagram" class="canvas-diagram" style="display: none;">
                 <div id="coupled-file-name-display" class="file-name-display">
                     <span class="file-name-text">File name: Undefined</span>
@@ -36,7 +36,7 @@
         </div>        
     </div>
     
-    <!-- Pestañas en la parte inferior con resizeable -->
+    <!-- Resizable tabs at the bottom -->
     <div id="resize-handle" class="resize-handle"></div>
     <div id="tabs-container" class="container-fluid mt-auto border-top position-relative">
         
@@ -61,6 +61,12 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
+                <button class="nav-link" id="handler-tab" data-bs-toggle="tab" data-bs-target="#handler-tab-pane" 
+                        type="button" role="tab" aria-controls="handler-tab-pane" aria-selected="false">
+                    Handler
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
                 <button class="nav-link" id="code-tab" data-bs-toggle="tab" data-bs-target="#code-tab-pane" 
                         type="button" role="tab" aria-controls="code-tab-pane" aria-selected="false">
                     Code
@@ -70,6 +76,12 @@
                 <button class="nav-link" id="run-tab" data-bs-toggle="tab" data-bs-target="#run-tab-pane" 
                         type="button" role="tab" aria-controls="run-tab-pane" aria-selected="false">
                     Run
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="ai-tab" data-bs-toggle="tab" data-bs-target="#ai-tab-pane" 
+                        type="button" role="tab" aria-controls="ai-tab-pane" aria-selected="false">
+                    <i class="fas fa-robot"></i> AI Project
                 </button>
             </li>
         </ul>
@@ -84,6 +96,16 @@
                         <label for="project-code-folder" class="form-label label-form">Code Folder:</label>
                         <input type="text" class="form-control form-control-sm value-form" id="project-code-folder" placeholder="Leave empty for default (code/)">
                         <div class="form-text" style="font-size: 0.75rem;">Relative path from ./code/ directory. Example: "my_project" will create ./code/my_project/</div>
+                    </div>
+                    <div class="col-md-12">
+                        <label for="project-code-language" class="form-label label-form">Code Language:</label>
+                        <select class="form-select form-select-sm value-form" id="project-code-language">
+                            <option value="Java" selected>Java</option>
+                            <option value="Python">Python</option>
+                            <option value="Rust">Rust</option>
+                            <option value="Rust No-Std">Rust No-Std</option>
+                        </select>
+                        <div class="form-text" style="font-size: 0.75rem;">Language of the whole project: kept in sync with the Code and Run tabs and applied to every atomic model.</div>
                     </div>
                     <div class="col-md-12">
                         <label for="project-description" class="form-label label-form">Project Description:</label>
@@ -147,7 +169,7 @@
                     </form>
                 </div>
             </div>
-            <!-- Instance Tab Pane (para modo Coupled) -->
+            <!-- Instance Tab Pane (for Coupled mode) -->
             <div class="tab-pane fade p-2" id="instance-tab-pane" role="tabpanel" aria-labelledby="instance-tab" tabindex="0">
                 <div id="instance-default-content">
                     <p class="label-form">Instance content will be displayed here</p>
@@ -171,7 +193,7 @@
                         <div class="col-md-12">
                             <label class="form-label label-form">Ports:</label>
                             <div id="instance-ports-list" class="border p-2 rounded" style="max-height: 100px; overflow-y: auto;">
-                                <!-- Puertos de la instancia (sólo lectura) -->
+                                <!-- Instance ports (read-only) -->
                             </div>
                         </div>
                         <div class="col-12 mt-2">
@@ -216,6 +238,78 @@
                         </div>
                     </form>
                 </div>
+                <!-- Root port of the coupled model (external interface) -->
+                <div id="root-port-properties-form" style="display: none;">
+                    <form id="root-port-form" class="row g-2">
+                        <div class="col-md-12">
+                            <label for="root-port-name" class="form-label label-form">Root Port Name: <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm value-form" id="root-port-name" required>
+                            <div class="invalid-feedback" id="root-port-name-feedback">Invalid name.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="root-port-type" class="form-label label-form">Direction:</label>
+                            <input type="text" class="form-control form-control-sm value-form" id="root-port-type" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="root-port-data-type" class="form-label label-form">Data Type (inferred):</label>
+                            <input type="text" class="form-control form-control-sm value-form" id="root-port-data-type" readonly>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="root-port-handlers" class="form-label label-form">Handler:</label>
+                            <input type="text" class="form-control form-control-sm value-form" id="root-port-handlers" readonly>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="root-port-couplings" class="form-label label-form">Connected to (EIC/EOC):</label>
+                            <input type="text" class="form-control form-control-sm value-form" id="root-port-couplings" readonly>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <button type="button" id="root-port-save" class="btn btn-sm btn-primary">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <!-- Handler Tab Pane (Input/Output Handlers of the root coupled model) -->
+            <div class="tab-pane fade p-2" id="handler-tab-pane" role="tabpanel" aria-labelledby="handler-tab" tabindex="0">
+                <div id="handler-default-content">
+                    <p class="label-form">Select an Input or Output Handler to view its properties</p>
+                    <p class="label-form text-muted small">Drag a handler from the Coupled toolbox and connect it to an instance port: the root port and its EIC/EOC are created automatically.</p>
+                </div>
+                <div id="handler-properties-form" style="display: none;">
+                    <form id="handler-form" class="row g-2">
+                        <div class="col-md-6">
+                            <label for="handler-name" class="form-label label-form">Name: <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm value-form" id="handler-name" required>
+                            <div class="invalid-feedback">Use a unique, valid identifier.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="handler-direction" class="form-label label-form">Direction:</label>
+                            <input type="text" class="form-control form-control-sm value-form" id="handler-direction" readonly>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="handler-kind" class="form-label label-form">Type:</label>
+                            <select class="form-select form-select-sm value-form" id="handler-kind"></select>
+                            <div class="form-text" style="font-size: 0.75rem;">Filtered by the Code Language and Simulation Type of the Run tab.</div>
+                        </div>
+                        <div class="col-md-12" id="handler-params-group" style="display: none;">
+                            <label class="form-label label-form">Type parameters:</label>
+                            <div id="handler-params" class="row g-2"></div>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label label-form">Port mapping:</label>
+                            <table class="table table-sm table-bordered mb-0">
+                                <thead><tr><th class="small">Root port</th><th class="small">Data type</th><th class="small">EIC / EOC</th></tr></thead>
+                                <tbody id="handler-port-map"></tbody>
+                            </table>
+                        </div>
+                        <div class="col-12 mt-2 d-flex flex-wrap gap-1">
+                            <button type="button" id="handler-save" class="btn btn-sm btn-primary">Save</button>
+                            <button type="button" id="handler-view" class="btn btn-sm btn-info">View handler file</button>
+                            <button type="button" id="handler-generate-imp" class="btn btn-sm btn-success">Generate new implementation handler file</button>
+                            <button type="button" id="handler-edit-imp" class="btn btn-sm btn-primary">Edit current implementation handler file</button>
+                            <button type="button" id="handler-remove" class="btn btn-sm btn-outline-danger">Remove handler</button>
+                        </div>
+                    </form>
+                </div>
             </div>
             <div class="tab-pane fade p-2" id="code-tab-pane" role="tabpanel" aria-labelledby="code-tab" tabindex="0">
                 <div id="code-default-content">
@@ -230,6 +324,7 @@
                                 <option value="Java">Java</option>
                                 <option value="Python">Python</option>
                                 <option value="Rust">Rust</option>
+                                <option value="Rust No-Std">Rust No-Std</option>
                             </select>
                         </div>
                     </div>
@@ -424,6 +519,7 @@
                                 <option value="Java" selected>JAVA</option>
                                 <option value="Python">Python</option>
                                 <option value="Rust">Rust</option>
+                                <option value="Rust No-Std">Rust No-Std</option>
                             </select>
                         </div>
                     </div>
@@ -456,6 +552,22 @@
                                     <small class="text-muted">Parallel simulation is only available for Java.</small>
                                 </div>
                             </div>
+
+                            <div class="mb-3" id="targetBoardGroup" style="display: none;">
+                                <label for="targetBoardSelect" class="form-label">Target Board</label>
+                                <select class="form-select" id="targetBoardSelect"></select>
+                                <div class="form-text">Chip, Rust target and probe-rs runner of the bare-metal project.</div>
+                            </div>
+
+                            <div class="mb-3" id="runModeGroup" style="display: none;">
+                                <label for="runModeSelect" class="form-label">Run Mode</label>
+                                <select class="form-select" id="runModeSelect">
+                                    <option value="Compile">Compile: only build</option>
+                                    <option value="Flash">Flash: build and flash</option>
+                                    <option value="Simulation" selected>Simulation: build, flash and run the simulation</option>
+                                </select>
+                                <div class="form-text">Flash leaves the program running on the board without the RTT monitor (e.g. on battery).</div>
+                            </div>
                         </div>
                     </div>
 
@@ -463,6 +575,45 @@
                         <button type="button" class="btn btn-primary" id="generateSimulationBtn">Generate new simulation file</button>
                         <button type="button" class="btn btn-secondary" id="editSimulationBtn">Edit current simulation file</button>
                         <button type="button" class="btn btn-success" id="runSimulationBtn">Run Simulation</button>
+                    </div>
+                </div>
+            </div>
+            <!-- AI Project Tab Pane -->
+            <div class="tab-pane fade p-2" id="ai-tab-pane" role="tabpanel" aria-labelledby="ai-tab" tabindex="0">
+                <div class="ai-wizard-container">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0"><i class="fas fa-robot"></i> AI Project Assistant</h6>
+                        <div class="d-flex align-items-center gap-2">
+                            <span id="ai-status-badge" class="badge bg-secondary">Waiting</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="ai-new-session" title="New session">
+                                <i class="fas fa-redo"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Project Preview -->
+                    <div id="ai-project-preview" style="display: none;"></div>
+                    <!-- Chat Messages -->
+                    <div id="ai-chat-messages" class="ai-chat-messages"></div>
+                    <!-- Typing Indicator -->
+                    <div id="ai-typing-indicator" class="ai-typing-indicator" style="display: none;">
+                        <span></span><span></span><span></span>
+                    </div>
+                    <!-- Input Area -->
+                    <div class="ai-chat-input-area">
+                        <div class="input-group input-group-sm">
+                            <textarea id="ai-chat-input" class="form-control" placeholder="Describe your DEVS simulation..." rows="3"></textarea>
+                            <button class="btn btn-outline-secondary" type="button" id="ai-upload-image" title="Upload IBD/STM diagram image">
+                                <i class="fas fa-image"></i>
+                            </button>
+                            <button class="btn btn-primary" type="button" id="ai-chat-send">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                        <input type="file" id="ai-image-input" accept="image/*" style="display: none;" multiple>
+                        <div id="ai-image-preview" class="ai-image-preview mt-1" style="display: none;"></div>
+                        <button type="button" class="btn btn-sm btn-success mt-2" id="ai-generate-btn" style="display: none;">
+                            <i class="fas fa-cogs"></i> Generate Project
+                        </button>
                     </div>
                 </div>
             </div>
@@ -487,7 +638,7 @@
         </div>
     </div>
 
-    <!-- Modal para confirmación de sobrescritura -->
+    <!-- Modal to confirm overwrite -->
     <div class="modal fade" id="confirmOverwriteModal" tabindex="-1" aria-labelledby="confirmOverwriteModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -506,7 +657,7 @@
         </div>
     </div>
 
-    <!-- Modal para editar archivo de implementación -->
+    <!-- Modal to edit the implementation file -->
     <div class="modal fade" id="editImpModal" tabindex="-1" aria-labelledby="editImpModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content" style="height: 80vh; max-height: 80vh;">
@@ -528,7 +679,7 @@
         </div>
     </div>
 
-    <!-- Modal genérico -->
+    <!-- Generic modal -->
     <div class="modal fade" id="messageModal" tabindex="-1" aria-labelledby="messageModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -546,7 +697,7 @@
         </div>
     </div>
 
-    <!-- Modal para confirmar cierre con cambios sin guardar -->
+    <!-- Modal to confirm closing with unsaved changes -->
     <div class="modal fade" id="confirmCloseModal" tabindex="-1" aria-labelledby="confirmCloseModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -566,7 +717,7 @@
         </div>
     </div>
 
-    <!-- Modal para confirmación de guardado de archivo principal nuevo -->
+    <!-- Modal to confirm saving a new main file -->
     <div class="modal fade" id="newFileModal" tabindex="-1" aria-labelledby="newFileModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -585,7 +736,7 @@
         </div>
     </div>
 
-    <!-- Modal para confirmación de sobrescritura de archivo principal -->
+    <!-- Modal to confirm overwriting the main file -->
     <div class="modal fade" id="overwriteFileModal" tabindex="-1" aria-labelledby="overwriteFileModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -604,7 +755,7 @@
         </div>
     </div>
 
-    <!-- Modal para mensajes de éxito de archivo principal-->
+    <!-- Modal for main file success messages -->
     <div class="modal fade" id="successModal" tabindex="-1" aria-labelledby="successModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -622,7 +773,7 @@
         </div>
     </div>
 
-    <!-- Modal para confirmar Reset -->
+    <!-- Modal to confirm Reset -->
     <div class="modal fade" id="confirmResetModal" tabindex="-1" aria-labelledby="confirmResetModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -648,7 +799,7 @@
         </div>
     </div>
 
-    <!-- Modal para confirmar Reset de Atomic -->
+    <!-- Modal to confirm Atomic Reset -->
     <div class="modal fade" id="confirmAtomicResetModal" tabindex="-1" aria-labelledby="confirmAtomicResetModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -672,7 +823,7 @@
         </div>
     </div>
 
-    <!-- Modal para confirmar Reset de Port -->
+    <!-- Modal to confirm Port Reset -->
     <div class="modal fade" id="confirmPortResetModal" tabindex="-1" aria-labelledby="confirmPortResetModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -697,7 +848,7 @@
         </div>
     </div>
 
-    <!-- Modal para confirmar Reset de Instance -->
+    <!-- Modal to confirm Instance Reset -->
     <div class="modal fade" id="confirmInstanceResetModal" tabindex="-1" aria-labelledby="confirmInstanceResetModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -721,7 +872,7 @@
         </div>
     </div>
 
-    <!-------------------------------------- Modals para FILE SIMULATION -------------------------------------->
+    <!-------------------------------------- Modals for FILE SIMULATION -------------------------------------->
     <!-- File Name Modal -->
     <div class="modal fade" id="fileNameModal" tabindex="-1">
         <div class="modal-dialog">
@@ -782,7 +933,7 @@
         </div>
     </div>
 
-    <!-- Modal para cambios no guardados -->
+    <!-- Modal for unsaved changes -->
     <div class="modal fade" id="confirmUnsavedModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
@@ -802,8 +953,8 @@
         </div>
     </div>
 
-    <!-------------------------------------- Modals para RUN SIMULATION ------------------------------------>
-    <!-- Modal para ver código generado de simulación -->
+    <!-------------------------------------- Modals for RUN SIMULATION ------------------------------------>
+    <!-- Modal to view the generated simulation code -->
     <div class="modal fade" id="codeViewSimulationModal" tabindex="-1" aria-labelledby="codeViewSimulationModalTitle" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content" style="height: 80vh; max-height: 80vh;">
@@ -825,7 +976,7 @@
         </div>
     </div>
 
-    <!-- Modal para simulación en progreso -->
+    <!-- Modal for simulation in progress -->
     <div class="modal fade" id="runningSimulationModal" tabindex="-1" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -842,7 +993,7 @@
         </div>
     </div>
 
-    <!-- Modal para resultado de simulación -->
+    <!-- Modal for simulation result -->
     <div class="modal fade" id="runResultModal" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
@@ -860,7 +1011,7 @@
         </div>
     </div>
 
-    <!-- Modal para confirmación de sobrescritura en RunSimulation -->
+    <!-- Modal to confirm overwrite in RunSimulation -->
     <div class="modal fade" id="confirmOverwriteRunSimulationModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -879,7 +1030,7 @@
         </div>
     </div>
 
-    <!-- Modal genérico para mensajes de RunSimulation -->
+    <!-- Generic modal for RunSimulation messages -->
     <div class="modal fade" id="runSimulationMessageModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -897,7 +1048,7 @@
         </div>
     </div>
 
-    <!-- Modal para ayuda -->
+    <!-- Help modal -->
     <div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl">
             <div class="modal-content">
@@ -906,7 +1057,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body" id="helpModalBody">
-                    <!-- El contenido de ayuda se carga aquí dinámicamente -->
+                    <!-- The help content is loaded here dynamically -->
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>

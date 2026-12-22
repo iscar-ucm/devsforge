@@ -1,20 +1,21 @@
 import { Diagram } from "./Diagram.js";
 import { ToolBar } from "./ToolBar.js";
+import { CoupledInterface } from "./CoupledInterface.js";
 
 /**
- * DiagramManager - Gestiona múltiples diagramas y toolbars (Atomic/Coupled)
- * 
- * Esta clase implementa el patrón Strategy para manejar diferentes modos de diagrama.
- * Permite cambiar entre el modo Atomic y Coupled manteniendo estados independientes.
+ * DiagramManager - Manages multiple diagrams and toolbars (Atomic/Coupled)
+ *
+ * This class implements the Strategy pattern to handle different diagram modes.
+ * It allows switching between Atomic and Coupled mode while keeping independent states.
  * 
  * @class DiagramManager
  */
 export class DiagramManager {
-    // Constantes de modo
+    // Mode constants
     static MODE_ATOMIC = 'atomic';
     static MODE_COUPLED = 'coupled';
 
-    // Atributos privados
+    // Private attributes
     #currentMode = DiagramManager.MODE_ATOMIC;
     #diagrams = {};
     #toolbars = {};
@@ -24,10 +25,10 @@ export class DiagramManager {
     #onModeChangeCallbacks = [];
 
     /**
-     * Constructor del DiagramManager
-     * @param {Object} config - Configuración de los diagramas
-     * @param {Object} config.atomic - Configuración para el diagrama Atomic
-     * @param {Object} config.coupled - Configuración para el diagrama Coupled
+     * DiagramManager constructor
+     * @param {Object} config - Diagram configuration
+     * @param {Object} config.atomic - Configuration for the Atomic diagram
+     * @param {Object} config.coupled - Configuration for the Coupled diagram
      */
     constructor(config = {}) {
         this.#initContainers();
@@ -40,23 +41,23 @@ export class DiagramManager {
     }
 
     /**
-     * Inicializa las referencias a los contenedores del DOM
+     * Initializes the references to the DOM containers
      * @private
      */
     #initContainers() {
-        // Contenedores de canvas
+        // Canvas containers
         this.#containers = {
             atomic: document.getElementById('canvas_diagram'),
             coupled: document.getElementById('canvas_coupled_diagram')
         };
 
-        // Contenedores de toolbox
+        // Toolbox containers
         this.#toolboxes = {
             atomic: document.getElementById('atomic_toolbox'),
             coupled: document.getElementById('coupled_toolbox')
         };
 
-        // Botones de toggle
+        // Toggle buttons
         this.#toggleButtons = {
             atomic: document.getElementById('btn-atomic'),
             coupled: document.getElementById('btn-coupled')
@@ -64,37 +65,38 @@ export class DiagramManager {
     }
 
     /**
-     * Inicializa los diagramas Atomic y Coupled
+     * Initializes the Atomic and Coupled diagrams
      * @private
-     * @param {Object} config - Configuración de los diagramas
+     * @param {Object} config - Diagram configuration
      */
     #initDiagrams(config) {
-        // Diagrama Atomic (sin conexiones entre puertos)
+        // Atomic diagram (no connections between ports)
         if (this.#containers.atomic) {
             this.#diagrams.atomic = new Diagram(this.#containers.atomic, {
                 title: config.atomic?.title || 'Atomic Diagram',
                 description: config.atomic?.description || 'Atomic DEVS modeling diagram',
-                connectable: false // Desactivar conexiones en modo Atomic
+                connectable: false // Disable connections in Atomic mode
             });
         }
 
-        // Diagrama Coupled (con conexiones entre puertos habilitadas)
+        // Coupled diagram (with port connections enabled)
         if (this.#containers.coupled) {
             this.#diagrams.coupled = new Diagram(this.#containers.coupled, {
                 title: config.coupled?.title || 'Coupled Diagram',
                 description: config.coupled?.description || 'Coupled DEVS modeling diagram',
-                connectable: true // Habilitar conexiones en modo Coupled
+                connectable: true // Enable connections in Coupled mode
             });
+            this.#diagrams.coupled.setCoupledInterface(new CoupledInterface(this.#diagrams.coupled));
         }
     }
 
     /**
-     * Inicializa las toolbars para cada modo
+     * Initializes the toolbars for each mode
      * @private
-     * @param {Object} config - Configuración de las toolbars
+     * @param {Object} config - Toolbar configuration
      */
     #initToolbars(config) {
-        // Toolbar Atomic
+        // Atomic toolbar
         if (this.#toolboxes.atomic && this.#diagrams.atomic) {
             this.#toolbars.atomic = new ToolBar(
                 this.#diagrams.atomic,
@@ -107,23 +109,24 @@ export class DiagramManager {
             );
         }
 
-        // Toolbar Coupled (empty for now, will be populated later)
+        // Coupled toolbar (empty for now, will be populated later)
         if (this.#toolboxes.coupled && this.#diagrams.coupled) {
             this.#toolbars.coupled = new ToolBar(
                 this.#diagrams.coupled,
                 this.#toolboxes.coupled,
-                'coupled', // Nuevo tipo para coupled
+                'coupled', // New type for coupled
                 {
                     title: config.coupled?.toolbarTitle || 'Coupled Toolbox',
                     description: config.coupled?.toolbarDescription || 'Tools for Coupled modeling'
                 }
             );
+            this.#diagrams.coupled.getCoupledInterface()?.createToolboxSection(this.#toolboxes.coupled);
         }
     }
 
     /**
-     * Inicializa la sincronización entre el diagrama Atomic y el toolbox Coupled
-     * Cuando se agrega/elimina un modelo atómico, se actualiza el toolbox Coupled
+     * Initializes the synchronization between the Atomic diagram and the Coupled toolbox
+     * When an atomic model is added/removed, the Coupled toolbox is updated
      * @private
      */
     #initAtomicSynchronization() {
@@ -137,14 +140,21 @@ export class DiagramManager {
             coupledToolbar.addAtomicIcon(atomic.getName(), atomic);
         });
 
-        // Listen when an atomic is removed
+        // Listen when an atomic is removed; its Coupled instances, their connections and broken handler chains go too
         atomicDiagram.onAtomicRemoved((atomic) => {
             coupledToolbar.removeAtomicIcon(atomic.getName());
+            const coupledDiagram = this.#diagrams.coupled;
+            if (coupledDiagram) {
+                coupledDiagram.getInstancesByAtomicModel(atomic)
+                    .forEach(instance => coupledDiagram.removeAtomicInstance(instance));
+            }
         });
 
         // Listen when an atomic is renamed
         atomicDiagram.onAtomicRenamed((oldName, newName, atomic) => {
             coupledToolbar.updateAtomicIcon(oldName, newName);
+            this.#diagrams.coupled?.getInstancesByAtomicModel(atomic)
+                .forEach(instance => instance.refreshLabel());
         });
 
         // Load existing atomics (if any)
@@ -155,7 +165,7 @@ export class DiagramManager {
     }
 
     /**
-     * Inicializa los event listeners para los botones de toggle
+     * Initializes the event listeners for the toggle buttons
      * @private
      */
     #initToggleButtons() {
@@ -174,9 +184,9 @@ export class DiagramManager {
     }
 
     /**
-     * Valida si el modo es válido
+     * Validates whether the mode is valid
      * @private
-     * @param {string} mode - Modo a validar
+     * @param {string} mode - Mode to validate
      * @returns {boolean}
      */
     #isValidMode(mode) {
@@ -184,9 +194,9 @@ export class DiagramManager {
     }
 
     /**
-     * Establece el modo activo
+     * Sets the active mode
      * @private
-     * @param {string} mode - Modo a establecir
+     * @param {string} mode - Mode to set
      */
     #setMode(mode) {
         if (!this.#isValidMode(mode)) return;
@@ -209,12 +219,12 @@ export class DiagramManager {
         // Update tab visibility according to mode
         this.#updateTabVisibility();
 
-        // Notificar callbacks
+        // Notify callbacks
         this.#notifyModeChange(mode, previousMode);
     }
 
     /**
-     * Actualiza el estado visual de los botones toggle
+     * Updates the visual state of the toggle buttons
      * @private
      */
     #updateToggleButtons() {
@@ -231,7 +241,7 @@ export class DiagramManager {
     }
 
     /**
-     * Actualiza la visibilidad de los canvas
+     * Updates the canvas visibility
      * @private
      */
     #updateCanvasVisibility() {
@@ -241,7 +251,7 @@ export class DiagramManager {
                 if (mode === this.#currentMode) {
                     container.style.display = 'block';
                     container.classList.add('active');
-                    // Mostrar file-name-display cuando se cambia al modo
+                    // Show file-name-display when switching to the mode
                     this.#showFileNameDisplay(mode);
                 } else {
                     container.style.display = 'none';
@@ -252,7 +262,7 @@ export class DiagramManager {
     }
 
     /**
-     * Actualiza la visibilidad de los toolboxes
+     * Updates the toolbox visibility
      * @private
      */
     #updateToolboxVisibility() {
@@ -265,7 +275,7 @@ export class DiagramManager {
     }
 
     /**
-     * Limpia la selección en ambos canvas
+     * Clears the selection in both canvases
      * @private
      */
     #clearAllSelections() {
@@ -281,9 +291,9 @@ export class DiagramManager {
     }
 
     /**
-     * Actualiza la visibilidad de las pestañas según el modo actual
-     * Modo Atomic: muestra Atomic, Code, Run
-     * Modo Coupled: muestra Instance, Run
+     * Updates the tab visibility according to the current mode
+     * Atomic mode: shows Atomic, Code, Run
+     * Coupled mode: shows Instance, Run
      * @private
      */
     #updateTabVisibility() {
@@ -293,16 +303,26 @@ export class DiagramManager {
         const codeTab = document.getElementById('code-tab');
         const runTab = document.getElementById('run-tab');
 
-        // Obtener elementos li padre para ocultar/mostrar
+        // Get parent li elements to hide/show
         const atomicTabItem = atomicTab?.parentElement;
         const instanceTabItem = instanceTab?.parentElement;
         const codeTabItem = codeTab?.parentElement;
+        const handlerTab = document.getElementById('handler-tab');
+        const handlerTabItem = handlerTab?.parentElement;
 
         if (this.#currentMode === DiagramManager.MODE_ATOMIC) {
-            // Modo Atomic: mostrar Atomic, Code, Run - ocultar Instance
+            // Atomic mode: show Atomic, Code, Run - hide Instance
             if (atomicTabItem) atomicTabItem.style.display = '';
             if (instanceTabItem) instanceTabItem.style.display = 'none';
             if (codeTabItem) codeTabItem.style.display = '';
+            if (handlerTabItem) handlerTabItem.style.display = 'none';
+
+            if (handlerTab?.classList.contains('active')) {
+                handlerTab.classList.remove('active');
+                document.getElementById('handler-tab-pane')?.classList.remove('show', 'active');
+                atomicTab?.classList.add('active');
+                document.getElementById('atomic-tab-pane')?.classList.add('show', 'active');
+            }
             
             // Activate Atomic tab by default if Instance was active
             if (instanceTab?.classList.contains('active')) {
@@ -312,10 +332,11 @@ export class DiagramManager {
                 document.getElementById('atomic-tab-pane')?.classList.add('show', 'active');
             }
         } else {
-            // Modo Coupled: mostrar Instance, Run - ocultar Atomic, Code
+            // Coupled mode: show Instance, Run - hide Atomic, Code
             if (atomicTabItem) atomicTabItem.style.display = 'none';
             if (instanceTabItem) instanceTabItem.style.display = '';
             if (codeTabItem) codeTabItem.style.display = 'none';
+            if (handlerTabItem) handlerTabItem.style.display = '';
             
             // Activate Instance tab by default if Atomic or Code was active
             if (atomicTab?.classList.contains('active') || codeTab?.classList.contains('active')) {
@@ -330,10 +351,10 @@ export class DiagramManager {
     }
 
     /**
-     * Notifica a los callbacks registrados sobre el cambio de modo
+     * Notifies the registered callbacks about the mode change
      * @private
-     * @param {string} newMode - Nuevo modo
-     * @param {string} previousMode - Modo anterior
+     * @param {string} newMode - New mode
+     * @param {string} previousMode - Previous mode
      */
     #notifyModeChange(newMode, previousMode) {
         this.#onModeChangeCallbacks.forEach(callback => {
@@ -348,86 +369,86 @@ export class DiagramManager {
     // ==================== Public Methods ====================
 
     /**
-     * Obtiene el modo actual
-     * @returns {string} Modo actual ('atomic' o 'coupled')
+     * Gets the current mode
+     * @returns {string} Current mode ('atomic' or 'coupled')
      */
     getCurrentMode() {
         return this.#currentMode;
     }
 
     /**
-     * Obtiene el diagrama activo actualmente
-     * @returns {Diagram} Instancia del diagrama activo
+     * Gets the currently active diagram
+     * @returns {Diagram} Active diagram instance
      */
     getActiveDiagram() {
         return this.#diagrams[this.#currentMode];
     }
 
     /**
-     * Obtiene un diagrama específico por modo
-     * @param {string} mode - Modo del diagrama ('atomic' o 'coupled')
-     * @returns {Diagram|null} Instancia del diagrama o null
+     * Gets a specific diagram by mode
+     * @param {string} mode - Diagram mode ('atomic' or 'coupled')
+     * @returns {Diagram|null} Diagram instance or null
      */
     getDiagram(mode) {
         return this.#diagrams[mode] || null;
     }
 
     /**
-     * Obtiene el diagrama Atomic
-     * @returns {Diagram} Instancia del diagrama Atomic
+     * Gets the Atomic diagram
+     * @returns {Diagram} Atomic diagram instance
      */
     getAtomicDiagram() {
         return this.#diagrams.atomic;
     }
 
     /**
-     * Obtiene el diagrama Coupled
-     * @returns {Diagram} Instancia del diagrama Coupled
+     * Gets the Coupled diagram
+     * @returns {Diagram} Coupled diagram instance
      */
     getCoupledDiagram() {
         return this.#diagrams.coupled;
     }
 
     /**
-     * Obtiene la toolbar activa actualmente
-     * @returns {ToolBar} Instancia de la toolbar activa
+     * Gets the currently active toolbar
+     * @returns {ToolBar} Active toolbar instance
      */
     getActiveToolbar() {
         return this.#toolbars[this.#currentMode];
     }
 
     /**
-     * Obtiene la toolbar del modo Coupled
-     * @returns {ToolBar} Instancia de la toolbar Coupled
+     * Gets the Coupled mode toolbar
+     * @returns {ToolBar} Coupled toolbar instance
      */
     getCoupledToolbar() {
         return this.#toolbars.coupled;
     }
 
     /**
-     * Obtiene la toolbar del modo Atomic
-     * @returns {ToolBar} Instancia de la toolbar Atomic
+     * Gets the Atomic mode toolbar
+     * @returns {ToolBar} Atomic toolbar instance
      */
     getAtomicToolbar() {
         return this.#toolbars.atomic;
     }
 
     /**
-     * Cambia al modo Atomic
+     * Switches to Atomic mode
      */
     switchToAtomic() {
         this.#setMode(DiagramManager.MODE_ATOMIC);
     }
 
     /**
-     * Cambia al modo Coupled
+     * Switches to Coupled mode
      */
     switchToCoupled() {
         this.#setMode(DiagramManager.MODE_COUPLED);
     }
 
     /**
-     * Alterna entre modos
+     * Toggles between modes
      */
     toggleMode() {
         const newMode = this.#currentMode === DiagramManager.MODE_ATOMIC 
@@ -437,7 +458,7 @@ export class DiagramManager {
     }
 
     /**
-     * Configura los event listeners para los botones de cerrar de file-name-display
+     * Sets up the event listeners for the file-name-display close buttons
      * @private
      */
     #setupFileNameDisplays() {
@@ -464,8 +485,8 @@ export class DiagramManager {
     }
 
     /**
-     * Muestra el file-name-display del modo correspondiente
-     * @param {string} mode - Modo actual
+     * Shows the file-name-display of the corresponding mode
+     * @param {string} mode - Current mode
      * @private
      */
     #showFileNameDisplay(mode) {
@@ -483,9 +504,9 @@ export class DiagramManager {
     }
 
     /**
-     * Registra un callback para cuando cambie el modo
-     * @param {Function} callback - Función a ejecutar (recibe newMode, previousMode)
-     * @returns {Function} Función para desregistrar el callback
+     * Registers a callback for when the mode changes
+     * @param {Function} callback - Function to run (receives newMode, previousMode)
+     * @returns {Function} Function to unregister the callback
      */
     onModeChange(callback) {
         if (typeof callback === 'function') {
@@ -503,7 +524,7 @@ export class DiagramManager {
     }
 
     /**
-     * Verifica si el modo actual es Atomic
+     * Checks whether the current mode is Atomic
      * @returns {boolean}
      */
     isAtomicMode() {
@@ -511,7 +532,7 @@ export class DiagramManager {
     }
 
     /**
-     * Verifica si el modo actual es Coupled
+     * Checks whether the current mode is Coupled
      * @returns {boolean}
      */
     isCoupledMode() {

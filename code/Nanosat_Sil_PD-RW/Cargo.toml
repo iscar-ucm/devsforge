@@ -1,0 +1,15 @@
+[package]
+name = "pd_rw_simulation_sequential"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "pd_rw_simulation_sequential"
+path = "src/pd_rw_simulation_sequential.rs"
+
+[dependencies]
+xdevs = "=0.4.0"
+
+# Additional dependencies
+nalgebra = "0.33"
+plotters = "0.3"

@@ -14,7 +14,7 @@
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="<?php echo ASSETS_CSS_ROUTE; ?>fontawesome/css/all.min.css">
 
-    <!-- CodeMirror para resaltado de sintaxis -->
+    <!-- CodeMirror for syntax highlighting -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/mode/simple.min.js"></script>
@@ -31,7 +31,7 @@
         <!-- Navigation Bar -->
         <nav class="navbar navbar-expand-lg navbar-light menu-bar">
         <div class="container-fluid">
-            <!-- Logo and Name - Con toggle functionality -->
+            <!-- Logo and Name - With toggle functionality -->
             <a class="navbar-brand" href="#" id="navbar-toggle" title="Click to toggle fullscreen mode">
                 <img src="<?php echo ASSETS_IMG_ROUTE; ?>logo.png" alt="Logo" class="logo">
                 <span class="logo-text">DEVSFORGE</span>
@@ -73,6 +73,12 @@
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item" href="#" id="helpSimulationItem"><i class="fas fa-code-fork"></i> About Simulation</a></li>
                         </ul>
+                    </div>
+                    <!-- AI Assistant Menu -->
+                    <div class="dropdown">
+                        <button class="btn btn-light" type="button" id="aiAssistantBtn" title="Open AI Project Assistant">
+                            <i class="fas fa-robot"></i> AI Assistant
+                        </button>
                     </div>
                 </div>
             </div>

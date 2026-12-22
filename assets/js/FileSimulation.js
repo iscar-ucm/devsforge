@@ -2,9 +2,9 @@ import { Atomic } from "./Atomic.js";
 import { AtomicInstance } from "./AtomicInstance.js";
 
 export class FileSimulation {
-    // 1. Campos privados de la clase
+    // 1. Private class fields
     #diagramManager = null;
-    #diagram = null; // Referencia al diagrama Atomic (compatibilidad)
+    #diagram = null; // Reference to the Atomic diagram (compatibility)
     #currentFileName = null;
     #fileNameModal = null;
     #confirmSaveModal = null;
@@ -33,10 +33,10 @@ export class FileSimulation {
     #updateFileNameDisplay = null;
 
     /**
-     * Formatea un string XML con indentación y saltos de línea
-     * @param {string} xml - El XML en una sola línea
-     * @param {string} indent - Caracteres de indentación (por defecto: 2 espacios)
-     * @returns {string} XML formateado
+     * Formats an XML string with indentation and line breaks
+     * @param {string} xml - The XML on a single line
+     * @param {string} indent - Indentation characters (default: 2 spaces)
+     * @returns {string} Formatted XML
      */
     #formatXML(xml, indent = '  ') {
         let formatted = '';
@@ -101,14 +101,14 @@ export class FileSimulation {
                 document.getElementById('confirmSave')?.addEventListener('click', this.#handleConfirmSave);
                 document.getElementById('confirmOverwrite')?.addEventListener('click', this.#handleConfirmOverwrite);
 
-                // Listener de cambios en el diagrama Atomic
+                // Atomic diagram change listener
                 if (this.#diagram?.getGraph()) {
                     this.#diagram.getGraph().getModel().addListener(mxEvent.CHANGE, () => {
                         this.#hasUnsavedChanges = true;
                     });
                 }
 
-                // Listener de cambios en el diagrama Coupled
+                // Coupled diagram change listener
                 if (this.#diagramManager) {
                     const coupledDiagram = this.#diagramManager.getCoupledDiagram();
                     if (coupledDiagram?.getGraph()) {
@@ -117,6 +117,22 @@ export class FileSimulation {
                         });
                     }
                 }
+
+                // Listen for AI-generated project load events
+                document.addEventListener('ai-project-load', async (event) => {
+                    try {
+                        const { xmlContent, fileName } = event.detail;
+                        if (xmlContent) {
+                            await this.#loadModelFromXML(xmlContent);
+                            this.#currentFileName = fileName || 'generated.xml';
+                            this.#hasUnsavedChanges = true;
+                            this.#updateFileNameDisplay();
+                        }
+                    } catch (error) {
+                        console.error('Error loading AI-generated project:', error);
+                        this.#showErrorMessage('Error loading AI-generated project');
+                    }
+                });
             } catch (error) {
                 console.error('Error setting up event listeners:', error);
             }
@@ -149,23 +165,23 @@ export class FileSimulation {
 
         this.#handleNew = async () => {
             if (await this.#confirmUnsavedChanges()) {
-                // Limpiar diagrama Atomic
+                // Clear the Atomic diagram
                 this.#diagram.clear();
                 
-                // Limpiar diagrama Coupled si existe DiagramManager
+                // Clear the Coupled diagram if a DiagramManager exists
                 if (this.#diagramManager) {
                     const coupledDiagram = this.#diagramManager.getCoupledDiagram();
                     if (coupledDiagram) {
                         coupledDiagram.clear();
                     }
-                    // Limpiar iconos del toolbox Coupled
+                    // Clear the Coupled toolbox icons
                     const coupledToolbar = this.#diagramManager.getCoupledToolbar();
                     if (coupledToolbar) {
                         coupledToolbar.clearAtomicIcons();
                     }
                 }
                 
-                // Limpiar formulario Run
+                // Clear the Run form
                 if (window.appInstance && window.appInstance.getRunSimulation) {
                     const runSimulation = window.appInstance.getRunSimulation();
                     if (runSimulation && runSimulation.resetForm) {
@@ -194,7 +210,7 @@ export class FileSimulation {
                 this.#currentFileName = fullFileName;
                 this.#showConfirmOverwriteModal(fullFileName);
             } else {
-                // Establecer el nombre de archivo antes de guardar
+                // Set the file name before saving
                 this.#currentFileName = fullFileName;
                 await this.#saveFile(fullFileName);
                 this.#fileNameModal.hide();
@@ -204,7 +220,7 @@ export class FileSimulation {
         this.#handleConfirmSave = async () => {
             this.#confirmSaveModal.hide();
             
-            // Esperar a que el modal se cierre completamente antes de guardar
+            // Wait for the modal to close completely before saving
             const saveModalElement = document.getElementById('confirmSaveModal');
             saveModalElement.addEventListener('hidden.bs.modal', async () => {
                 await this.#saveFile(this.#currentFileName);
@@ -212,16 +228,16 @@ export class FileSimulation {
         };
 
         this.#handleConfirmOverwrite = async () => {
-            // Primero cerrar el modal de overwrite
+            // First close the overwrite modal
             this.#confirmOverwriteModal.hide();
             
-            // Esperar a que el modal de overwrite se cierre completamente
+            // Wait for the overwrite modal to close completely
             const overwriteModalElement = document.getElementById('confirmOverwriteFileSimulationModal');
             overwriteModalElement.addEventListener('hidden.bs.modal', () => {
-                // Ahora cerrar el modal de filename
+                // Now close the filename modal
                 this.#fileNameModal.hide();
                 
-                // Esperar a que el modal de filename se cierre completamente
+                // Wait for the filename modal to close completely
                 const fileNameModalElement = document.getElementById('fileNameModal');
                 fileNameModalElement.addEventListener('hidden.bs.modal', async () => {
                     // Now execute save
@@ -282,7 +298,7 @@ export class FileSimulation {
                     return false;
                 }
 
-                // FileSimulation solo maneja archivos XML
+                // FileSimulation only handles XML files
                 if (!fileName.endsWith('.xml')) {
                     fileName += '.xml';
                 }
@@ -316,12 +332,12 @@ export class FileSimulation {
 
         this.#saveFile = async (fileName) => {
             try {
-                // Validar nombre de archivo
+                // Validate the file name
                 if (!fileName || fileName.trim() === '') {
                     throw new Error('File name is required');
                 }
 
-                // FileSimulation solo maneja archivos XML
+                // FileSimulation only handles XML files
                 if (!fileName.endsWith('.xml')) {
                     fileName += '.xml';
                 }
@@ -369,6 +385,10 @@ export class FileSimulation {
             const metadata = doc.createElement("metadata");
             metadata.setAttribute("filename", this.#currentFileName || "");
             metadata.setAttribute("date", new Date().toISOString());
+            const coupledInterface = this.#diagramManager?.getCoupledDiagram()?.getCoupledInterface();
+            if (coupledInterface?.isOpen()) {
+                metadata.setAttribute("formatVersion", "2");
+            }
             root.appendChild(metadata);
 
             // Project data
@@ -394,6 +414,13 @@ export class FileSimulation {
                     simulationData.setAttribute("className", simData.className || "");
                     simulationData.setAttribute("description", simData.description || "");
                     simulationData.setAttribute("typeSimulation", simData.typeSimulation || "Sequential");
+                    // Omitted for the default board, so older models round-trip unchanged
+                    if (simData.targetBoard && simData.targetBoard !== "ESP32-C3") {
+                        simulationData.setAttribute("targetBoard", simData.targetBoard);
+                    }
+                    if (simData.runMode && simData.runMode !== "Simulation") {
+                        simulationData.setAttribute("runMode", simData.runMode);
+                    }
                     
                     // Add atomic times as child elements
                     for (const [modelName, timeValue] of Object.entries(simData.atomicTimes || {})) {
@@ -520,6 +547,7 @@ export class FileSimulation {
 
                     // Coupled instances
                     const coupledEl = doc.createElement("coupled");
+                    coupledInterface?.appendCoupledElements(doc, coupledEl);
                     const instancesEl = doc.createElement("instances");
                     const coupledVertices = coupledGraph.getChildVertices(coupledParent);
 
@@ -540,7 +568,7 @@ export class FileSimulation {
                             instanceEl.setAttribute("width", geometry.width);
                             instanceEl.setAttribute("height", geometry.height);
 
-                            // Guardar puertos de la instancia para mapeo de conexiones
+                            // Save the instance ports for connection mapping
                             const instancePortsEl = doc.createElement("instance-ports");
                             instance.getInPorts().forEach((port, index) => {
                                 const portEl = doc.createElement("instance-port");
@@ -569,7 +597,7 @@ export class FileSimulation {
                     const coupledConnections = doc.createElement("coupled-connections");
                     const coupledEdges = coupledGraph.getChildEdges(coupledParent);
                     coupledEdges.forEach(edge => {
-                        if (edge.source && edge.target) {
+                        if (edge.source && edge.target && !coupledInterface?.isHandlerLink(edge)) {
                             const connEl = doc.createElement("coupled-connection");
                             connEl.setAttribute("id", edge.id);
                             connEl.setAttribute("source-port-id", edge.source.id);
@@ -579,7 +607,7 @@ export class FileSimulation {
                             const hasDataTypeError = edge.getAttribute('dataTypeError') === 'true';
                             connEl.setAttribute("dataTypeError", hasDataTypeError ? "true" : "false");
                             
-                            // Guardar estilo de la arista (color y grosor)
+                            // Save the edge style (color and width)
                             const style = coupledGraph.getCellStyle(edge);
                             if (style) {
                                 const strokeColor = style[mxConstants.STYLE_STROKECOLOR];
@@ -605,10 +633,11 @@ export class FileSimulation {
                     coupledEl.appendChild(coupledConnections);
 
                     root.appendChild(coupledEl);
+                    coupledInterface?.appendHandlerElements(doc, root);
                 }
             }
 
-            // Serializa y formatea el XML
+            // Serialize and format the XML
             const rawXml = new XMLSerializer().serializeToString(doc);
             return this.#formatXML(rawXml);
         };
@@ -655,7 +684,7 @@ export class FileSimulation {
             const parent = this.#diagram.getParent();
             const model = graph.getModel();
             
-            // Leer datos del proyecto antes de comenzar
+            // Read project data before starting
             let projectDataToLoad = null;
             const projectElement = doc.querySelector("project");
             if (projectElement) {
@@ -677,6 +706,8 @@ export class FileSimulation {
                         className: simulationElement.getAttribute("className") || "",
                         description: simulationElement.getAttribute("description") || "",
                         typeSimulation: simulationElement.getAttribute("typeSimulation") || "Sequential",
+                        targetBoard: simulationElement.getAttribute("targetBoard") || "ESP32-C3",
+                        runMode: simulationElement.getAttribute("runMode") || "Simulation",
                         atomicTimes: {}
                     };
                     
@@ -729,23 +760,8 @@ export class FileSimulation {
                                 atomic.setCode(partName, 'body', partEl.getAttribute('body'));
                             }
                         });
-                        
-                        // Ensure deltint, deltext and lambda methods have correct bodies
-                        const language = atomic.getCodeLanguage();
-                        
-                        if (language === 'Python') {
-                            const methodNameSnake = this.#convertClassNameToSnakeCase(atomic.getName());
-                            atomic.setCode('deltint', 'body', `self.${methodNameSnake}_imp.deltint(self)`);
-                            atomic.setCode('deltext', 'body', `self.${methodNameSnake}_imp.deltext(e, self)`);
-                            atomic.setCode('lambda', 'body', `self.${methodNameSnake}_imp.lambdaf(self)`);
-                        } else {
-                            const methodNameCamel = this.#toLowerCamelCase(atomic.getName());
-                            atomic.setCode('deltint', 'body', `this.${methodNameCamel}Imp.deltint(this);`);
-                            atomic.setCode('deltext', 'body', `this.${methodNameCamel}Imp.deltext(e, this);`);
-                            atomic.setCode('lambda', 'body', `this.${methodNameCamel}Imp.lambda(this);`);
-                        }
 
-                        // Registrar el atomic en el diagrama para evitar duplicados
+                        // Register the atomic in the diagram to avoid duplicates
                         this.#diagram.registerAtomic(atomic);
                         atomics.set(atomicId, atomic);
 
@@ -775,10 +791,10 @@ export class FileSimulation {
                                 geometry.relative = true;
                                 
                                 // Set relative position according to port type
-                                geometry.x = type === 'IN' ? 0 : 1; // 0 para IN (izquierda), 1 para OUT (derecha)
+                                geometry.x = type === 'IN' ? 0 : 1; // 0 for IN (left), 1 for OUT (right)
                                 geometry.y = parseFloat(portEl.getAttribute('offset-y')) / height; // Vertical relative position
                                 
-                                // Mantener el offset original
+                                // Keep the original offset
                                 geometry.offset = new mxPoint(
                                     parseFloat(portEl.getAttribute('offset-x')) || 0,
                                     parseFloat(portEl.getAttribute('offset-y')) || 0
@@ -799,7 +815,7 @@ export class FileSimulation {
                             }
                         });
 
-                        // Reorganizar puertos para mantener el espaciado correcto
+                        // Reorganize ports to keep the spacing correct
                         atomic.reorganizePorts();
                         
                     } catch (atomicError) {
@@ -807,7 +823,7 @@ export class FileSimulation {
                     }
                 });
 
-                // Segunda pasada: Crear conexiones
+                // Second pass: create connections
                 doc.querySelectorAll('connection').forEach(connEl => {
                     try {
                         const sourcePortId = connEl.getAttribute('source-port-id');
@@ -861,10 +877,10 @@ export class FileSimulation {
                     const coupledToolbar = this.#diagramManager.getCoupledToolbar();
                     
                     if (coupledDiagram) {
-                        // Limpiar el diagrama Coupled primero
+                        // Clear the Coupled diagram first
                         coupledDiagram.clear();
                         
-                        // Actualizar iconos del toolbox Coupled con los atomics cargados
+                        // Update the Coupled toolbox icons with the loaded atomics
                         if (coupledToolbar) {
                             coupledToolbar.updateFromAtomics(Array.from(atomics.values()));
                         }
@@ -872,12 +888,12 @@ export class FileSimulation {
                         const coupledGraph = coupledDiagram.getGraph();
                         const coupledParent = coupledDiagram.getParent();
                         const coupledModel = coupledGraph.getModel();
-                        const instancePorts = new Map(); // Mapa de puerto id -> puerto object
+                        const instancePorts = new Map(); // Map of port id -> port object
 
                         try {
                             coupledModel.beginUpdate();
 
-                            // Cargar instancias
+                            // Load instances
                             const instancesMap = new Map();
                             doc.querySelectorAll('coupled > instances > instance').forEach(instanceEl => {
                                 try {
@@ -888,7 +904,7 @@ export class FileSimulation {
                                     const x = parseFloat(instanceEl.getAttribute('x'));
                                     const y = parseFloat(instanceEl.getAttribute('y'));
 
-                                    // Buscar el Atomic referenciado
+                                    // Find the referenced Atomic
                                     let atomicModel = null;
                                     atomics.forEach(atomic => {
                                         if (atomic.getName() === atomicRefName) {
@@ -910,11 +926,11 @@ export class FileSimulation {
                                         instance.setName(instanceName);
                                         instance.setDescription(description);
 
-                                        // Registrar la instancia
+                                        // Register the instance
                                         coupledDiagram.registerAtomicInstance(instance);
                                         instancesMap.set(instanceId, instance);
 
-                                        // Mapear los puertos guardados en XML a los puertos actuales de la instancia
+                                        // Map the ports saved in the XML to the current instance ports
                                         // using name + type + index for mapping
                                         const savedPorts = instanceEl.querySelectorAll('instance-port');
                                         savedPorts.forEach(savedPortEl => {
@@ -933,7 +949,7 @@ export class FileSimulation {
                                             }
 
                                             if (matchedPort) {
-                                                // Mapear el ID guardado al puerto actual
+                                                // Map the saved ID to the current port
                                                 instancePorts.set(savedPortId, matchedPort);
                                             }
                                         });
@@ -943,7 +959,11 @@ export class FileSimulation {
                                 }
                             });
 
-                            // Cargar conexiones del Coupled
+                            // Root ports of an open coupled model are connection endpoints too
+                            const coupledInterface = coupledDiagram.getCoupledInterface();
+                            coupledInterface?.loadCoupledElements(doc, instancePorts);
+
+                            // Load Coupled connections
                             doc.querySelectorAll('coupled > coupled-connections > coupled-connection').forEach(connEl => {
                                 try {
                                     const sourcePortId = connEl.getAttribute('source-port-id');
@@ -971,13 +991,13 @@ export class FileSimulation {
                                             edge.setGeometry(geometry);
                                         }
                                         
-                                        // Restaurar atributo de error de tipo de datos
+                                        // Restore the data type error attribute
                                         const dataTypeError = connEl.getAttribute('dataTypeError');
                                         if (dataTypeError) {
                                             edge.setAttribute('dataTypeError', dataTypeError);
                                         }
                                         
-                                        // Restaurar estilo de la arista (color y grosor)
+                                        // Restore the edge style (color and width)
                                         const strokeColor = connEl.getAttribute('strokeColor');
                                         const strokeWidth = connEl.getAttribute('strokeWidth');
                                         
@@ -992,6 +1012,8 @@ export class FileSimulation {
                                     console.error('Error creating coupled connection:', connError);
                                 }
                             });
+
+                            coupledInterface?.loadHandlerElements(doc);
 
                         } finally {
                             coupledModel.endUpdate();
@@ -1057,7 +1079,7 @@ export class FileSimulation {
         this.#updateFileNameDisplay = () => {
             const fileName = this.#currentFileName || 'Undefined';
             
-            // Actualizar display del modo Atomic
+            // Update the Atomic mode display
             const displayElement = document.getElementById('file-name-display');
             if (displayElement) {
                 const textSpan = displayElement.querySelector('.file-name-text');
@@ -1066,7 +1088,7 @@ export class FileSimulation {
                 }
             }
             
-            // Actualizar display del modo Coupled
+            // Update the Coupled mode display
             const coupledDisplayElement = document.getElementById('coupled-file-name-display');
             if (coupledDisplayElement) {
                 const textSpan = coupledDisplayElement.querySelector('.file-name-text');
@@ -1075,9 +1097,14 @@ export class FileSimulation {
                 }
             }
             
-            // Actualizar campo del proyecto
+            // Update the project field
             this.#diagram.updateProjectFileName();
         };
+    }
+
+    // XML of the current model, as it would be saved
+    exportXMLContent() {
+        return this.#generateXMLContent();
     }
 
     // Helper: Convert PascalCase to snake_case for Python

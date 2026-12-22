@@ -14,7 +14,7 @@ try {
     }
 
     // Validate allowed file extensions
-    $allowedExtensions = ['xml', 'java', 'py', 'rs'];
+    $allowedExtensions = ['xml', 'java', 'py', 'rs', 'toml'];
     $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
     
     if (!in_array($extension, $allowedExtensions)) {

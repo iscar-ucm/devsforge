@@ -1,0 +1,128 @@
+<devsforge>
+  <metadata filename="Nanosat_Dt_Data-Source_PD-RW-NO-STD_Async.xml" date="2026-12-15T00:00:00.000Z" formatVersion="2"/>
+  <project codeFolder="Nanosat_Dt_Data-Source_PD-RW-NO-STD_Async" description="DT as a data source on ESP32-C6: the ImuDt twin of the BNO055 (synthetic data) and the CCU combine simulated and real information. pt_in reads the BNO055 (PT), the CCU corrects the twin (X_DT), adjusts the sensor sampling period (X_PT, pt_cfg_out) and delivers the Y output over RTT (y_out)."/>
+  <simulation codeLanguage="Rust No-Std" className="AsyncDtDataSourceSimulation" description="" typeSimulation="Real Time Async" targetBoard="ESP32-C6"/>
+  <atomics>
+    <atomic id="10" name="ImuDt" description="Digital twin (DT) of the BNO055: propagates the sensor attitude and angular velocity and accepts corrections from the CCU." codeLanguage="Rust No-Std" x="20" y="50" width="150" height="100">
+      <ports>
+        <port id="11" name="i_x_dt" type="IN" description="" dataType="DtUpdate" x="0" y="0.25" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="12" name="o_q" type="OUT" description="" dataType="Quaternion" x="1" y="0.25" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="13" name="o_w" type="OUT" description="" dataType="Vec3" x="1" y="0.6" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::types::{DtUpdate, Quaternion, Vec3};"/>
+        <attributes declare="/// Time until the next propagation step.&#10;pub sigma: f64,&#10;/// Twin attitude.&#10;pub q: Quaternion,&#10;/// Twin angular velocity (sensor frame).&#10;pub w: Vec3,&#10;/// Propagation step.&#10;pub h: f64,"/>
+        <constructor declare="" body="pub fn new(time: f64, w0: Vec3, q0: Quaternion, h: f64) -&gt; Self {&#10;    Self {&#10;        // Publishes the initial state immediately and starts the loop&#10;        sigma: time,&#10;        q: q0,&#10;        w: w0,&#10;        h,&#10;    }&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="imu_dt_imp::delta_int(state);"/>
+        <deltext declare="e: f64" body="imu_dt_imp::delta_ext(state, x, e);"/>
+        <lambda declare="" body="imu_dt_imp::lambda(state, output);"/>
+      </code>
+    </atomic>
+    <atomic id="20" name="Ccu" description="Control and Calibration Unit (CCU) of the DT data source: compares Y_DT with Y_PT, corrects the twin (X_DT), adjusts the sensor sampling (X_PT) and delivers the Y output." codeLanguage="Rust No-Std" x="220" y="50" width="150" height="180">
+      <ports>
+        <port id="21" name="i_q_dt" type="IN" description="" dataType="Quaternion" x="0" y="0.12" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="22" name="i_w_dt" type="IN" description="" dataType="Vec3" x="0" y="0.3" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="23" name="i_q_pt" type="IN" description="" dataType="Quaternion" x="0" y="0.48" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="24" name="i_w_pt" type="IN" description="" dataType="Vec3" x="0" y="0.66" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="25" name="o_x_dt" type="OUT" description="" dataType="DtUpdate" x="1" y="0.1" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="26" name="o_x_pt" type="OUT" description="" dataType="f64" x="1" y="0.28" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="27" name="o_q" type="OUT" description="" dataType="Quaternion" x="1" y="0.46" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="28" name="o_w" type="OUT" description="" dataType="Vec3" x="1" y="0.64" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+        <port id="29" name="o_status" type="OUT" description="" dataType="Status" x="1" y="0.82" width="30" height="15" relative="true" offset-x="0" offset-y="0"/>
+      </ports>
+      <code>
+        <libraries declare="use crate::types::{DataSource, DtUpdate, FusionConfig, Quaternion, Status, Vec3};"/>
+        <attributes declare="/// Time until the next internal event.&#10;pub sigma: f64,&#10;/// Fusion parameters.&#10;pub cfg: FusionConfig,&#10;/// Accumulated virtual time.&#10;pub t: f64,&#10;/// Last twin attitude, already corrected.&#10;pub q_dt: Option&lt;Quaternion&gt;,&#10;/// Last twin angular velocity, already corrected.&#10;pub w_dt: Option&lt;Vec3&gt;,&#10;/// Instant of the last PT reading.&#10;pub t_pt: Option&lt;f64&gt;,&#10;/// Twin locked onto the PT: only then are outlier readings discarded.&#10;pub locked: bool,&#10;/// Consecutive discarded readings.&#10;pub n_rejected: u32,&#10;/// Total discarded readings.&#10;pub n_gated: u32,&#10;/// Consecutive readings in which the twin was accurate.&#10;pub calm: u32,&#10;/// Sampling period requested from the PT [s].&#10;pub period_s: f64,&#10;/// Current origin of Y.&#10;pub src: DataSource,&#10;/// Residual of the last PT reading [°].&#10;pub residual_deg: f64,&#10;/// Yaw of the last PT reading [°].&#10;pub yaw_pt_deg: f64,&#10;/// Y pending to be emitted.&#10;pub out_y: bool,&#10;/// X_DT pending to be emitted.&#10;pub out_x_dt: Option&lt;DtUpdate&gt;,&#10;/// X_PT pending to be emitted.&#10;pub out_x_pt: Option&lt;f64&gt;,"/>
+        <constructor declare="" body="pub fn new(cfg: FusionConfig) -&gt; Self {&#10;    Self {&#10;        // Passive until the first event arrives&#10;        sigma: f64::INFINITY,&#10;        cfg,&#10;        t: 0.0,&#10;        q_dt: None,&#10;        w_dt: None,&#10;        t_pt: None,&#10;        locked: false,&#10;        n_rejected: 0,&#10;        n_gated: 0,&#10;        calm: 0,&#10;        period_s: cfg.period_fast_s,&#10;        src: DataSource::DtOnly,&#10;        residual_deg: 0.0,&#10;        yaw_pt_deg: f64::NAN,&#10;        out_y: false,&#10;        out_x_dt: None,&#10;        out_x_pt: None,&#10;    }&#10;}"/>
+        <initialize declare="" body=""/>
+        <exit declare="" body=""/>
+        <deltint declare="" body="ccu_imp::delta_int(state);"/>
+        <deltext declare="e: f64" body="ccu_imp::delta_ext(state, x, e);"/>
+        <lambda declare="" body="ccu_imp::lambda(state, output);"/>
+      </code>
+    </atomic>
+  </atomics>
+  <connections/>
+  <coupled>
+    <boundary id="104" x="200" y="10" width="640" height="420"/>
+    <ports>
+      <port id="201" name="i_q_pt" type="IN" dataType="Quaternion" side="left" offset="0.4"/>
+      <port id="202" name="i_w_pt" type="IN" dataType="Vec3" side="left" offset="0.6"/>
+      <port id="203" name="o_q_y" type="OUT" dataType="Quaternion" side="right" offset="0.45"/>
+      <port id="204" name="o_w_y" type="OUT" dataType="Vec3" side="right" offset="0.6"/>
+      <port id="205" name="o_status" type="OUT" dataType="Status" side="right" offset="0.75"/>
+      <port id="206" name="o_x_pt" type="OUT" dataType="f64" side="right" offset="0.25"/>
+    </ports>
+    <instances>
+      <instance id="60" name="imu_dt" description="" atomic-ref="ImuDt" x="260" y="30" width="150" height="100">
+        <instance-ports>
+          <instance-port id="61" type="IN" name="i_x_dt" index="0"/>
+          <instance-port id="62" type="OUT" name="o_q" index="0"/>
+          <instance-port id="63" type="OUT" name="o_w" index="1"/>
+        </instance-ports>
+      </instance>
+      <instance id="70" name="ccu" description="" atomic-ref="Ccu" x="520" y="150" width="150" height="180">
+        <instance-ports>
+          <instance-port id="71" type="IN" name="i_q_dt" index="0"/>
+          <instance-port id="72" type="IN" name="i_w_dt" index="1"/>
+          <instance-port id="73" type="IN" name="i_q_pt" index="2"/>
+          <instance-port id="74" type="IN" name="i_w_pt" index="3"/>
+          <instance-port id="75" type="OUT" name="o_x_dt" index="0"/>
+          <instance-port id="76" type="OUT" name="o_x_pt" index="1"/>
+          <instance-port id="77" type="OUT" name="o_q" index="2"/>
+          <instance-port id="78" type="OUT" name="o_w" index="3"/>
+          <instance-port id="79" type="OUT" name="o_status" index="4"/>
+        </instance-ports>
+      </instance>
+    </instances>
+    <coupled-connections>
+      <coupled-connection id="501" source-port-id="201" target-port-id="73" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="502" source-port-id="202" target-port-id="74" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="503" source-port-id="62" target-port-id="71" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="504" source-port-id="63" target-port-id="72" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="505" source-port-id="75" target-port-id="61" dataTypeError="false" strokeColor="#333333" strokeWidth="2" points="700,168;700,20;225,20;225,55"/>
+      <coupled-connection id="506" source-port-id="77" target-port-id="203" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="507" source-port-id="78" target-port-id="204" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="508" source-port-id="79" target-port-id="205" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+      <coupled-connection id="509" source-port-id="76" target-port-id="206" dataTypeError="false" strokeColor="#333333" strokeWidth="2"/>
+    </coupled-connections>
+  </coupled>
+  <handlers>
+    <handler id="301" name="pt_in" direction="IN" kind="embedded-channel" x="10" y="188" width="120" height="64">
+      <params>
+        <param name="queueSize" value="1"/>
+      </params>
+      <port-map>
+        <map root-port-ref="201"/>
+        <map root-port-ref="202"/>
+      </port-map>
+      <code/>
+    </handler>
+    <handler id="302" name="pt_cfg_out" direction="OUT" kind="callback" x="900" y="83" width="120" height="64">
+      <params/>
+      <port-map>
+        <map root-port-ref="206"/>
+      </port-map>
+      <code/>
+    </handler>
+    <handler id="303" name="y_out" direction="OUT" kind="function" x="900" y="230" width="120" height="64">
+      <params/>
+      <port-map>
+        <map root-port-ref="203"/>
+        <map root-port-ref="204"/>
+        <map root-port-ref="205"/>
+      </port-map>
+      <code/>
+    </handler>
+  </handlers>
+  <handler-links>
+    <handler-link id="521" handler-ref="301" root-port-ref="201" points="160,220;160,178"/>
+    <handler-link id="522" handler-ref="301" root-port-ref="202" points="160,220;160,262"/>
+    <handler-link id="523" handler-ref="302" root-port-ref="206"/>
+    <handler-link id="524" handler-ref="303" root-port-ref="203" points="870,199;870,262"/>
+    <handler-link id="525" handler-ref="303" root-port-ref="204"/>
+    <handler-link id="526" handler-ref="303" root-port-ref="205" points="870,325;870,262"/>
+  </handler-links>
+</devsforge>
